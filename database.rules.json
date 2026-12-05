@@ -1,0 +1,14 @@
+{"rules":{
+ ".read":false,".write":false,
+ "auth":{"$u":{"$h":{
+  ".read":"auth!=null",
+  ".write":"auth!=null && !root.child('auth/'+$u).exists()"}}},
+ "sessions":{"$uid":{
+  ".read":"auth.uid===$uid",
+  ".write":"auth.uid===$uid && (!newData.exists() || (root.child('auth/'+newData.child('user').val()+'/'+newData.child('proof').val()).exists() && root.child('users/'+newData.child('user').val()+'/banned').val()!==true))"}},
+ "users":{".read":"auth!=null","$u":{
+  ".write":"(!data.exists() && newData.child('role').val()==='player' && root.child('sessions/'+auth.uid+'/user').val()===$u) || root.child('users/'+root.child('sessions/'+auth.uid+'/user').val()+'/role').val()==='admin'"}},
+ "rooms":{".read":"auth!=null","$r":{
+  ".write":"root.child('sessions/'+auth.uid).exists() && (newData.exists() || data.child('host').val()===root.child('sessions/'+auth.uid+'/user').val() || root.child('users/'+root.child('sessions/'+auth.uid+'/user').val()+'/role').val()==='admin')"}},
+ "history":{"$u":{".read":"auth!=null","$i":{".write":"root.child('sessions/'+auth.uid+'/user').val()===$u"}}}
+}}
