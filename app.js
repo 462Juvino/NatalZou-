@@ -1,5 +1,4 @@
-const CFG={apiKey:"COLE_AQUI",authDomain:"SEU-PROJETO.firebaseapp.com",databaseURL:"https://SEU-PROJETO-default-rtdb.firebaseio.com",projectId:"SEU-PROJETO",appId:"COLE_AQUI"};
-firebase.initializeApp(CFG);
+firebase.initializeApp(firebaseConfig);
 const db=firebase.database(),A=firebase.auth(),TS=firebase.database.ServerValue.TIMESTAMP;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const K=s=>s.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
