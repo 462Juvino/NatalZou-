@@ -32,3 +32,9 @@ nav button{flex:1;max-width:220px;padding:8px 4px;font-size:.92rem}
 .board{max-width:min(100%,360px)}
 @media(min-width:560px){#bar select{flex:1 1 0}#bar button{flex:0 0 auto}}
 @media(max-width:559px){.card>span{flex-basis:100%}.card>span button{flex:1 1 auto}.count{font-size:1.05rem}}
+/* mensagens e formulário de acesso */
+#msg{min-height:0;margin:0}#msg:empty{display:none}
+#msg.err,#msg.ok{padding:11px 14px;border-radius:12px;border-left:5px solid;color:#fff;font-weight:600}
+#msg.err{background:#5a1420;border-color:#ff6b81}#msg.ok{background:#1f5a3a;border-color:#7ee2a8}
+.chk{display:flex;gap:8px;align-items:center;color:#cfe3d6}.chk input{min-height:0;width:20px;height:20px;accent-color:var(--gold)}
+#auth .mut{font-size:.85rem}

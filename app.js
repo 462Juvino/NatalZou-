@@ -19,22 +19,37 @@ async function hash(u,p){const e=new TextEncoder(),k=await crypto.subtle.importK
  const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:e.encode('natalzou:'+u),iterations:150000,hash:'SHA-256'},k,256);
  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 
-const ready=new Promise(r=>A.onAuthStateChanged(u=>u&&r(u)));
-A.signInAnonymously().catch(e=>$('#msg').textContent='Ative o login Anônimo no Firebase ('+e.code+')');
-ready.then(async u=>{const s=await db.ref('sessions/'+u.uid+'/user').get();s.exists()?boot(s.val()):$('#auth').hidden=false});
+const ready=new Promise((res,rej)=>{A.onAuthStateChanged(u=>u&&res(u));A.signInAnonymously().catch(rej)});
+(async()=>{try{const u=await ready,s=await db.ref('sessions/'+u.uid+'/user').get();s.exists()?boot(s.val()):$('#auth').hidden=false}catch(e){$('#auth').hidden=false;say(why(e))}})();
 $('#gsel').innerHTML=Object.entries(GAMES).map(([k,g])=>`<option value="${k}">${g[0]}</option>`).join('');
 
+let amode='login',busy=false;
+const ERR={PERMISSION_DENIED:'O banco recusou o acesso. Publique as regras do Realtime Database (arquivo database.rules.json) e tente de novo.','auth/network-request-failed':'Sem conexão com a internet. Confira e tente de novo.','auth/configuration-not-found':'O login do Firebase não está ativado. Em Authentication, clique em Começar e ative o método Anônimo.','auth/operation-not-allowed':'O método de login Anônimo está desativado no Firebase.','auth/unauthorized-domain':'Este endereço não está autorizado. Adicione o domínio em Authentication > Configurações > Domínios autorizados.'};
+function why(e){if(typeof e==='string')return e;const t=e?.code||e?.message||'';const k=Object.keys(ERR).find(x=>t.includes(x));return k?ERR[k]:'Não foi possível concluir. Detalhe: '+t}
+function say(t,ok){const m=$('#msg');m.textContent=t;m.className=t?(ok?'ok':'err'):''}
+function setMode(m){amode=m;const r=m==='reg';$('#n').hidden=$('#p2').hidden=!r;$('#at').textContent=r?'Criar sua conta':'Entrar na sua conta';$('#go').textContent=r?'Criar conta':'Entrar';$('#sw').textContent=r?'Já tenho conta. Entrar':'Não tem conta? Criar conta';say('')}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('#auth').hidden)enter(amode==='reg')});
+$('#sp')?.addEventListener('change',e=>{$('#p').type=$('#p2').type=e.target.checked?'text':'password'});
+const bad=(f,m)=>{throw{ui:1,f,m}};
 async function enter(reg){
- const nm=$('#u').value,u=K(nm),p=$('#p').value;
+ if(busy)return;
+ const raw=$('#u').value.trim(),p=$('#p').value,u=raw.toLowerCase(),btn=$('#go');
  try{
-  if(u.length<3||p.length<4)throw'Use usuário com 3+ letras/números (sem espaços) e senha com 4+ caracteres.';
-  const uid=(await ready).uid,h=await hash(u,p);
-  if(reg){if((await db.ref('users/'+u).get()).exists())throw'Esse usuário já existe.';await db.ref(`auth/${u}/${h}`).set(true)}
-  else if(!(await db.ref(`auth/${u}/${h}`).get()).exists())throw'Usuário ou senha incorretos.';
+  if(!raw)bad('#u','Digite o seu usuário.');
+  if(!/^[a-z0-9_]{3,20}$/.test(u))bad('#u','Usuário inválido: use de 3 a 20 letras sem acento, números ou _ (sem espaços).');
+  if(!p)bad('#p','Digite a sua senha.');
+  if(reg){if(p.length<4)bad('#p','A senha precisa ter pelo menos 4 caracteres.');if(p!==$('#p2').value)bad('#p2','As duas senhas não são iguais.')}
+  busy=btn.disabled=true;btn.textContent=reg?'Criando conta…':'Entrando…';say('');
+  const uid=(await ready).uid,h=await hash(u,p),ud=(await db.ref('users/'+u).get()).val();
+  if(reg){if(ud)bad('#u','Esse usuário já existe. Escolha outro ou toque em "Já tenho conta".');await db.ref(`auth/${u}/${h}`).set(true)}
+  else{if(!ud)bad('#u','Usuário não encontrado. Confira o nome ou toque em "Criar conta".');
+   if(ud.banned)bad('#u','Esta conta foi bloqueada pelo administrador.');
+   if(!(await db.ref(`auth/${u}/${h}`).get()).exists())bad('#p','Senha incorreta. Tente de novo.')}
   await db.ref('sessions/'+uid).set({user:u,proof:h,at:TS});
-  if(reg)await db.ref('users/'+u).set({name:nm.trim().slice(0,20),role:'player',created:TS});
-  boot(u);
- }catch(e){$('#msg').textContent=e.message||e}
+  if(reg)await db.ref('users/'+u).set({name:($('#n').value.trim()||raw).slice(0,20),role:'player',created:TS});
+  say(reg?'Conta criada! Entrando…':'Tudo certo! Entrando…',1);boot(u);
+ }catch(e){say(e.ui?e.m:why(e));if(e.f)$(e.f)?.focus()}
+ finally{busy=false;btn.disabled=false;btn.textContent=amode==='reg'?'Criar conta':'Entrar'}
 }
 function boot(k){
  offs.forEach(f=>f());offs=[];
@@ -48,7 +63,7 @@ function boot(k){
 }
 function out(m){offs.forEach(f=>f());offs=[];me=null;rid=null;
  if(A.currentUser)db.ref('sessions/'+A.currentUser.uid).remove();
- $('#main').hidden=true;$('#auth').hidden=false;$('#msg').textContent=m||''}
+ $('#main').hidden=true;$('#auth').hidden=false;say(m||'');$('#p').value=$('#p2').value=''}
 
 function render(){
  if(!me)return;
@@ -123,7 +138,7 @@ document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-a]');if(!el)return;
  const a=el.dataset.a,k=el.dataset.k,i=+el.dataset.i,id=el.dataset.id,r=rooms[rid];
  try{switch(a){
-  case'login':return enter(false);case'reg':return enter(true);case'out':return out();
+  case'login':return enter(false);case'reg':return enter(true);case'submit':return enter(amode==='reg');case'sw':return setMode(amode==='reg'?'login':'reg');case'out':return out();
   case'tab':tab=el.dataset.t;rid=null;return render();
   case'back':rid=null;return render();
   case'new':{const g=$('#gsel').value,[lb,kind,goal]=GAMES[g],nm=prompt('Nome da sala:',lb.replace(/^\S+\s/,''));if(!nm)return;
