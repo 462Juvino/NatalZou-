@@ -3,7 +3,7 @@ const db=firebase.database(),A=firebase.auth(),TS=firebase.database.ServerValue.
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const K=s=>s.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
 // id:[nome, tipo, meta]
-const GAMES={truco:['🃏 Placar: Truco (12 pontos)','placar',12],buraco:['🃏 Placar: Buraco (3000 pontos)','placar',3000],uno:['🃏 Placar: UNO (500 pontos)','placar',500],livre:['🔢 Placar livre','placar',0],quiz:['🎄 Quiz de Natal','quiz'],velha:['⭕ Jogo da Velha','velha']};
+const GAMES={truco:['🃏 Placar: Truco (12 pontos)','placar',12],buraco:['🃏 Placar: Buraco / Canastra (3000 pontos)','placar',3000],pife:['🃏 Placar: Pife','placar',0,[1,5,10,50]],cacheta:['🃏 Placar: Cacheta','placar',0,[1,5,10,50]],uno:['🃏 Placar: UNO (500 pontos)','placar',500],loveletter:['💌 Placar: Love Letter (fichas)','placar',4,[1]],domino:['🁣 Placar: Dominó (batidas)','placar',0,[1,2,3,4]],livre:['🔢 Placar livre','placar',0],quiz:['🎄 Quiz de Natal','quiz'],velha:['⭕ Jogo da Velha','velha']};
 // [pergunta, opções, índice certo]
 const QZ=[["Em que data se comemora o Natal?",["24 de dezembro","25 de dezembro","31 de dezembro","6 de janeiro"],1],
 ["Quantas renas puxam o trenó do Papai Noel, contando o Rodolfo?",["7","8","9","12"],2],
@@ -13,7 +13,7 @@ const QZ=[["Em que data se comemora o Natal?",["24 de dezembro","25 de dezembro"
 ["Em que cidade nasceu Jesus, segundo a Bíblia?",["Belém","Nazaré","Jerusalém","Roma"],0],
 ["De que país vem o panetone?",["França","Portugal","Itália","Espanha"],2],
 ["Quais foram os presentes dos Reis Magos?",["Ouro, prata e bronze","Ouro, incenso e mirra","Mirra, trigo e vinho","Incenso, sal e ouro"],1]];
-let me=null,tab='home',rid=null,rooms={},H={},U={},offs=[];
+let me=null,tab='home',rid=null,rooms={},H={},U={},offs=[],G={},ST={},GS={},SV=new Set();
 
 async function hash(u,p){const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(p),'PBKDF2',false,['deriveBits']);
  const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:e.encode('natalzou:'+u),iterations:150000,hash:'SHA-256'},k,256);
@@ -42,6 +42,9 @@ function boot(k){
  L(db.ref('users'),s=>{U=s.val()||{};if(!U[k]||U[k].banned){out('Conta bloqueada ou inexistente.');return}me={k,...U[k]};render()});
  L(db.ref('rooms'),s=>{rooms=s.val()||{};render()});
  L(db.ref('history/'+k),s=>{H=s.val()||{};render()});
+ L(db.ref('groups'),s=>{G=s.val()||{};render()});
+ L(db.ref('stats'),s=>{ST=s.val()||{};render()});
+ L(db.ref('gstats'),s=>{GS=s.val()||{};render()});
 }
 function out(m){offs.forEach(f=>f());offs=[];me=null;rid=null;
  if(A.currentUser)db.ref('sessions/'+A.currentUser.uid).remove();
@@ -55,17 +58,22 @@ function render(){
  $('#adm').hidden=me.role!=='admin';
  document.querySelectorAll('nav [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===tab&&!rid));
  $('#bar').hidden=!(tab==='home'&&!rid);
- $('#view').innerHTML=rid?roomV(rooms[rid]):tab==='me'?meV():tab==='adm'&&me.role==='admin'?admV():homeV();
+ const o='<option value="">Sem grupo</option>'+Object.entries(G).filter(([i,g])=>g.members?.[me.k]).map(([i,g])=>`<option value="${esc(i)}">${esc(g.name)}</option>`).join('');
+ if($('#grp').innerHTML!==o){const v=$('#grp').value;$('#grp').innerHTML=o;$('#grp').value=v}
+ $('#view').innerHTML=rid?roomV(rooms[rid]):tab==='rank'?rankV():tab==='me'?meV():tab==='adm'&&me.role==='admin'?admV():homeV();
  // salva histórico de cada partida encerrada (uma vez por jogador)
- for(const[id,r]of Object.entries(rooms))if(r.status==='done'&&r.players?.[me.k]&&!r.saved?.[me.k]){
-  db.ref(`history/${me.k}/${id}`).set({name:r.name,label:GAMES[r.g]?.[0]||'',at:TS,win:r.winner===me.k});
-  db.ref(`rooms/${id}/saved/${me.k}`).set(true)}
+ for(const[id,r]of Object.entries(rooms))if(r.status==='done'&&r.players?.[me.k]&&!r.saved?.[me.k]&&!SV.has(id)){
+  SV.add(id);const w=r.winner===me.k,up=v=>({name:me.name,p:(v?.p||0)+1,w:(v?.w||0)+(w?1:0)});
+  db.ref(`rooms/${id}/saved/${me.k}`).set(true);
+  db.ref(`history/${me.k}/${id}`).set({name:r.name,label:GAMES[r.g]?.[0]||'',at:TS,win:w});
+  db.ref('stats/'+me.k).transaction(up);
+  if(r.grp&&G[r.grp]?.members?.[me.k])db.ref(`gstats/${r.grp}/${me.k}`).transaction(up)}
 }
 function homeV(){
  const n=new Date(),y=n.getFullYear(),d=t=>Math.max(0,Math.ceil((t-n)/864e5));
  const list=Object.entries(rooms).sort((a,b)=>(b[1].created||0)-(a[1].created||0)).map(([id,r])=>
   `<div class="card"><b>${esc(r.name)}</b><span><button data-a="go" data-id="${esc(id)}">${r.status==='done'?'Ver':'Entrar'}</button>${r.host===me.k||me.role==='admin'?`<button class="ghost" data-a="del" data-id="${esc(id)}">Apagar</button>`:''}</span>
-  <small>${esc(GAMES[r.g]?.[0]||'')} — ${r.status==='done'?'encerrada':'aberta'}, ${Object.keys(r.players||{}).length} jogador(es), host ${esc(r.host)}</small></div>`).join('');
+  <small>${esc(GAMES[r.g]?.[0]||'')} — ${r.status==='done'?'encerrada':'aberta'}, ${Object.keys(r.players||{}).length} jogador(es), host ${esc(r.host)}${r.grp&&G[r.grp]?', grupo '+esc(G[r.grp].name):''}</small></div>`).join('');
  return `<div class="count">🎄 Natal em <b>${d(new Date(y,11,25))}</b> dia(s)<br>🎆 Ano Novo em <b>${d(new Date(y+1,0,1))}</b> dia(s)</div><h2>Salas</h2>`+(list||'<p class="mut">Nenhuma sala ainda. Escolha um jogo acima e crie a primeira.</p>');
 }
 function meV(){
@@ -73,6 +81,13 @@ function meV(){
  return `<h2>${esc(me.name)}</h2><div class="count">${h.length} partida(s) jogada(s), ${w} vitória(s)</div><h2>Histórico</h2>`+
  (h.map(x=>`<div class="card"><b>${esc(x.name)}</b><span>${x.win?'🏆 Venceu':'Jogou'}</span><small>${esc(x.label)} em ${new Date(x.at).toLocaleDateString('pt-BR')}</small></div>`).join('')||'<p class="mut">Você ainda não terminou nenhuma partida.</p>');
 }
+const MED=['🥇','🥈','🥉'];
+function podium(o){const a=Object.values(o||{}).sort((x,y)=>y.w-x.w||x.p-y.p);
+ return a.map((v,i)=>`<div class="card"><b>${MED[i]||(i+1)+'º'} ${esc(v.name)}</b><span class="big">${v.w}</span><small>${v.w} vitória(s) em ${v.p} partida(s)</small></div>`).join('')||'<p class="mut">Ninguém terminou uma partida ainda.</p>'}
+function rankV(){
+ const E=Object.entries(G),mine=E.filter(([i,g])=>g.members?.[me.k]),rest=E.filter(([i,g])=>!g.members?.[me.k]);
+ return `<h2>🏆 Top geral</h2>${podium(ST)}<h2>Meus grupos</h2>`+(mine.map(([i,g])=>`<h3>${esc(g.name)} <button class="ghost" data-a="gout" data-id="${esc(i)}">Sair</button></h3>${podium(GS[i])}`).join('')||'<p class="mut">Você ainda não está em nenhum grupo.</p>')+
+ `<h2>Grupos</h2><p><button data-a="gnew">Criar grupo</button></p>`+rest.map(([i,g])=>`<div class="card"><b>${esc(g.name)}</b><span><button data-a="gin" data-id="${esc(i)}">Entrar</button></span><small>${Object.keys(g.members||{}).length} membro(s)</small></div>`).join('')}
 function admV(){
  return '<h2>Usuários</h2>'+Object.entries(U).map(([k,u])=>`<div class="card"><b>${esc(u.name)}</b><span><button class="ghost" data-a="ban" data-k="${esc(k)}">${u.banned?'Desbloquear':'Bloquear'}</button><button class="ghost" data-a="role" data-k="${esc(k)}">${u.role==='admin'?'Tirar admin':'Tornar admin'}</button></span><small>@${esc(k)}, ${esc(u.role)}${u.banned?', bloqueado':''}</small></div>`).join('');
 }
@@ -81,11 +96,11 @@ function roomV(r){
  let h=`<button class="ghost" data-a="back">Voltar às salas</button><h2>${esc(r.name)}</h2>`;
  if(done)h+=`<div class="count">Partida encerrada: ${r.winner==='empate'?'deu empate!':'venceu <b>'+esc(P[r.winner]||r.winner)+'</b> 🏆'}</div>`;
  h+=kind==='placar'?placarV(P,s,done):kind==='quiz'?quizV(r,P,s,done):velhaV(P,s,done);
- if(r.host===me.k&&!done){if(kind==='placar')h+=`<p><button class="ghost" data-a="addp">Adicionar jogador ou time</button></p>`;if(kind!=='velha')h+=`<p><button data-a="fin">Encerrar partida</button></p>`}
+ if(r.host===me.k&&!done){if(kind==='placar')h+=`<p><button class="ghost" data-a="addp">Adicionar jogador ou time</button> <button class="ghost" data-a="goal">Mudar meta</button></p>`;if(kind!=='velha')h+=`<p><button data-a="fin">Encerrar partida</button></p>`}
  return h;
 }
 function placarV(P,s,done){
- const g=s.goal||0,st=!g||g>12?[10,50,100,500]:[1,3,6,9,12];
+ const g=s.goal||0,st=s.st||(!g||g>12?[10,50,100,500]:[1,3,6,9,12]);
  return (g?`<p class="mut">Meta: ${g} pontos</p>`:'')+Object.keys(P).sort((a,b)=>(s.pts?.[b]||0)-(s.pts?.[a]||0)).map(k=>{const v=s.pts?.[k]||0,q=`data-k="${esc(k)}"`;
   return `<div class="card"><b>${esc(P[k])}</b><span class="big">${v}${g&&v>=g?' 🏆':''}</span>${done?'':`<span>${st.map(n=>`<button data-a="pt" ${q} data-d="${n}">+${n}</button>`).join('')}<button class="ghost" data-a="pt" ${q} data-d="-${st[0]}">−${st[0]}</button><button class="ghost" data-a="cu" ${q}>Outro valor</button></span>`}</div>`}).join('');
 }
@@ -112,8 +127,8 @@ document.addEventListener('click',async e=>{
   case'tab':tab=el.dataset.t;rid=null;return render();
   case'back':rid=null;return render();
   case'new':{const g=$('#gsel').value,[lb,kind,goal]=GAMES[g],nm=prompt('Nome da sala:',lb.replace(/^\S+\s/,''));if(!nm)return;
-   const s=kind==='placar'?{goal,pts:{[me.k]:0}}:kind==='quiz'?{q:0,pts:{[me.k]:0}}:{b:'---------',t:'X',x:me.k};
-   const ref=db.ref('rooms').push();await ref.set({g,name:nm.slice(0,30),host:me.k,status:'open',created:TS,players:{[me.k]:me.name},s});rid=ref.key;return render()}
+   const s=kind==='placar'?{goal,st:GAMES[g][3]||null,pts:{[me.k]:0}}:kind==='quiz'?{q:0,pts:{[me.k]:0}}:{b:'---------',t:'X',x:me.k};
+   const ref=db.ref('rooms').push();await ref.set({g,name:nm.slice(0,30),host:me.k,status:'open',created:TS,grp:$('#grp').value||null,players:{[me.k]:me.name},s});rid=ref.key;return render()}
   case'go':{const x=rooms[id],P=x.players||{};
    if(!P[me.k]&&x.status!=='done'){if(x.g==='velha'&&Object.keys(P).length>=2)return alert('Sala cheia (2 jogadores).');
     const u={['players/'+me.k]:me.name};x.g==='velha'?u['s/o']=me.k:u['s/pts/'+me.k]=0;await db.ref('rooms/'+id).update(u)}
@@ -125,6 +140,10 @@ document.addEventListener('click',async e=>{
   case'ans':{await R().child('s/ans/'+me.k).set(i);if(i===QZ[r.s.q||0][2])await R().child('s/pts/'+me.k).transaction(v=>(v||0)+10);return}
   case'next':{const n=(r.s.q||0)+1;if(n>=QZ.length)return finish();return R().update({'s/q':n,'s/ans':null})}
   case'fin':return finish();
+  case'gnew':{const n=prompt('Nome do grupo:');if(n)return db.ref('groups').push().set({name:n.slice(0,30),owner:me.k,members:{[me.k]:true}});return}
+  case'gin':return db.ref(`groups/${id}/members/${me.k}`).set(true);
+  case'gout':return db.ref(`groups/${id}/members/${me.k}`).remove();
+  case'goal':{const n=parseInt(prompt('Nova meta de pontos (0 = sem meta):',r.s.goal||0));if(!isNaN(n))return R().update({'s/goal':n});return}
   case'ban':return db.ref('users/'+k+'/banned').set(U[k].banned?null:true);
   case'role':return db.ref('users/'+k+'/role').set(U[k].role==='admin'?'player':'admin');
   case'cell':{const b=[...r.s.b],t=r.s.t;b[i]=t;
