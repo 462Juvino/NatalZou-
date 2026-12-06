@@ -6,9 +6,9 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 // id:[rótulo, tipo, meta] — tipo é o jogo jogável, exceto 'placar' (livre) e 'quiz'.
-const GAMES={truco:['Truco','truco',12],buraco:['Buraco / Canastra','buraco',500],pife:['Pife','pife',3],cacheta:['Cacheta','cacheta',3],uno:['UNO','uno',500],loveletter:['Love Letter','loveletter',4],domino:['Dominó','domino',100],livre:['Placar livre','placar',0],quiz:['Quiz de Natal','quiz'],velha:['Jogo da Velha','velha'],damas:['Damas','damas',0],onca:['Jogo da Onça','onca',5],ludo:['Ludo','ludo',4],lig4:['Lig 4','lig4',4],naval:['Batalha Naval','naval',5]};
+const GAMES={truco:['Truco','truco',12],buraco:['Buraco / Canastra','buraco',500],pife:['Pife','pife',3],cacheta:['Cacheta','cacheta',3],uno:['UNO','uno',500],loveletter:['Love Letter','loveletter',4],domino:['Dominó','domino',100],livre:['Placar livre','placar',0],quiz:['Quiz de Natal','quiz'],velha:['Jogo da Velha','velha'],damas:['Damas','damas',0],onca:['Jogo da Onça','onca',5],ludo:['Ludo','ludo',4],lig4:['Lig 4','lig4',4],naval:['Batalha Naval','naval',5],reversi:['Reversi','reversi',0]};
 const PLAYABLE=['truco','buraco','pife','cacheta','uno','loveletter','domino'];
-const BOARD=['damas','onca','ludo','lig4','naval'];
+const BOARD=['damas','onca','ludo','lig4','naval','reversi'];
 const SEAT_GAMES=[...PLAYABLE,...BOARD];
 // Ludo e os jogos de cartas aceitam até 4 jogadores; os demais tabuleiros são 2.
 function maxSeats(g){return (g==='ludo'||PLAYABLE.includes(g))?4:2}
@@ -27,7 +27,8 @@ const GAME_META={
  onca:{emoji:'🐆',grad:'linear-gradient(135deg,#c98a2b,#123524)',nome:'Jogo da Onça',desc:'A onça caça os cachorros; os cachorros cercam a onça. Tradição brasileira.',tipo:'Jogável',jog:'2 jogadores'},
  ludo:{emoji:'🎲',grad:'linear-gradient(135deg,#b3243b,#2b6cb0)',nome:'Ludo',desc:'Dado, 4 peões por cor, capture e leve todos para o centro.',tipo:'Jogável',jog:'2 a 4 jogadores'},
  lig4:{emoji:'🔴',grad:'linear-gradient(135deg,#2b6cb0,#b3243b)',nome:'Lig 4',desc:'Solte os discos e alinhe 4 em linha para vencer.',tipo:'Jogável',jog:'2 jogadores'},
- naval:{emoji:'🚢',grad:'linear-gradient(135deg,#1c4a6b,#123524)',nome:'Batalha Naval',desc:'Posicione a frota, atire e afunde todos os navios do rival.',tipo:'Jogável',jog:'2 jogadores'}};
+ naval:{emoji:'🚢',grad:'linear-gradient(135deg,#1c4a6b,#123524)',nome:'Batalha Naval',desc:'Posicione a frota, atire e afunde todos os navios do rival.',tipo:'Jogável',jog:'2 jogadores'},
+ reversi:{emoji:'🔄',grad:'linear-gradient(135deg,#1c6b3a,#0a2418)',nome:'Reversi',desc:'Vire os discos do rival e termine com mais discos no tabuleiro. Clássico jogo de estratégia 8×8.',tipo:'Jogável',jog:'2 jogadores'}};
 const RULES={
  truco:{t:'Truco — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> fazer 12 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 3 cartas e vira uma carta na mesa — a carta seguinte a ela é a manilha, a mais forte. Jogam-se até 3 vazas por mão: quem jogar a carta mais forte leva a vaza. Quem levar 2 vazas leva a mão.</p><p><b>Duplas (4 jogadores):</b> p1 e p3 formam uma dupla, p2 e p4 a outra — parceiros sentam frente a frente. A vez gira p1→p2→p3→p4 e a vaza é da dupla: a dupla que levar 2 vazas leva a mão e os pontos valem para os dois parceiros.</p><p><b>Truco:</b> toque em “Pedir truco!” para valer 3 pontos (depois 6 e 12). Qualquer jogador pode pedir; qualquer jogador da dupla adversária pode aceitar ou correr. A IA aceita ou corre conforme a mão dela.</p><p><b>Empate na vaza:</b> ninguém leva; a próxima vaza decide.</p><p><b>Contra a IA:</b> por enquanto, só 1×1. As duplas são só em salas multiplayer.</p>'},
  buraco:{t:'Buraco / Canastra — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> somar 500 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 11 cartas. Na sua vez, compre do monte ou do descarte, depois baixe jogos (trincas ou sequências do mesmo naipe, com 3 ou mais cartas) e descarte 1 carta.</p><p><b>Bater:</b> quando sua mão esvaziar (após baixar e descartar), você bate e soma 100 pontos + os pontos das cartas que restaram na mão dos rivais.</p><p><b>Comprar o descarte todo:</b> no Buraco, você pode comprar o descarte inteiro de uma vez (botão “Comprar o descarte todo”) — ótimo quando a mão trava sem jogo, pois injeta cartas novas.</p><p><b>Duplas (4 jogadores):</b> p1+p3 contra p2+p4. Os jogos baixados são de cada jogador, mas os pontos da batida valem para a dupla inteira.</p><p><b>Monte vazio:</b> o descarte é reembaralhado (mantendo a carta do topo) e vira o novo monte.</p><p><b>Aumentar jogo na mesa:</b> você também pode somar cartas aos seus jogos já baixados: selecione 1 carta na mão e toque no jogo na mesa. Vale para sequências e trincas — e ajuda a esvaziar a mão para bater.</p><p><b>Monte esgotado:</b> se o monte precisar ser reembaralhado muitas vezes sem ninguém bater (3 vezes com 2 jogadores, 8 com 4), a rodada termina e contam-se os jogos baixados menos as cartas na mão de cada dupla — assim a partida nunca trava.</p><p><b>Pontos das cartas:</b> Ás 15, figuras 10, demais o valor da carta, coringa 20.</p><p><b>Contra a IA:</b> por enquanto, só 1×1. As duplas são só em salas multiplayer.</p>'},
@@ -44,6 +45,7 @@ const RULES={
  ludo:{t:'Ludo — regras (simplificado)',b:'<p><b>Objetivo:</b> levar os 4 peões da sua cor até o centro do tabuleiro. Quem levar os 4 primeiro vence.</p><p><b>Como joga:</b> toque em “Rolar o dado” e depois num peão destacado para mover. Os peões andam no sentido horário pelo caminho.</p><p><b>Sair da base:</b> só com 6 no dado. Cada peão precisa de um 6 para sair.</p><p><b>Captura:</b> cair na casa de um peão rival (fora das casas ⭐ seguras) manda o peão dele de volta para a base.</p><p><b>Casas seguras ⭐:</b> as casas de saída de cada cor e as 4 estrelas — nelas ninguém é capturado.</p><p><b>Jogada extra:</b> tirar 6, capturar um peão ou levar um peão para casa dá direito a rolar o dado de novo. Mas três 6 seguidos passam a vez!</p><p><b>Chegada exata:</b> para entrar no centro, o dado precisa ser exato — se sobrar, o peão não anda.</p><p><b>Contra a IA:</b> você + 3 IAs (4 jogadores). Em sala, de 2 a 4 jogadores.</p>'},
  lig4:{t:'Lig 4 — regras',b:'<p><b>Objetivo:</b> alinhar 4 discos seus — na horizontal, na vertical ou na diagonal.</p><p><b>Como joga:</b> toque numa coluna (▼) para soltar o disco; ele cai na casa mais baixa livre da coluna.</p><p><b>Empate:</b> se o tabuleiro encher sem ninguém alinhar 4, deu empate.</p><p><b>Contra a IA:</b> Fácil joga aleatório; Médio ganha quando pode e bloqueia a sua vitória; Difícil enxerga jogadas futuras e monta armadilhas.</p>'},
  naval:{t:'Batalha Naval — regras (simplificado)',b:'<p><b>Objetivo:</b> afundar todos os navios do rival antes que ele afunde os seus.</p><p><b>Frota:</b> Porta-aviões (5), Encouraçado (4), Cruzador (3), Submarino (3) e Contratorpedeiro (2).</p><p><b>Posicionamento:</b> os navios já nascem posicionados. Toque em “Embaralhar navios” para sortear de novo; para mover um navio, toque nele e depois numa casa vazia (ele mantém a direção); “Girar navio” troca a direção do navio selecionado. Quando estiver pronto, toque em “Pronto para a batalha” — a partida só começa quando os dois posicionarem.</p><p><b>Tiros:</b> na sua vez, toque numa casa do tabuleiro inimigo: 💧 água, 🎯 acerto, 💥 navio afundado. Os tiros alternam entre os jogadores.</p><p><b>Contra a IA:</b> a IA posiciona a frota aleatoriamente e atira no modo caça: depois de um acerto, ela procura ao redor do acerto.</p><p><b>Privacidade:</b> cada jogador só vê os próprios navios e os tiros no tabuleiro do rival.</p>'},
+ reversi:{t:'Reversi — regras',b:'<p><b>Objetivo:</b> terminar a partida com mais discos da sua cor no tabuleiro.</p><p><b>Como joga:</b> tabuleiro 8×8. Você joga com as pretas ⚫ e começa; o rival joga com as brancas ⚪. No centro já há 4 discos: 2 pretos e 2 brancos na diagonal.</p><p><b>A jogada:</b> na sua vez, toque num ponto ● — só valem as casas com ponto. Você coloca um disco numa casa vazia de modo a “sanduichar” discos do rival em linha (na horizontal, na vertical ou na diagonal): todos os discos sanduichados entre o seu disco novo e outro disco seu viram da sua cor.</p><p><b>Passar a vez:</b> se você não tiver nenhuma casa com ponto, não tem jogada — toque em “Passar a vez” e o rival joga de novo. Se nenhum dos dois tiver jogada, a partida termina na hora.</p><p><b>Fim de jogo:</b> quando o tabuleiro encher ou ninguém tiver jogada, vence quem tiver mais discos. Empate se os dois tiverem o mesmo número.</p><p><b>Dica:</b> os cantos são as casas mais fortes do jogo — um disco no canto nunca mais vira. Já as casas vizinhas aos cantos são perigosas: elas ajudam o rival a tomar o canto.</p><p><b>Contra a IA:</b> Fácil joga aleatório; Médio prefere cantos e bordas e captura mais discos; Difícil avalia a posição do tabuleiro (cantos valem muito, casas vizinhas aos cantos valem pouco) e pensa 1 lance à frente.</p>'},
  'velha-ia':{t:'Jogo da Velha contra a IA — regras',b:'<p><b>Objetivo:</b> fazer 3 em linha antes da IA. Você é o X e começa; a IA é o O.</p><p><b>Fácil:</b> a IA joga em casas aleatórias. Bom para começar e para as crianças.</p><p><b>Médio:</b> a IA ganha quando pode e bloqueia a sua vitória. Quando não há lance óbvio, prefere o centro e os cantos.</p><p><b>Difícil:</b> a IA joga perfeito (minimax) e nunca perde — no máximo você empata. Desafio para quem já domina o jogo.</p><p><b>Adaptação:</b> com 2 vitórias seguidas, o app sugere subir de nível; com 2 derrotas seguidas, sugere descer. O placar do duelo (você × IA) fica salvo neste aparelho.</p>'}};
 const QZ_FALLBACK=[["Em que data se comemora o Natal?",["24 de dezembro","25 de dezembro","31 de dezembro","6 de janeiro"],1],
 ["Quantas renas puxam o trenó do Papai Noel, contando o Rodolfo?",["7","8","9","12"],2],
@@ -248,9 +250,10 @@ function normalizeState(g,s){
  if(!s.pts||typeof s.pts!=='object')s.pts={};
  if(s.phase==null)s.phase='play';
  if(s.log==null)s.log='';
- // Transientes: só valem na vez de quem os criou. O update() não apaga
- // chaves que sumiram do objeto, então um valor antigo pode sobreviver no
- // banco — limpa quando estiver obsoleto.
+ // Transientes: só valem na vez de quem os criou. Salas antigas (salvas antes
+ // do hotfix v13) podem ter um valor obsoleto no banco — limpa quando estiver
+ // obsoleto. Salas novas já apagam a chave no próprio save (stateUpdate põe
+ // null dentro do estado).
  if(s.mid!=null&&(typeof s.mid!=='object'||s.mid.seat!==s.turn))delete s.mid;
  if(!s.drew)delete s.drewCard;
  if(s.dice!=null&&(typeof s.dice!=='number'||s.dice<1||s.dice>6))delete s.dice;
@@ -336,6 +339,12 @@ function normalizeState(g,s){
    break;
   case 'lig4':
    s.board=toArr(s.board,42,'-');
+   break;
+  case 'reversi':
+   s.board=toArr(s.board,64,'-');
+   // Tabuleiro vazio ou sem nenhum disco (sala antiga/corrompida): volta
+   // para a posição inicial — sem isso não haveria nenhuma jogada válida.
+   if(!s.board.includes('B')&&!s.board.includes('W')){s.board[27]='W';s.board[28]='B';s.board[35]='B';s.board[36]='W'}
    break;
   case 'naval':
    if(!s.ships||typeof s.ships!=='object')s.ships={};
@@ -701,6 +710,11 @@ function boardInitialState(g,mode,lv,seatsArg,extra){
   SEATS.slice(0,n).forEach((x,i)=>{pawns[x]=[-1,-1,-1,-1];colors[x]=cols[i]});
   return {...base,pawns,colors,ludoPhase:'roll',sixStreak:0}}
  if(g==='lig4')return {...base,board:Array(42).fill('-')};
+ if(g==='reversi'){
+  // 4 discos iniciais no centro, 2 de cada cor na diagonal. Pretas (p1) começam.
+  const board=Array(64).fill('-');
+  board[27]='W';board[28]='B';board[35]='B';board[36]='W';
+  return {...base,board}}
  if(g==='naval'){const ships={},placed={},shots={};
   SEATS.slice(0,occupied.length).forEach((x,i)=>{ships[x]=navalRandomShips();placed[x]=isAiKey(seats[i]);shots[x]={}});
   return {...base,ships,placed,shots,phase:'place'}}
@@ -954,6 +968,9 @@ function hintFor(r){
   if(s.ludoPhase==='roll')return 'Sua vez: toque em 🎲 Rolar o dado.';
   return 'Você tirou '+s.dice+': toque num peão destacado para mover.'}
  if(g==='lig4')return 'Sua vez: toque numa coluna (▼) para soltar o disco.';
+ if(g==='reversi'){const moves=revMoves(s.board,revColor(my));
+  if(!moves.length)return 'Você não tem nenhuma jogada — toque em “Passar a vez”.';
+  return 'Sua vez: toque num ponto ● para colocar seu disco e virar os discos do rival. Você tem '+moves.length+' jogada(s) possível(is).'}
  if(g==='naval')return 'Sua vez: toque numa casa do tabuleiro inimigo para atirar.';
  if(g==='uno'){if(s.drew){const dc=s.drewCard;return dc&&unoPlayable(dc,s.top,s.color)?'Você comprou '+esc(unoSym(dc))+' — toque nela para jogar, ou passe a vez.':'A carta comprada não é jogável — toque em Passar a vez.'}const playable=(s.hands[my]||[]).some(c=>unoPlayable(c,s.top,s.color));return playable?'Sua vez: toque numa carta levantada para jogar.':'Sem carta jogável — toque em Comprar carta.'}
  if(g==='truco')return s.trucoPending?'Truco pedido! Aguarde a resposta.':'Sua vez: toque numa carta para jogar a vaza.';
@@ -1510,6 +1527,91 @@ function lig4AiAction(s,seat,level){
  let best=-1e9,bestCol=cols[0];
  for(const c of cols){const b=[...s.board];b[lig4Drop(b,c)]=seat;const sc=lig4Minimax(b,4,false,seat,opp);if(sc>best){best=sc;bestCol=c}}
  return bestCol}
+// --- Reversi / Othello (v13) — tabuleiro 8x8; 'B' = pretas (p1), 'W' = brancas (p2), '-' = vazia ---
+// O tabuleiro nunca usa null (o Firebase apaga nulls): só 'B', 'W' e '-'.
+const REV_DIRS=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+function revColor(seat){return seat==='p1'?'B':'W'}
+// Discos que viram se `color` jogar em idx (vazio se a jogada for inválida).
+function revFlips(board,idx,color){
+ if(!board||board[idx]!=='-')return [];
+ const opp=color==='B'?'W':'B',r=Math.floor(idx/8),c=idx%8,flips=[];
+ for(const [dr,dc] of REV_DIRS){
+  const line=[];let rr=r+dr,cc=c+dc;
+  while(rr>=0&&rr<8&&cc>=0&&cc<8){
+   const v=board[rr*8+cc];
+   if(v===opp)line.push(rr*8+cc);
+   else if(v===color){flips.push(...line);break}
+   else break;
+   rr+=dr;cc+=dc}}
+ return flips}
+function revMoves(board,color){
+ const out=[];
+ for(let i=0;i<64;i++){const f=revFlips(board,i,color);if(f.length)out.push({to:i,flips:f})}
+ return out}
+function revCounts(board){
+ let B=0,W=0;for(const v of (board||[])){if(v==='B')B++;else if(v==='W')W++}
+ return {B,W}}
+function revEnd(s){
+ const {B,W}=revCounts(s.board);
+ s.log='Fim de jogo! Pretas '+B+' × '+W+' Brancas.';
+ if(B===W)return matchEnd(s,'empate');
+ return matchEnd(s,B>W?'p1':'p2')}
+// Aplica a jogada: coloca o disco, vira os sanduichados e passa a vez.
+// Se o rival não tiver jogada, ele passa e a vez volta (com aviso no log);
+// se ninguém tiver jogada, a partida termina.
+function revApply(s,seat,idx){
+ const color=revColor(seat);
+ const flips=revFlips(s.board,idx,color);
+ if(!flips.length)return {over:false,err:'Essa casa não vira nenhuma peça do rival.'};
+ s.board[idx]=color;
+ flips.forEach(i=>{s.board[i]=color});
+ const opp=seat==='p1'?'p2':'p1',oppColor=revColor(opp);
+ if(revMoves(s.board,oppColor).length){s.turn=opp;return {over:false}}
+ if(revMoves(s.board,color).length){s.log='O rival não tem jogada e passa a vez — você joga de novo!';s.turn=seat;return {over:false}}
+ return revEnd(s)}
+// Pesos posicionais (v13): cantos valem muito, casas vizinhas aos cantos
+// valem pouco (ajudam o rival a tomar o canto), bordas valem um pouco.
+const REV_W=[
+ 120,-20, 20,  5,  5, 20,-20,120,
+ -20,-40, -5, -5, -5, -5,-40,-20,
+  20, -5, 15,  3,  3, 15, -5, 20,
+   5, -5,  3,  3,  3,  3, -5,  5,
+   5, -5,  3,  3,  3,  3, -5,  5,
+  20, -5, 15,  3,  3, 15, -5, 20,
+ -20,-40, -5, -5, -5, -5,-40,-20,
+ 120,-20, 20,  5,  5, 20,-20,120];
+function revPosScore(board,color){
+ const opp=color==='B'?'W':'B';let sc=0;
+ for(let i=0;i<64;i++){if(board[i]===color)sc+=REV_W[i];else if(board[i]===opp)sc-=REV_W[i]}
+ return sc}
+function revAiAction(s,seat,level){
+ const color=revColor(seat),moves=revMoves(s.board,color);
+ if(!moves.length)return null;
+ if(level==='facil')return rnd(moves);
+ const isCorner=i=>[0,7,56,63].includes(i);
+ const isEdge=i=>{const r=Math.floor(i/8),c=i%8;return r===0||r===7||c===0||c===7};
+ if(level==='medio'){
+  const scored=moves.map(m=>{let sc=m.flips.length*2;
+   if(isCorner(m.to))sc+=30;else if(isEdge(m.to))sc+=6;
+   return {m,sc}}).sort((a,b)=>b.sc-a.sc);
+  // Desempate entre os melhores: um pouco de variedade sem perder o nível.
+  const best=scored[0].sc,tied=scored.filter(x=>x.sc>=best-2);
+  return rnd(tied).m}
+ // Difícil: valor posicional + 1 lance à frente — para cada jogada minha,
+ // o rival responde com a melhor dele (a que mais tira meus pontos); fico
+ // com a jogada cujo pior desfecho é o melhor para mim.
+ let bestMove=moves[0],bestVal=-1e9;
+ for(const m of moves){
+  const nb=[...s.board];nb[m.to]=color;m.flips.forEach(i=>{nb[i]=color});
+  const oppColor=color==='B'?'W':'B',oppMoves=revMoves(nb,oppColor);
+  let val;
+  if(!oppMoves.length)val=revPosScore(nb,color); // o rival passa: fico com a posição
+  else{val=1e9;
+   for(const om of oppMoves){
+    const nb2=[...nb];nb2[om.to]=oppColor;om.flips.forEach(i=>{nb2[i]=oppColor});
+    val=Math.min(val,revPosScore(nb2,color))}}
+  if(val>bestVal){bestVal=val;bestMove=m}}
+ return bestMove}
 // --- Batalha Naval (10x10; navios 5, 4, 3, 3 e 2) ---
 const NAVAL_SHIPS=[{n:'Porta-aviões',len:5},{n:'Encouraçado',len:4},{n:'Cruzador',len:3},{n:'Submarino',len:3},{n:'Contratorpedeiro',len:2}];
 function navalShipCells(anchor,len,horizontal){
@@ -1593,6 +1695,12 @@ function aiLoop(r,s){
   else if(g==='lig4'){const col=lig4AiAction(s,seat,level);
    if(col<0){res=matchEnd(s,'empate')}
    else res=lig4Apply(s,seat,col)}
+  else if(g==='reversi'){const mv=revAiAction(s,seat,level);
+   if(!mv){ // a IA não tem jogada: passa a vez; se o rival também não tiver, fim
+    const opp=seat==='p1'?'p2':'p1';
+    if(revMoves(s.board,revColor(opp)).length){s.log='A IA não tem jogada e passa a vez.';s.turn=opp;res={over:false}}
+    else res=revEnd(s)}
+   else res=revApply(s,seat,mv.to)}
   else if(g==='naval'){const idx=navalAiAction(s,seat);res=navalApplyShot(s,seat,idx)}
   else break;
   if(res.over)break;
@@ -1604,12 +1712,20 @@ function aiLoop(r,s){
 // leitura. Foi assim que as Damas travaram: o mid da cadeia terminada ficava
 // no banco apontando para uma casa vazia, e quando a vez voltava para o mesmo
 // jogador o jogo não achava lance. Ao salvar o estado completo, apagamos
-// explicitamente as transitórias ausentes (null no update = apagar o nó).
+// explicitamente as transitórias ausentes.
+// HOTFIX v13: a exclusão TEM que ir DENTRO do objeto do estado (s[k]=null),
+// nunca como chave 's/'+k separada no mesmo update. O update() do Firebase
+// rejeita qualquer objeto em que um caminho é ancestral de outro — 's' é
+// ancestral de 's/dice' — e o save INTEIRO falha com "update failed: values
+// argument contains a path /s that is ancestor of another path /s/dice".
+// Foi esse erro que travou todos os jogos na v12: quase todo save passa por
+// aqui. Com um único caminho 's', o SDK aceita o update e o null aninhado
+// apaga o filho no servidor, exatamente como uma exclusão 's/dice': null.
 function stateUpdate(u){
  const s=u&&u.s;
  if(s&&typeof s==='object'){
   for(const k of ['mid','drewCard','peek','dice','trucoPending'])
-   if(s[k]==null&&u['s/'+k]==null)u['s/'+k]=null}
+   if(s[k]==null)s[k]=null}
  return u}
 function applyAndSave(r,s){
  // Aplica o loop da IA e salva o estado, encerrando a partida se houver vencedor.
@@ -1639,6 +1755,7 @@ function boardScoreLine(r){
   else if(r.g==='onca')info=s.side[x]==='onca'?`🐆 Onça · capturou ${s.captured||0}/5`:`🐕 ${14-(s.captured||0)} cachorros`;
   else if(r.g==='ludo')info=`${(s.pawns[x]||[]).filter(v=>v===56).length}/4 em casa`;
   else if(r.g==='lig4')info=`${(s.board||[]).filter(v=>v===x).length} discos`;
+  else if(r.g==='reversi'){const c=revCounts(s.board||[]);info=x==='p1'?`⚫ ${c.B} disco(s)`: `⚪ ${c.W} disco(s)`}
   else if(r.g==='naval')info=`${navalAfloat(s,x)} navios`;
   return `<b>${esc(seatName(r,x))}: ${info}</b>`}).join('');
  return `<div class="score-line">${chips}<span class="mut">${s.ai?('Contra a IA · '+AI_LEVELS[s.aiLevel||'medio']+(n>2?' · você + '+(n-1)+' IAs':'')):'Sala com '+n+' jogador(es)'}</span></div>`}
@@ -1651,11 +1768,12 @@ function boardOpponents(r){
   else if(r.g==='onca')info=s.side[seat]==='onca'?'🐆 Onça':'🐕 Cachorros';
   else if(r.g==='ludo')info=`${(s.pawns[seat]||[]).filter(v=>v===56).length}/4 em casa`;
   else if(r.g==='lig4')info=`${(s.board||[]).filter(v=>v===seat).length} discos`;
+  else if(r.g==='reversi'){const c=revCounts(s.board||[]);info=seat==='p1'?`⚫ ${c.B} disco(s)`: `⚪ ${c.W} disco(s)`}
   else if(r.g==='naval')info=`${navalAfloat(s,seat)} navios`;
   return `<div class="opp${isTurn?' turn':''}"><span class="opp-avatar">${esc((name.replace('🤖 ','')||'?')[0])}</span><span class="opp-info"><b>${esc(name)}</b><small>${info}</small></span>${isTurn?'<span class="opp-turn">● vez</span>':''}</div>`}).join('')}</div>`}
 function boardGameV(r){
  const s=r.s||{};
- const parts=r.g==='damas'?damasV(r):r.g==='onca'?oncaV(r):r.g==='ludo'?ludoV(r):r.g==='lig4'?lig4V(r):navalV(r);
+ const parts=r.g==='damas'?damasV(r):r.g==='onca'?oncaV(r):r.g==='ludo'?ludoV(r):r.g==='lig4'?lig4V(r):r.g==='reversi'?reversiV(r):navalV(r);
  let h=`<div class="game-layout"><div class="game-col">${boardScoreLine(r)+turnBanner(r)+boardOpponents(r)+parts.table}</div><div class="game-col">${parts.hand}</div></div>`;
  if(s.log)h+=`<p class="mut">📝 ${esc(s.log)}</p>`;
  return h}
@@ -1741,6 +1859,22 @@ function lig4V(r){
   return `<span class="${cls}"></span>`}).join('')}</div>
  <p class="mut">${esc(seatName(r,'p1'))} 🔴 × 🟡 ${esc(seatName(r,'p2'))}</p></div>`;
  const hand=`<p class="hand-label">${isTurn?'Sua vez: toque numa coluna (▼) para soltar o disco.':'Aguarde sua vez.'}</p><p class="mut">Vence quem alinhar 4 discos — na horizontal, na vertical ou na diagonal. Os discos caem na casa mais baixa livre da coluna.</p>`;
+ return {table,hand}}
+function reversiV(r){
+ const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
+ const color=my?revColor(my):null;
+ const moves=isTurn?revMoves(s.board,color):[];
+ const playable=new Set(moves.map(m=>m.to));
+ const c=revCounts(s.board||[]);
+ const table=`<div class="table-area"><div class="board-grid reversi-board">${(s.board||[]).map((v,i)=>{
+  const disc=v==='B'?'<span class="rv-disc b"></span>':v==='W'?'<span class="rv-disc w"></span>':'';
+  const dot=!disc&&playable.has(i)?'<span class="rv-dot"></span>':'';
+  const cls=['rv-cell',playable.has(i)?'playable':''].filter(Boolean).join(' ');
+  return `<button class="${cls}" data-a="reversi-cell" data-i="${i}" ${isTurn&&playable.has(i)?'':'disabled'} aria-label="Casa ${Math.floor(i/8)+1},${i%8+1}${v==='B'?' — disco preto':v==='W'?' — disco branco':playable.has(i)?' — jogada possível':''}">${disc||dot}</button>`}).join('')}</div>
+ <p class="mut">⚫ ${esc(seatName(r,'p1'))}: <b>${c.B}</b> disco(s) · ⚪ ${esc(seatName(r,'p2'))}: <b>${c.W}</b> disco(s) · Casas vazias: ${64-c.B-c.W}</p></div>`;
+ const hand=`<p class="hand-label">${isTurn?(moves.length?'Sua vez: toque num ponto ● para colocar seu disco e virar os discos do rival.':'Você não tem jogada — passe a vez.'):'Aguarde sua vez.'}</p>
+ ${isTurn&&!moves.length?`<p><button class="gold" data-a="reversi-pass">⏭️ Passar a vez (sem jogada)</button></p>`:''}
+ <p class="mut">Você joga com as ${my==='p1'?'pretas ⚫':'brancas ⚪'} — o disco colocado precisa “sanduichar” discos do rival em linha (horizontal, vertical ou diagonal) para virá-los. Os pontos ● marcam as casas jogáveis. Dica: os cantos nunca mais viram — valem ouro; as casas vizinhas aos cantos são perigosas.</p>`;
  return {table,hand}}
 function navalV(r){
  const s=r.s,my=seatOf(r);
@@ -1992,6 +2126,17 @@ document.addEventListener('click',async e=>{
    const res=lig4Apply(s,my,+el.dataset.c);
    if(res.err){toast(res.err,'err');return}
    await afterHumanCard(r,s,res);return}
+  case'reversi-cell':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
+   if(!my||s.turn!==my){toast('Ainda não é a sua vez.','err');return}
+   const res=revApply(s,my,+el.dataset.i);
+   if(res.err){toast(res.err,'err');return}
+   await afterHumanCard(r,s,res);return}
+  case'reversi-pass':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
+   if(!my||s.turn!==my){toast('Ainda não é a sua vez.','err');return}
+   if(revMoves(s.board,revColor(my)).length){toast('Você ainda tem jogada — toque num ponto ●.','err');return}
+   const opp=my==='p1'?'p2':'p1';
+   if(revMoves(s.board,revColor(opp)).length){s.log='Você passou a vez (sem jogada).';s.turn=opp;await afterHumanCard(r,s);return}
+   const res=revEnd(s);await afterHumanCard(r,s,res);return}
   case'naval-shuffle':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
    if(!my||s.phase!=='place'||s.placed[my])return;
    s.ships[my]=navalRandomShips();NAVSEL=null;await R().update(stateUpdate({s}));return}

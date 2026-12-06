@@ -269,6 +269,17 @@ button.meld-chip:active{transform:scale(.97)}
 .lig4-disc.red{background:radial-gradient(circle at 35% 30%,#ff6b81,#b3243b)}
 .lig4-disc.yellow{background:radial-gradient(circle at 35% 30%,#ffe98a,#f2c14e)}
 .lig4-disc.win{box-shadow:0 0 0 3px var(--gold),inset 0 2px 6px rgba(0,0,0,.4)}
+/* Reversi 8x8 (v13): tabuleiro verde, discos grandes com leve animação ao virar, ponto nas casas jogáveis */
+.reversi-board{grid-template-columns:repeat(8,1fr);max-width:min(100%,420px);gap:2px;background:#0a5c2e;border-radius:12px;padding:6px}
+.rv-cell{aspect-ratio:1;border-radius:4px;background:#1c7a3d;border:0;box-shadow:none;display:flex;align-items:center;justify-content:center;min-height:44px}
+.rv-cell.playable{background:#2a9d4e}
+.rv-cell:disabled{opacity:1}
+.rv-disc{width:84%;height:84%;border-radius:50%;box-shadow:0 2px 5px rgba(0,0,0,.5)}
+.rv-disc.b{background:radial-gradient(circle at 35% 30%,#5a5a5a,#111)}
+.rv-disc.w{background:radial-gradient(circle at 35% 30%,#fff,#cfcfcf)}
+.rv-dot{width:28%;height:28%;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 2px rgba(0,0,0,.3)}
+@media(prefers-reduced-motion:no-preference){.rv-disc{animation:rvFlip .35s ease}}
+@keyframes rvFlip{0%{transform:scale(.5)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
 /* Batalha Naval 10x10 */
 .naval-board{grid-template-columns:repeat(10,1fr);max-width:min(100%,420px);gap:3px}
 .nv-cell{aspect-ratio:1;border-radius:4px;background:#bfe3f2;color:#123524;font-size:.85rem;border:0;box-shadow:none;display:flex;align-items:center;justify-content:center}
@@ -279,7 +290,7 @@ button.meld-chip:active{transform:scale(.97)}
 .nv-cell.sel{box-shadow:0 0 0 3px var(--gold)}
 .nv-cell:disabled{opacity:1;cursor:default}
 @media(orientation:landscape) and (max-height:600px){
- .damas-board,.onca-board,.lig4-board,.naval-board{max-width:300px}
+ .damas-board,.onca-board,.lig4-board,.reversi-board,.naval-board{max-width:300px}
  .ludo-board{max-width:340px}
  .dm-piece{font-size:1rem}
 }
