@@ -139,6 +139,25 @@ dialog p{margin:.6em 0}
 .love-num{width:30px;height:30px;border-radius:50%;background:#b3243b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.1rem}
 .love-name{font-size:.95rem;font-weight:700;text-align:center;line-height:1.1}
 .love-eff{font-size:.68rem;font-weight:600;color:#4a6355;text-align:center;line-height:1.15;padding:0 4px}
+/* Cores por valor da carta (v12): cada personagem tem sua cor. */
+.love-card.lv1 .love-num{background:#8d6e63}.love-card.lv2 .love-num{background:#5b7fa6}.love-card.lv3 .love-num{background:#7a5ba6}.love-card.lv4 .love-num{background:#4a9e6d}.love-card.lv5 .love-num{background:#c97b1e}.love-card.lv6 .love-num{background:#b3243b}.love-card.lv7 .love-num{background:#6d4c7d}.love-card.lv8 .love-num{background:#c9a227;color:#3a2b00}
+.love-card.lv8{background:linear-gradient(180deg,#fff3c4,#f2d98c);border-color:#c9a227}
+.love-card.lv1{border-color:#bcaaa4}.love-card.lv4{border-color:#7fc89b}.love-card.lv6{border-color:#e07a8a}
+/* Mesa do Love Letter (v12): uma linha por jogador, com descartes em fichas. */
+.ll-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid #e4e9e4;border-radius:8px}
+.ll-row:last-child{border-bottom:none}
+.ll-row.ll-dead{opacity:.55}
+.ll-who{display:flex;align-items:center;gap:6px;min-width:0}
+.ll-turn{color:#b3243b;font-weight:700;font-size:.8rem}
+.ll-prot{color:#2e7d32;font-weight:700;font-size:.8rem}
+.ll-dead-tag{color:#888;font-size:.8rem;font-style:italic}
+.ll-disc{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+.ll-chip{display:inline-block;padding:2px 8px;border-radius:999px;background:#f2efe6;border:1px solid #d8d2c2;font-size:.8rem;font-weight:700;color:#3a3527}
+.ll-chip.lv1{border-color:#bcaaa4}.ll-chip.lv4{border-color:#7fc89b;background:#e8f5ec}.ll-chip.lv6{border-color:#e07a8a;background:#fdecef}.ll-chip.lv8{border-color:#c9a227;background:#fff3c4}
+/* Modal de ação da carta (v12): a carta em destaque, com o efeito completo. */
+.love-preview{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.love-preview .love-card{min-width:96px;min-height:132px;pointer-events:none}
+.love-preview p{margin:0}
 .table-area{background:rgba(0,0,0,.22);border-radius:16px;padding:14px;margin:10px 0}
 .score-line{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .score-line b{background:rgba(0,0,0,.25);border-radius:999px;padding:6px 12px}

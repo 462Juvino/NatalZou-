@@ -196,7 +196,7 @@ function boot(k){
  offs.forEach(f=>f());offs=[];
  const L=(r,cb)=>{r.on('value',cb);offs.push(()=>r.off('value',cb))};
  L(db.ref('users'),s=>{U=s.val()||{};if(!U[k]||U[k].banned){out('Conta bloqueada ou inexistente.');return}me={k,...U[k]};render()});
- L(db.ref('rooms'),s=>{rooms=s.val()||{};render()});
+ L(db.ref('rooms'),s=>{rooms=s.val()||{};Object.values(rooms).forEach(r=>{try{normalizeRoom(r)}catch(e){}});render()});
  L(db.ref('history/'+k),s=>{H=s.val()||{};render()});
  L(db.ref('groups'),s=>{G=s.val()||{};render()});
  L(db.ref('stats'),s=>{ST=s.val()||{};render()});
@@ -222,10 +222,156 @@ function teamSeats(s,team){return seatList(s).filter(x=>teamOf(x)===team)}
 // mesmo valor quando a dupla pontua, então basta ler o primeiro parceiro).
 function teamPts(s,team){const t=teamSeats(s,team);return t.length?(s.pts?.[t[0]]||0):0}
 function addPts(s,seat,n,g){if((g==='truco'||g==='buraco')&&seatList(s).length>2){teamSeats(s,teamOf(seat)).forEach(x=>{s.pts[x]=(s.pts[x]||0)+n})}else{s.pts[seat]=(s.pts[seat]||0)+n}}
+// --- Normalização do estado (v12): o Firebase Realtime Database APAGA
+// valores null, arrays vazios e objetos vazios ao gravar, e converte arrays
+// com buracos em objetos de chaves numéricas. O estado da v11 usava nulls em
+// vários lugares (mesa do Truco, tabuleiros, tiros da Batalha Naval,
+// descartes do Love Letter, pontas do Dominó) — ao ler de volta, esses campos
+// sumiam ou viravam objetos sem .map e o app quebrava. A v12 grava só
+// marcadores seguros ('', '-', -1, false) e, ao ler, reconstrói o que faltar.
+// Normalizar é só leitura local: nada aqui grava no Firebase.
+function toArr(v,len,fill){
+ if(Array.isArray(v)){const a=v.slice(0,len);while(a.length<len)a.push(fill);for(let i=0;i<a.length;i++)if(a[i]==null)a[i]=fill;return a}
+ if(v&&typeof v==='object'){const a=Array(len).fill(fill);for(const k of Object.keys(v)){const i=+k;if(Number.isInteger(i)&&i>=0&&i<len&&v[k]!=null)a[i]=v[k]}return a}
+ return Array(len).fill(fill)}
+function arrFrom(v){
+ if(Array.isArray(v))return v.filter(x=>x!=null);
+ if(v&&typeof v==='object')return Object.keys(v).map(Number).filter(i=>Number.isInteger(i)&&i>=0).sort((a,b)=>a-b).map(i=>v[i]).filter(x=>x!=null);
+ return []}
+function objArr(v){
+ const o={};if(v&&typeof v==='object')for(const k of Object.keys(v))o[k]=arrFrom(v[k]);return o}
+function normalizeState(g,s){
+ if(!s||typeof s!=='object')return null;
+ if(!s.mode)s.mode=s.ai?'ai':'mp';
+ if(typeof s.turn!=='string'||!s.turn)s.turn='p1';
+ if(s.dir==null)s.dir=1;
+ if(!s.pts||typeof s.pts!=='object')s.pts={};
+ if(s.phase==null)s.phase='play';
+ if(s.log==null)s.log='';
+ // Transientes: só valem na vez de quem os criou. O update() não apaga
+ // chaves que sumiram do objeto, então um valor antigo pode sobreviver no
+ // banco — limpa quando estiver obsoleto.
+ if(s.mid!=null&&(typeof s.mid!=='object'||s.mid.seat!==s.turn))delete s.mid;
+ if(!s.drew)delete s.drewCard;
+ if(s.dice!=null&&(typeof s.dice!=='number'||s.dice<1||s.dice>6))delete s.dice;
+ if(s.trucoPending!=null&&typeof s.trucoPending!=='object')delete s.trucoPending;
+ if(g==='velha'){
+  if(typeof s.b!=='string'||s.b.length!==9)s.b='---------';
+  if(s.t!=='X'&&s.t!=='O')s.t='X';
+  return s}
+ if(g==='quiz'){
+  if(!s.ans||typeof s.ans!=='object')s.ans={};
+  if(!Array.isArray(s.asked))s.asked=arrFrom(s.asked);
+  if(s.qi==null||s.qi<0||s.qi>=QZ.length)s.qi=(s.q||0)%QZ.length;
+  if(s.q==null)s.q=0;
+  return s}
+ if(!GAMES[g]||GAMES[g][1]==='placar')return s;
+ if(!s.hands||typeof s.hands!=='object')s.hands={};
+ seatList(s).forEach(x=>{if(!Array.isArray(s.hands[x]))s.hands[x]=arrFrom(s.hands[x])});
+ switch(g){
+  case 'truco':
+   if(!Array.isArray(s.deck))s.deck=arrFrom(s.deck);
+   if(!s.table||typeof s.table!=='object')s.table={};
+   seatList(s).forEach(x=>{if(s.table[x]==null)s.table[x]=''});
+   if(!s.roundWins||typeof s.roundWins!=='object')s.roundWins={};
+   seatList(s).forEach(x=>{if(s.roundWins[x]==null)s.roundWins[x]=0});
+   if(s.stake==null)s.stake=1;if(s.roundNo==null)s.roundNo=1;if(!s.first)s.first='p1';
+   if(!s.vira)s.vira='2H';
+   break;
+  case 'uno':
+   if(!Array.isArray(s.deck))s.deck=arrFrom(s.deck);
+   if(typeof s.top!=='string'||!s.top){s.top=(s.deck&&s.deck.length?s.deck.pop():'R0');s.color=s.top[0]==='W'?'R':s.top[0]}
+   if(!s.color)s.color=unoColor(s.top)||'R';
+   break;
+  case 'buraco': case 'pife': case 'cacheta':
+   if(!Array.isArray(s.discard))s.discard=arrFrom(s.discard);
+   if(!Array.isArray(s.deck))s.deck=arrFrom(s.deck);
+   if(s.drawn==null)s.drawn=false;
+   if(g==='buraco'){s.melds=objArr(s.melds);seatList(s).forEach(x=>{if(!Array.isArray(s.melds[x]))s.melds[x]=[]})}
+   if(s.reshuffles==null)s.reshuffles=0;
+   break;
+  case 'loveletter':
+   if(!Array.isArray(s.deck))s.deck=arrFrom(s.deck);
+   s.discards=objArr(s.discards);seatList(s).forEach(x=>{if(!Array.isArray(s.discards[x]))s.discards[x]=[]});
+   if(!s.prot||typeof s.prot!=='object')s.prot={};
+   if(!s.alive||typeof s.alive!=='object')s.alive={};
+   seatList(s).forEach(x=>{if(s.prot[x]==null)s.prot[x]=false;if(s.alive[x]==null)s.alive[x]=true});
+   // O Padre (peek) só vale enquanto o alvo ainda tem a carta espiada; se
+   // a mão dele mudou (jogou, comprou ou a rodada recomeçou), o espiado
+   // está obsoleto e some — senão o banner mostraria uma carta errada.
+   if(s.peek&&((s.hands[s.peek.target]||[])[0]!==s.peek.card))delete s.peek;
+   if(s.peek!=null&&typeof s.peek!=='object')delete s.peek;
+   break;
+  case 'domino':
+   if(!Array.isArray(s.deck))s.deck=arrFrom(s.deck);
+   if(!Array.isArray(s.board))s.board=arrFrom(s.board);
+   if(!s.ends||typeof s.ends!=='object')s.ends={l:-1,r:-1};
+   if(s.ends.l==null)s.ends.l=-1;if(s.ends.r==null)s.ends.r=-1;
+   if(s.passes==null)s.passes=0;
+   break;
+  case 'damas':
+   s.board=toArr(s.board,64,'-');
+   if(!s.caps||typeof s.caps!=='object')s.caps={};
+   seatList(s).forEach(x=>{if(s.caps[x]==null)s.caps[x]=0});
+   // Um mid obsoleto (a peça em cadeia já saiu da casa, ex.: sala antiga
+   // salva antes da correção do update) trava o jogo sem lance — descarta.
+   if(s.mid){const pc=s.board[s.mid.pos];const ok=s.mid.seat==='p1'?(pc==='w'||pc==='W'):(pc==='b'||pc==='B');if(!ok)delete s.mid}
+   break;
+  case 'onca':
+   s.board=toArr(s.board,31,'-');
+   if(s.captured==null)s.captured=0;
+   if(!s.side||typeof s.side!=='object')s.side={p1:'onca',p2:'dog'};
+   if(!Array.isArray(s.hist))s.hist=arrFrom(s.hist);
+   // O mid só vale para a cadeia de capturas da onça ('J').
+   if(s.mid&&s.board[s.mid.pos]!=='J')delete s.mid;
+   break;
+  case 'ludo':
+   if(!s.pawns||typeof s.pawns!=='object')s.pawns={};
+   if(!s.colors||typeof s.colors!=='object')s.colors={};
+   seatList(s).forEach(x=>{
+    const p=arrFrom(s.pawns[x]);while(p.length<4)p.push(-1);s.pawns[x]=p.slice(0,4);
+    if(s.colors[x]==null){const used=new Set(Object.values(s.colors));s.colors[x]=[0,1,2,3].find(c=>!used.has(c))??0}});
+   if(!s.ludoPhase)s.ludoPhase='roll';
+   if(s.sixStreak==null)s.sixStreak=0;
+   break;
+  case 'lig4':
+   s.board=toArr(s.board,42,'-');
+   break;
+  case 'naval':
+   if(!s.ships||typeof s.ships!=='object')s.ships={};
+   if(!s.placed||typeof s.placed!=='object')s.placed={};
+   if(!s.shots||typeof s.shots!=='object')s.shots={};
+   seatList(s).forEach(x=>{
+    if(!Array.isArray(s.ships[x]))s.ships[x]=arrFrom(s.ships[x]);
+    if(s.placed[x]==null)s.placed[x]=false;
+    if(!s.shots[x]||typeof s.shots[x]!=='object')s.shots[x]={}});
+   if(!s.phase)s.phase='place';
+   break;
+ }
+ return s}
+function normalizeRoom(r){
+ if(!r||typeof r!=='object')return null;
+ if(r.status==='lobby')return r; // saguão: só assentos, sem estado de jogo
+ if(!r.s||typeof r.s!=='object'){r.s=null;return r}
+ const s=normalizeState(r.g,r.s);
+ r.s=s; // null se o estado estiver irreconhecível → vista de reparo
+ return r}
 // Nova rodada preservando assentos e pontos (usado por todos os jogos de cartas).
 function nextRoundState(g,s){const ns=initialState(g,s.mode,s.aiLevel,seatList(s).map(x=>s[x]));const pts={...ns.pts};seatList(s).forEach(x=>{pts[x]=s.pts?.[x]||0});ns.pts=pts;ns.log=s.log||'';return ns}
 function aliveList(s){return seatList(s).filter(x=>s.alive?.[x]!==false)}
 function nextAliveSeat(s,seat){const l=aliveList(s);if(!l.length)return seat;const i=l.indexOf(seat);if(i<0)return l[0];const dir=s.dir===-1?-1:1;return l[(i+dir+l.length)%l.length]}
+// Rede de segurança (v12): se a sala aberta é contra a IA e a vez é dela,
+// a IA joga sozinha. Cobre salas que nasceram ou ficaram com a vez da IA
+// (ex.: Onça com você de cachorros após um reinício, ou uma sala antiga
+// salva no meio da vez da IA). Só roda uma vez por estado (AI_CATCH).
+let AI_CATCH='';
+async function aiCatchUp(r){
+ const s=r.s;if(!s||!s.ai||!isAiSeat(s,s.turn)||s.phase==='over'||s._winner||r.status==='done')return;
+ const sig=rid+'|'+JSON.stringify(s);
+ if(sig===AI_CATCH)return;AI_CATCH=sig;
+ const s2=clone(s);aiLoop(r,s2);
+ if(s2._winner||s2.phase==='over')await R().update(stateUpdate(finishCard(r,s2,s2._winner)));
+ else await R().update(stateUpdate({s:s2}))}
 function render(){
  if(!me)return;
  if(rid&&!rooms[rid])rid=null;
@@ -233,7 +379,15 @@ function render(){
  $('#who').textContent=me.name+(me.role==='admin'?' 👑':'');
  $('#adm').hidden=me.role!=='admin';
  document.querySelectorAll('nav [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===tab&&!rid));
- $('#view').innerHTML=rid?roomV(rooms[rid]):tab==='rank'?rankV():tab==='me'?meV():tab==='adm'&&me.role==='admin'?admV():homeV();
+ let html;
+ try{html=rid?roomV(rooms[rid]):tab==='rank'?rankV():tab==='me'?meV():tab==='adm'&&me.role==='admin'?admV():homeV()}
+ catch(e){html=`<button class="ghost" data-a="back">Voltar aos jogos</button><h2>Ops, algo deu errado ao abrir esta sala</h2><p class="mut">A sala pode estar com dados de uma versão antiga. Volte aos jogos, apague a sala e crie outra — ou toque em Reiniciar dentro dela.</p><p class="mut">Detalhe: ${esc(e?.message||'erro')}</p>`}
+ $('#view').innerHTML=html;
+ // Se a sala aberta é contra a IA e a vez é dela, ela joga sozinha. É a rede
+ // de segurança para salas que nasceram (ou ficaram) com a vez da IA — ex.:
+ // Onça com você de cachorros, depois de um reinício. Só roda uma vez por
+ // estado (AI_CATCH), para não jogar duas vezes o mesmo lance.
+ if(rid&&rooms[rid])aiCatchUp(rooms[rid]);
  for(const[id,r]of Object.entries(rooms))if(r.status==='done'&&r.players?.[me.k]&&!r.saved?.[me.k]&&!SV.has(id)){
   SV.add(id);const w=r.winner===me.k,up=v=>({name:me.name,p:(v?.p||0)+1,w:(v?.w||0)+(w?1:0)});
   db.ref(`rooms/${id}/saved/${me.k}`).set(true);
@@ -281,12 +435,12 @@ async function createAiRoom(g,level,extra){
  const s=initialState(g,'ai',lv,undefined,extra);
  const players={[me.k]:me.name};
  seatList(s).forEach(seat=>{if(isAiKey(s[seat]))players[s[seat]]='🤖 IA NatalZou'});
- const ref=db.ref('rooms').push();
+ const ref=db.ref('rooms').push();rid=ref.key;
  await ref.set({g,name:GAME_META[g].nome+' contra a IA',host:me.k,status:'open',created:TS,grp:null,players,s,private:null,code:null});
- rid=ref.key;SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;
+ SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;
  // A IA pode começar (ex.: no Jogo da Onça, quando você é os cachorros,
  // a onça — a IA — joga primeiro): rode o loop dela antes de mostrar a sala.
- if(s.ai&&isAiSeat(s,s.turn)){aiLoop({g,s},s);await R().update({s})}
+ if(s.ai&&isAiSeat(s,s.turn)){aiLoop({g,s},s);await R().update(stateUpdate({s}))}
  render();
  const n=seatList(s).length;
  toast(n>2?'Você + '+(n-1)+' IAs! Boa sorte. Nível '+AI_LEVELS[lv]+'.':'Boa sorte contra a IA! Nível '+AI_LEVELS[lv]+'.','ok')}
@@ -300,12 +454,12 @@ async function createFromDlg(g,mode,level){
  // assentos. O anfitrião começa com 2, 3 ou 4 jogadores. Vale para jogos de
  // cartas e de tabuleiro.
  let status='open',s=initialState(g,mode,level);
- if(mode==='mp'&&SEAT_GAMES.includes(g)){status='lobby';s={mode:'mp',p1:me.k,p2:null,p3:null,p4:null,ai:null,aiLevel:null}}
+ if(mode==='mp'&&SEAT_GAMES.includes(g)){status='lobby';s={mode:'mp',p1:me.k,ai:false}}
  const players={[me.k]:me.name};if(mode==='ai')players.ia='🤖 IA NatalZou';
  if(g==='quiz'&&mode==='solo')s.solo=true;
- const ref=db.ref('rooms').push();
+ const ref=db.ref('rooms').push();rid=ref.key;
  await ref.set({g,name:nm.slice(0,30),host:me.k,status:status,created:TS,grp:grpEl?grpEl.value||null:null,players,s,private:priv||null,code:code||null});
- rid=ref.key;SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;render();
+ SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;render();
  if(priv)toast('Sala privada criada! Código: '+code,'ok');
  else toast('Sala criada. Bom jogo!','ok')}
 function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=A[Math.floor(Math.random()*A.length)];return c}
@@ -332,15 +486,18 @@ async function restartRoom(){
  const r=rooms[rid];if(!r)return;
  if(!await confirmDlg('Reiniciar a partida?','Os pontos e o progresso serão zerados e o jogo será reembaralhado.','Reiniciar'))return;
  // Preserva os assentos (p1..p4, X/O) ao reiniciar — só o jogo é reembaralhado.
+ // Se a sala é antiga e não tem estado, os assentos vêm dos jogadores.
  // No Jogo da Onça, preserva também o lado escolhido (onça/cachorros).
- const s=initialState(r.g,r.s?.mode||(r.s?.ai?'ai':'mp'),r.s?.aiLevel||aiLevel(r.g),SEAT_GAMES.includes(r.g)?seatList(r.s).map(x=>r.s[x]):undefined,r.g==='onca'?{side:r.s?.side}:undefined);
+ const seatsFromState=SEAT_GAMES.includes(r.g)?seatList(r.s):null;
+ const seats=(seatsFromState&&seatsFromState.length?seatsFromState.map(x=>r.s[x]):Object.keys(r.players||{}).slice(0,maxSeats(r.g)));
+ const s=initialState(r.g,r.s?.mode||(r.s?.ai?'ai':'mp'),r.s?.aiLevel||aiLevel(r.g),seats.length?seats:undefined,r.g==='onca'?{side:r.s?.side}:undefined);
  if(SEAT_GAMES.includes(r.g)&&r.g!=='onca'){s.turn='p1'} // na Onça, a vez é de quem é a onça
- if(r.g==='velha'){s.x=r.s.x||r.host;s.o=r.s.ai?'ia':(r.s.o||null)}
+ if(r.g==='velha'){s.x=(r.s&&r.s.x)||r.host;s.o=(r.s&&r.s.ai)?'ia':((r.s&&r.s.o)||'')}
  if(r.g==='quiz'){s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0)}
  if(r.g==='livre'||GAMES[r.g][1]==='placar'){s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0)}
  // Mantém os jogadores e o modo; zera o placar do duelo local só se for IA? Não: mantém o histórico do duelo.
  SV.delete(rid);AI_DONE.delete(rid);SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;
- await R().update({status:'open',winner:null,saved:null,s});toast('Partida reiniciada!','ok')}
+ await R().update(stateUpdate({status:'open',winner:null,saved:null,s}));toast('Partida reiniciada!','ok')}
 function homeV(){
  const n=new Date(),y=n.getFullYear(),d=t=>Math.max(0,Math.ceil((t-n)/864e5));
  const cards=Object.entries(GAMES).map(([k,g])=>{const m=GAME_META[k]||{emoji:'🎄',grad:'linear-gradient(135deg,#1c4a34,#123524)',nome:g[0],desc:'',tipo:g[1],jog:''};
@@ -381,7 +538,16 @@ function lobbyV(r){
   return `<div class="opp${k?'':' empty'}"><span class="opp-avatar">${k?esc((seatName(r,seat).replace('🤖 ','')||'?')[0]):'?'}</span><span class="opp-info"><b>${k?esc(seatName(r,seat)):'Assento livre'}</b><small>${role1}</small></span></div>`}).join('');
  return `<div class="card"><b>🚪 Saguão — aguardando jogadores</b><small>Entre com o código ou pela lista de salas. O anfitrião pode começar com ${ms>2?'2, 3 ou 4':'2'} jogador${ms>2?'es':''}; quem entrar depois do início assiste.</small></div><div class="opponents">${seats}</div><p class="mut">${n} jogador(es) na sala.${(r.g==='truco'||r.g==='buraco')?' Com 4 jogadores, o jogo é em duplas 2×2: p1+p3 contra p2+p4.':''}${r.g==='onca'?' O anfitrião é a onça 🐆 e o outro jogador é os cachorros 🐕.':''}</p>`+(r.host===me.k?`<p><button data-a="start-game" ${n<2?'disabled':''}>▶️ Começar partida (${n} jogador${n>1?'es':''})</button></p>`:`<p class="mut">Aguardando o anfitrião começar a partida…</p>`)}
 function roomV(r){
- const P=r.players||{},s=r.s||{},kind=GAMES[r.g][1],done=r.status==='done';
+ if(!r)return '<p class="mut">Sala não encontrada.</p>';
+ if(!GAMES[r.g])return `<button class="ghost" data-a="back">Voltar aos jogos</button><h2>${esc(r.name||'Sala')}</h2><div class="card"><b>⚠️ Jogo desconhecido</b><small>Esta sala é de um jogo que não existe mais nesta versão. Apague a sala e crie outra.</small></div><p>${r.host===me.k||me.role==='admin'?`<button class="ghost" data-a="del" data-id="${esc(rid||'')}">Apagar sala</button>`:''}</p>`;
+ const P=r.players||{};
+ if(r.status!=='lobby'){
+  // Sala antiga sem estado (ou com estado irreconhecível): nunca estoura —
+  // mostra como reparar (reiniciar com os jogadores atuais) ou apagar.
+  const ns=(!r.s||typeof r.s!=='object')?null:normalizeState(r.g,r.s);
+  if(!ns)return `<button class="ghost" data-a="back">Voltar aos jogos</button><h2>${esc(r.name||'Sala')}</h2><div class="card"><b>⚠️ Sala antiga sem estado</b><small>Esta sala foi criada numa versão anterior e não tem dados do jogo. Toque em Reiniciar para começar uma partida nova com os jogadores atuais, ou apague a sala.</small></div><p><button class="gold" data-a="restart">↻ Reiniciar partida</button> ${r.host===me.k||me.role==='admin'?`<button class="ghost" data-a="del" data-id="${esc(rid||'')}">Apagar sala</button>`:''}</p>`;
+  r.s=ns}
+ const s=r.s||{},kind=GAMES[r.g][1],done=r.status==='done';
  const isHost=r.host===me.k||me.role==='admin';
  let h=`<button class="ghost" data-a="back">Voltar aos jogos</button><h2>${esc(r.name)}</h2>`;
  if(r.private)h+=`<p><span class="code-chip">🔐 Sala privada · Código: ${esc(r.code||'')} ${isHost?`<button class="ghost" data-a="copy-code" data-code="${esc(r.code||'')}">Copiar código</button>`:''}</span></p>`;
@@ -475,9 +641,9 @@ function unoPlayable(c,top,color){if(c==='W'||c==='W4')return true;return c[0]==
 // multiplayer sem lobby (salas antigas), 2 assentos (p2 pode estar vazio).
 function initialState(g,mode,level,seatsArg,extra){
  const ai=mode==='ai',lv=level||aiLevel(g);
- if(g==='livre'||GAMES[g][1]==='placar')return {goal:GAMES[g][2]||0,st:GAMES[g][3]||null,pts:{[me.k]:0}};
- if(g==='quiz'){const st={q:0,pts:{[me.k]:0},ans:null,asked:[]};quizDrawNext(st);return st}
- if(g==='velha')return {b:'---------',t:'X',x:me.k,o:ai?'ia':null,ai:ai||null,aiLevel:ai?lv:null};
+ if(g==='livre'||GAMES[g][1]==='placar')return {goal:GAMES[g][2]||0,st:GAMES[g][3]||0,pts:{[me.k]:0}};
+ if(g==='quiz'){const st={q:0,pts:{[me.k]:0},ans:{},asked:[]};quizDrawNext(st);return st}
+ if(g==='velha')return {b:'---------',t:'X',x:me.k,o:ai?'ia':'',ai:ai||false,aiLevel:ai?lv:''};
  if(BOARD.includes(g))return boardInitialState(g,mode,lv,seatsArg,extra);
  const free4=['uno','pife','cacheta','loveletter','domino'].includes(g);
  let seats=seatsArg;
@@ -485,15 +651,15 @@ function initialState(g,mode,level,seatsArg,extra){
  seats=[seats[0]||me.k,seats[1]||null,seats[2]||null,seats[3]||null];
  const dealN=Math.max(2,seatsArg?seatsArg.length:(ai?(free4?4:2):2)); // ao menos 2: sala antiga aguardando p2 já distribui a mão dele
  const dealSeats=SEATS.slice(0,dealN);
- const base={mode,ai:ai||null,aiLevel:ai?lv:null,turn:'p1',p1:seats[0],p2:seats[1],p3:seats[2],p4:seats[3],phase:'play',pts:{},log:'',dir:1};
+ const base={mode,ai:ai||false,aiLevel:ai?lv:'',turn:'p1',p1:seats[0]||'',p2:seats[1]||'',p3:seats[2]||'',p4:seats[3]||'',phase:'play',pts:{},log:'',dir:1};
  dealSeats.forEach(x=>{base.pts[x]=0});
  const hands={};dealSeats.forEach(x=>{hands[x]=[]});
  if(g==='uno'){const d=unoDeck();dealSeats.forEach(x=>{hands[x]=d.splice(0,7)});let top=d.pop();while(top==='W'||top==='W4'){d.unshift(top);top=d.pop()}
   return {...base,deck:d,hands,top,color:top[0]}}
  if(g==='truco'){const ranks=[1,2,3,4,5,6,7,10,11,12],d=shuffle(ranks.flatMap(r=>SUITS.map(s=>r+s)));
   dealSeats.forEach(x=>{hands[x]=d.splice(0,3)});const vira=d.pop();
-  const table={},roundWins={};dealSeats.forEach(x=>{table[x]=null;roundWins[x]=0});
-  return {...base,deck:d,hands,vira,table,roundWins,roundNo:1,stake:1,trucoPending:null,first:'p1'}}
+  const table={},roundWins={};dealSeats.forEach(x=>{table[x]='';roundWins[x]=0});
+  return {...base,deck:d,hands,vira,table,roundWins,roundNo:1,stake:1,first:'p1'}}
  if(g==='buraco'){const d=stdDeck(true);dealSeats.forEach(x=>{hands[x]=d.splice(0,11)});
   const melds={};dealSeats.forEach(x=>{melds[x]=[]});
   return {...base,deck:d,discard:[d.pop()],hands,melds,drawn:false,reshuffles:0}}
@@ -505,10 +671,10 @@ function initialState(g,mode,level,seatsArg,extra){
   const hidden=d.pop(); // regra padrão: 1 carta oculta fora do jogo
   dealSeats.forEach(x=>{hands[x]=[d.pop()]});hands.p1.push(d.pop()); // p1 já compra para começar
   const discards={},prot={},alive={};dealSeats.forEach(x=>{discards[x]=[];prot[x]=false;alive[x]=true});
-  return {...base,deck:d,hidden,hands,discards,prot,alive,peek:null}}
+  return {...base,deck:d,hidden,hands,discards,prot,alive}}
  if(g==='domino'){const tiles=[];for(let a=0;a<=6;a++)for(let b=a;b<=6;b++)tiles.push(a+'-'+b);const d=shuffle(tiles);
   dealSeats.forEach(x=>{hands[x]=d.splice(0,7)});
-  return {...base,deck:d,hands,board:[],ends:{l:null,r:null},passes:0}}
+  return {...base,deck:d,hands,board:[],ends:{l:-1,r:-1},passes:0}}
  return base}
 // --- Jogos de tabuleiro (v11) ---
 function boardInitialState(g,mode,lv,seatsArg,extra){
@@ -517,24 +683,24 @@ function boardInitialState(g,mode,lv,seatsArg,extra){
  if(!seats){if(ai)seats=g==='ludo'?[me.k,'ia2','ia3','ia4']:[me.k,'ia'];else seats=[me.k,null]}
  seats=[seats[0]||me.k,seats[1]||null,seats[2]||null,seats[3]||null];
  const occupied=seats.filter(Boolean);
- const base={mode,ai:ai||null,aiLevel:ai?lv:null,turn:'p1',p1:seats[0],p2:seats[1],p3:seats[2],p4:seats[3],phase:'play',pts:{},log:'',dir:1};
+ const base={mode,ai:ai||false,aiLevel:ai?lv:'',turn:'p1',p1:seats[0]||'',p2:seats[1]||'',p3:seats[2]||'',p4:seats[3]||'',phase:'play',pts:{},log:'',dir:1};
  occupied.forEach(x=>{base.pts[x]=0});
- if(g==='damas'){const board=Array(64).fill(null);
+ if(g==='damas'){const board=Array(64).fill('-');
   for(let r=0;r<3;r++)for(let c=0;c<8;c++)if((r+c)%2===1)board[r*8+c]='b';
   for(let r=5;r<8;r++)for(let c=0;c<8;c++)if((r+c)%2===1)board[r*8+c]='w';
-  return {...base,board,mid:null,caps:{p1:0,p2:0}}}
- if(g==='onca'){const board=Array(31).fill(null);board[25]='J';
+  return {...base,board,caps:{p1:0,p2:0}}}
+ if(g==='onca'){const board=Array(31).fill('-');board[25]='J';
   // Cachorros: duas primeiras fileiras (10) + 4 pontos externos da terceira (4) = 14.
   [0,1,2,3,4,5,6,7,8,9,10,11,13,14].forEach(i=>{board[i]='D'});
   const side=(extra&&extra.side)?{p1:extra.side,p2:extra.side==='onca'?'dog':'onca'}:{p1:'onca',p2:'dog'};
   const turn=Object.keys(side).find(k=>side[k]==='onca');
-  return {...base,board,side,captured:0,mid:null,turn}}
+  return {...base,board,side,captured:0,turn,hist:[board.join('')]}}
  if(g==='ludo'){const n=occupied.length,cols=n===2?[0,2]:n===3?[0,1,2]:[0,1,2,3];
   const pawns={},colors={};
   // As chaves são os assentos (p1..p4), como nas mãos dos jogos de cartas.
   SEATS.slice(0,n).forEach((x,i)=>{pawns[x]=[-1,-1,-1,-1];colors[x]=cols[i]});
-  return {...base,pawns,colors,dice:null,ludoPhase:'roll',sixStreak:0}}
- if(g==='lig4')return {...base,board:Array(42).fill(null)};
+  return {...base,pawns,colors,ludoPhase:'roll',sixStreak:0}}
+ if(g==='lig4')return {...base,board:Array(42).fill('-')};
  if(g==='naval'){const ships={},placed={},shots={};
   SEATS.slice(0,occupied.length).forEach((x,i)=>{ships[x]=navalRandomShips();placed[x]=isAiKey(seats[i]);shots[x]={}});
   return {...base,ships,placed,shots,phase:'place'}}
@@ -545,7 +711,7 @@ function damasPieceSeat(p){return p==='w'||p==='W'?'p1':(p==='b'||p==='B'?'p2':n
 function damasIsKing(p){return p==='W'||p==='B'}
 function damasOwnerPieces(board,seat){const want=seat==='p1'?['w','W']:['b','B'];const out=[];for(let i=0;i<64;i++)if(want.includes(board[i]))out.push(i);return out}
 function damasStepsFrom(board,pos){
- const p=board[pos];if(!p)return [];
+ const p=board[pos];if(!p||p==='-')return [];
  const r=Math.floor(pos/8),c=pos%8,king=damasIsKing(p),fwd=p==='w'?-1:1;
  const inB=(rr,cc)=>rr>=0&&rr<8&&cc>=0&&cc<8;
  const moves=[];
@@ -554,7 +720,7 @@ function damasStepsFrom(board,pos){
    let rr=r+dr,cc=c+dc,seen=null;
    while(inB(rr,cc)){
     const q=board[rr*8+cc];
-    if(!q)moves.push({from:pos,to:rr*8+cc,caps:seen?[seen]:[]});
+    if(q==='-')moves.push({from:pos,to:rr*8+cc,caps:seen?[seen]:[]});
     else if(damasPieceSeat(q)===damasPieceSeat(p))break;
     else if(!seen)seen=rr*8+cc;
     else break;
@@ -564,8 +730,8 @@ function damasStepsFrom(board,pos){
    const r1=r+dr,c1=c+dc,r2=r+2*dr,c2=c+2*dc;
    if(!inB(r1,c1))continue;
    const q=board[r1*8+c1];
-   if(!q&&dr===fwd)moves.push({from:pos,to:r1*8+c1,caps:[]});
-   else if(q&&damasPieceSeat(q)!==damasPieceSeat(p)&&inB(r2,c2)&&!board[r2*8+c2])moves.push({from:pos,to:r2*8+c2,caps:[r1*8+c1]})}}
+   if(q==='-'&&dr===fwd)moves.push({from:pos,to:r1*8+c1,caps:[]});
+   else if(q!=='-'&&damasPieceSeat(q)!==damasPieceSeat(p)&&inB(r2,c2)&&board[r2*8+c2]==='-')moves.push({from:pos,to:r2*8+c2,caps:[r1*8+c1]})}}
  return moves}
 // Lances de 1 passo; se houver captura, só capturas (captura obrigatória).
 function damasMoves(board,seat,onlyPos){
@@ -579,8 +745,8 @@ function damasApplyStep(s,seat,from,to){
  if(!mv)return {over:false,err:'Lance inválido.'};
  const legal=damasMoves(board,seat);
  if(!legal.some(m=>m.from===from&&m.to===to))return {over:false,err:'Captura obrigatória: você precisa capturar.'};
- board[to]=p;board[from]=null;
- mv.caps.forEach(c=>{board[c]=null;s.caps[seat]=(s.caps[seat]||0)+1});
+ board[to]=p;board[from]='-';
+ mv.caps.forEach(c=>{board[c]='-';s.caps[seat]=(s.caps[seat]||0)+1});
  const r=Math.floor(to/8);let promoted=false;
  if(p==='w'&&r===0){board[to]='W';promoted=true}
  if(p==='b'&&r===7){board[to]='B';promoted=true}
@@ -588,7 +754,7 @@ function damasApplyStep(s,seat,from,to){
  if(mv.caps.length&&!promoted){
   const more=damasStepsFrom(board,to).filter(m=>m.caps.length);
   if(more.length){s.mid={seat,pos:to};return {over:false,chain:true}}}
- s.mid=null;
+ delete s.mid;
  const opp=seat==='p1'?'p2':'p1';
  if(!damasOwnerPieces(board,opp).length||!damasMoves(board,opp).length){return matchEnd(s,seat)}
  s.turn=opp;
@@ -600,7 +766,7 @@ function damasChains(board,seat){
   const steps=damasStepsFrom(b,pos).filter(m=>m.caps.length);
   if(!steps.length){if(caps.length)chains.push({path:[...path],caps:[...caps]});return}
   for(const st of steps){
-   const nb=[...b],p=nb[pos];nb[st.to]=p;nb[pos]=null;st.caps.forEach(c=>{nb[c]=null});
+   const nb=[...b],p=nb[pos];nb[st.to]=p;nb[pos]='-';st.caps.forEach(c=>{nb[c]='-'});
    const r=Math.floor(st.to/8);
    if((p==='w'&&r===0)||(p==='b'&&r===7)){chains.push({path:[...path,st.to],caps:[...caps,...st.caps]});continue}
    explore(nb,st.to,[...path,st.to],[...caps,...st.caps])}}
@@ -619,7 +785,7 @@ function damasAiAction(s,seat,level){
   if((piece==='w'&&r===0)||(piece==='b'&&r===7))sc+=6; // promoção
   sc+=seat==='p1'?(r0-r)*0.5:(r-r0)*0.5; // avanço
   if(level==='dificil'){ // não deixe a peça na mira do rival logo depois
-   const nb=[...s.board],p=nb[mv.path[0]];nb[mv.path[0]]=null;nb[last]=p;mv.caps.forEach(c=>{nb[c]=null});
+   const nb=[...s.board],p=nb[mv.path[0]];nb[mv.path[0]]='-';nb[last]=p;mv.caps.forEach(c=>{nb[c]='-'});
    const opp=seat==='p1'?'p2':'p1';
    if(damasChains(nb,opp).some(m=>m.caps.length))sc-=8}
   return sc}
@@ -632,7 +798,7 @@ function damasApplyFull(s,seat,mv){
   if(res.err)return res;
   if(res.over)return res;
   if(res.chain&&i===mv.path.length-1){ // cadeia acabou antes do previsto: encerra a vez
-   s.mid=null;const opp=seat==='p1'?'p2':'p1';
+   delete s.mid;const opp=seat==='p1'?'p2':'p1';
    if(!damasOwnerPieces(s.board,opp).length){return matchEnd(s,seat)}
    s.turn=opp;return {over:false}}}
  return {over:false}}
@@ -663,13 +829,13 @@ function oncaNodeAt(r,c){for(let i=0;i<31;i++){const [rr,cc]=ONCA_COORD[i];if(rr
 function oncaSteps(board,pos,side){
  const moves=[];
  const [r,c]=ONCA_COORD[pos];
- for(const nb of ONCA_ADJ[pos])if(!board[nb])moves.push({from:pos,to:nb,caps:[]});
+ for(const nb of ONCA_ADJ[pos])if(board[nb]==='-')moves.push({from:pos,to:nb,caps:[]});
  if(side==='onca'){
   for(const nb of ONCA_ADJ[pos]){
    if(board[nb]==='D'){
     const [br,bc]=ONCA_COORD[nb],dr=br-r,dc=bc-c;
     const land=oncaNodeAt(br+dr,bc+dc);
-    if(land>=0&&!board[land])moves.push({from:pos,to:land,caps:[nb]})}}}
+    if(land>=0&&board[land]==='-')moves.push({from:pos,to:land,caps:[nb]})}}}
  return moves}
 function oncaMoves(board,side,onlyPos){
  const want=side==='onca'?'J':'D';
@@ -682,17 +848,24 @@ function oncaApply(s,seat,from,to){
  if(!mv)return {over:false,err:'Lance inválido.'};
  if(s.mid&&s.mid.pos!==from)return {over:false,err:'Continue capturando com a onça!'};
  const piece=s.board[from];
- s.board[to]=piece;s.board[from]=null;
- mv.caps.forEach(c=>{s.board[c]=null;s.captured=(s.captured||0)+1});
+ s.board[to]=piece;s.board[from]='-';
+ mv.caps.forEach(c=>{s.board[c]='-';s.captured=(s.captured||0)+1});
  if(side==='onca'&&s.captured>=5){return matchEnd(s,seat)}
  if(mv.caps.length){
   const more=oncaSteps(s.board,to,'onca').filter(m=>m.caps.length);
   if(more.length){s.mid={seat,pos:to};return {over:false,chain:true}}}
- s.mid=null;
+ delete s.mid;
  if(side==='dog'){ // só depois do lance do cachorro se verifica se a onça ficou sem lance
   const jagSeat=Object.keys(s.side).find(k=>s.side[k]==='onca');
   const jagPos=s.board.indexOf('J');
   if(!oncaMoves(s.board,'onca',jagPos).length){return matchEnd(s,seat)}}
+ // Repetição: a mesma posição pela 3ª vez = empate. Sem isso, onça e
+ // cachorros podem oscilar para frente e para trás para sempre e o jogo
+ // nunca termina (travamento relatado na v11).
+ if(!Array.isArray(s.hist))s.hist=arrFrom(s.hist);
+ const _key=s.board.join('');
+ s.hist.push(_key);if(s.hist.length>60)s.hist=s.hist.slice(-60);
+ if(s.hist.filter(h=>h===_key).length>=3)return matchEnd(s,'empate');
  s.turn=nextSeat(s,seat);
  return {over:false}}
 function oncaJaguarChains(board,pos){
@@ -701,7 +874,7 @@ function oncaJaguarChains(board,pos){
   const steps=oncaSteps(b,p,'onca').filter(m=>m.caps.length);
   if(!steps.length){if(caps.length)chains.push({path:[...path],caps:[...caps]});return}
   for(const st of steps){
-   const nb=[...b];nb[st.to]='J';nb[p]=null;st.caps.forEach(c=>{nb[c]=null});
+   const nb=[...b];nb[st.to]='J';nb[p]='-';st.caps.forEach(c=>{nb[c]='-'});
    explore(nb,st.to,[...path,st.to],[...caps,...st.caps])}}
  explore(board,pos,[pos],[]);
  return chains}
@@ -718,7 +891,7 @@ function oncaAiAction(s,seat,level){
   if(!moves.length)return null;
   if(level==='facil'){const m=rnd(moves);return {path:[pos,m.to]}}
   const scored=moves.map(m=>{
-   const nb=[...s.board];nb[m.to]='J';nb[pos]=null;
+   const nb=[...s.board];nb[m.to]='J';nb[pos]='-';
    let sc=0,minD=99;
    nb.forEach((v,i)=>{if(v==='D'){const [r1,c1]=ONCA_COORD[m.to],[r2,c2]=ONCA_COORD[i];minD=Math.min(minD,Math.abs(r1-r2)+Math.abs(c1-c2))}});
    sc-=minD; // aproxima-se dos cachorros
@@ -731,7 +904,7 @@ function oncaAiAction(s,seat,level){
  if(!moves.length)return null;
  if(level==='facil'){const m=rnd(moves);return {path:[m.from,m.to]}}
  const scored=moves.map(m=>{
-  const nb=[...s.board];nb[m.to]='D';nb[m.from]=null;
+  const nb=[...s.board];nb[m.to]='D';nb[m.from]='-';
   const jagPos=nb.indexOf('J');
   const jagMoves=oncaMoves(nb,'onca',jagPos);
   const jagCaps=oncaJaguarChains(nb,jagPos).reduce((a,c)=>Math.max(a,c.caps.length),0);
@@ -747,7 +920,7 @@ function oncaApplyFull(s,seat,path){
   if(res.err)return res;
   if(res.over)return res;
   if(res.chain&&i===path.length-1){
-   s.mid=null;s.turn=nextSeat(s,seat);return {over:false}}}
+   delete s.mid;s.turn=nextSeat(s,seat);return {over:false}}}
  return {over:false}}
 // --- Visão genérica dos jogos de cartas ---
 function scoreLine(r){const s=r.s,n=seatList(s).length;
@@ -786,7 +959,7 @@ function hintFor(r){
  if(g==='truco')return s.trucoPending?'Truco pedido! Aguarde a resposta.':'Sua vez: toque numa carta para jogar a vaza.';
  if(g==='buraco')return !s.drawn?'Passo 1 de 3: compre do monte, do descarte ou do descarte todo (se a mão travar).':'Passo 2 de 3: selecione cartas e toque em Baixar jogo — ou selecione 1 carta e toque num jogo seu na mesa para aumentá-lo. Passo 3 de 3: toque numa carta e em Descartar.';
  if(g==='pife'||g==='cacheta')return !s.drawn?'Passo 1 de 3: compre do monte ou do descarte.':'Passo 2 de 3: toque numa carta e em Descartar. Se a mão fechar os jogos, você bate na hora!';
- if(g==='loveletter')return 'Sua vez: toque numa carta para jogar e aplicar o efeito dela.';
+ if(g==='loveletter')return 'Sua vez: toque numa carta para ver a ação dela e jogar.';
  if(g==='domino'){const playable=(s.hands[my]||[]).some(t=>domFits(s,t));return playable?'Sua vez: toque numa pedra que encaixe nas pontas.':'Sem pedra para jogar — toque em Passar a vez.'}
  if(g==='velha')return 'Sua vez: toque numa casa vazia do tabuleiro.';
  return 'Sua vez!'}
@@ -813,8 +986,19 @@ function pipsHTML(n){return `<span class="pips">${[0,1,2,3,4,5,6,7,8].map(i=>`<i
 function domTileHTML(t){const [a,b]=t.split('-').map(Number);
  return `<span class="dom-half">${pipsHTML(a)}</span><span class="dom-mid"></span><span class="dom-half">${pipsHTML(b)}</span>`}
 const LL_EFFECT={G:'Adivinhe a carta do rival',P:'Veja a mão do rival',B:'Compare as cartas',H:'Proteção até sua vez',Pr:'Rival descarta e compra',K:'Troque as mãos',C:'Sem efeito',Prs:'Se descartar, você perde'};
+// Efeito completo de cada carta (mostrado ao tocar na carta — "ver ação").
+const LL_DETAIL={
+ G:{e:'Adivinhe a carta do rival',d:'Escolha o próximo jogador vivo e diga uma carta (não vale Guarda). Se acertar, ele é eliminado da rodada.'},
+ P:{e:'Veja a mão do rival',d:'Espie a carta que o próximo jogador vivo tem na mão. Só você vê o resultado.'},
+ B:{e:'Compare as cartas',d:'Você e o próximo jogador vivo revelam as mãos em segredo. Quem tiver a carta de menor valor é eliminado.'},
+ H:{e:'Proteção até sua vez',d:'Você fica protegido pela Aia: ninguém pode usar efeitos contra você até a sua próxima vez.'},
+ Pr:{e:'Rival descarta e compra',d:'O próximo jogador vivo descarta a carta dele (sem aplicar o efeito) e compra outra do monte. Se descartar a Princesa, ele é eliminado.'},
+ K:{e:'Troque as mãos',d:'Troque a sua mão com a do próximo jogador vivo. Cuidado: você pode acabar com uma carta ruim.'},
+ C:{e:'Sem efeito',d:'A Condessa não tem efeito — mas você é obrigado a jogá-la se tiver o Rei ou o Príncipe na mão.'},
+ Prs:{e:'Se descartar, você perde',d:'A Princesa vale 8, a maior carta do jogo. Mas se você jogá-la ou for obrigado a descartá-la, está eliminado da rodada.'}};
 function loveCardHTML(c){const m=LL[c]||{n:c,v:'?'};
- return `<span class="love-num">${m.v}</span><span class="love-name">${esc(m.n)}</span><span class="love-eff">${esc(LL_EFFECT[c]||'')}</span>`}
+ const det=LL_DETAIL[c]||{e:''};
+ return `<span class="love-num">${m.v}</span><span class="love-name">${esc(m.n)}</span><span class="love-eff">${esc(det.e)}</span>`}
 function handHTML(r,seat,opts){
  opts=opts||{};const s=r.s,my=seatOf(r),hand=s.hands?.[seat]||[];
  if(seat!==my)return `<p class="mut">🃏 ${esc(seatName(r,seat))} tem ${hand.length} carta(s).</p>`;
@@ -832,7 +1016,7 @@ function handHTML(r,seat,opts){
    return `<button class="pcard uno-card uno-${c[0]==='W'?'W':c[0]}${playable?' playable':''}${!playable&&!opts.disabled?' dim':''}${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''} aria-label="Carta ${esc(unoSymText(c))} ${esc(UNO_COLOR_NAME[c[0]]||'coringa')}">${unoCardHTML(c)}</button>`}
   if(opts.domino){const fits=!opts.disabled&&domFits(s,c);
    return `<button class="domino${fits?' playable':''}${!fits&&!opts.disabled?' dim':''}${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''} aria-label="Pedra ${esc(c)}">${domTileHTML(c)}</button>`}
-  if(opts.love)return `<button class="pcard love-card ${cardCls(c)}${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''}>${loveCardHTML(c)}</button>`;
+  if(opts.love)return `<button class="pcard love-card lv${(LL[c]||{}).v||''}${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''} aria-label="Carta ${esc(llLabel(c))} — ${esc(LL_DETAIL[c]?.e||'')}">${loveCardHTML(c)}</button>`;
   const inMeld=groups&&groups.idxs.has(i)?' in-meld':'';
   const isFresh=fresh.has(i)?' fresh':'';
   const badge=(groups&&groups.starts.has(i)?'<span class="meld-badge">✓ Jogo</span>':'')+(fresh.has(i)?'<span class="fresh-badge">Nova</span>':'');
@@ -855,7 +1039,7 @@ function unoV(r){
  return {table,hand}}
 function unoApply(s,seat,idx,color){
  const hand=s.hands[seat],card=hand[idx];if(!card)return false;
- s.drew=false;s.drewCard=null; // jogou (inclusive a carta comprada): limpa o destaque
+ s.drew=false;delete s.drewCard; // jogou (inclusive a carta comprada): limpa o destaque
  hand.splice(idx,1);s.top=card;s.color=color||unoColor(card)||s.color;
  if(!hand.length){ // venceu a rodada: soma as cartas de TODOS os adversários
   const pts=seatList(s).filter(x=>x!==seat).reduce((t,x)=>t+(s.hands[x]||[]).reduce((a,c)=>a+unoVal(c),0),0);s.pts[seat]=(s.pts[seat]||0)+pts;s.log='Rodada fechada! +'+pts+' pontos.';
@@ -906,7 +1090,7 @@ function trucoResolveRound(s){
  for(const seat of playedSeats){const st=trucoStrength(s.table[seat],s.vira);if(st>bestStr){bestStr=st;best=seat;tie=false}else if(st===bestStr)tie=true}
  const w=tie?null:best;
  if(w){s.roundWins[w]=(s.roundWins[w]||0)+1;s.first=w}
- s.table={};playedSeats.forEach(x=>{s.table[x]=null});s.roundNo=(s.roundNo||1)+1;
+ s.table={};playedSeats.forEach(x=>{s.table[x]=''});s.roundNo=(s.roundNo||1)+1;
  const teamWins=t=>teamSeats(s,t).reduce((a,x)=>a+(s.roundWins[x]||0),0);
  const wA=teamWins('A'),wB=teamWins('B');
  if(wA>=2||wB>=2||s.roundNo>3){
@@ -1081,9 +1265,13 @@ function llName(c){return LL[c]?.n||c}
 function llLabel(c){return LL[c]?LL[c].v+' '+LL[c].n:c}
 function loveV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
- const table=`<div class="table-area"><p><b>Monte:</b> ${s.deck.length} cartas · <b>Vivos:</b> ${aliveList(s).map(x=>esc(seatName(r,x))).join(', ')||'—'}</p>${seatList(s).map(x=>`<p class="mut"><b>Descartes — ${esc(seatName(r,x))}:</b> ${(s.discards?.[x]||[]).map(llLabel).join(', ')||'—'}${s.alive?.[x]===false?' (eliminado)':''}${s.prot?.[x]?' 🛡️ protegido pela Aia':''}</p>`).join('')}</div>`;
+ const rows=seatList(s).map(x=>{
+  const alive=s.alive?.[x]!==false;
+  const chips=(s.discards?.[x]||[]).length?(s.discards[x]||[]).map(c=>`<span class="ll-chip lv${(LL[c]||{}).v||''}">${esc(llLabel(c))}</span>`).join(' '):'<span class="mut">—</span>';
+  return `<div class="ll-row${alive?'':' ll-dead'}"><span class="ll-who"><b>${esc(seatName(r,x))}</b>${x===s.turn?'<span class="ll-turn">● vez</span>':''}${s.prot?.[x]?'<span class="ll-prot">🛡️ Aia</span>':''}${alive?'':'<span class="ll-dead-tag">eliminado</span>'}</span><span class="ll-disc">${chips}</span></div>`}).join('');
+ const table=`<div class="table-area"><p><b>Monte:</b> ${s.deck.length} carta(s) · <b>Oculta:</b> 1 carta fora do jogo</p><p class="mut">Descartes de cada jogador:</p>${rows}</div>`;
  const peek=(s.peek&&s.peek.by===my)?`<p class="peek-banner">🔍 Você espiou com o Padre: <b>${esc(llLabel(s.peek.card))}</b> na mão de ${esc(seatName(r,s.peek.target))}.</p>`:'';
- const hand=`<p class="hand-label">${isTurn?'Sua vez — toque numa carta para jogar e aplicar o efeito dela.':'Aguarde sua vez.'}</p>`+peek+handHTML(r,my,{love:true,disabled:!isTurn});
+ const hand=`<p class="hand-label">${isTurn?'Sua vez — toque numa carta para ver a ação dela e jogar.':'Aguarde sua vez — toque numa carta para ver a ação dela.'}</p>`+peek+handHTML(r,my,{love:true,act:'love-preview',disabled:false});
  return {table,hand}}
 function loveEndRound(s,winnerSeat,reason){
  s.pts[winnerSeat]=(s.pts[winnerSeat]||0)+1;s.log=reason;
@@ -1172,7 +1360,7 @@ function domPass(s,seat){
 function dominoV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
  const playable=isTurn?s.hands[my].filter(t=>domFits(s,t)):[];
- const table=`<div class="table-area"><p><b>Mesa:</b></p><div class="domino-row">${s.board.length?s.board.map(t=>`<span class="domino" style="pointer-events:none">${domTileHTML(t)}</span>`).join(''):'<span class="mut">Mesa vazia — jogue qualquer pedra.</span>'}</div><p class="mut">Pontas: ${s.ends.l??'—'} · ${s.ends.r??'—'} · Monte: ${s.deck.length} pedras · Passes seguidos: ${s.passes||0} de ${seatList(s).length}</p></div>`;
+ const table=`<div class="table-area"><p><b>Mesa:</b></p><div class="domino-row">${s.board.length?s.board.map(t=>`<span class="domino" style="pointer-events:none">${domTileHTML(t)}</span>`).join(''):'<span class="mut">Mesa vazia — jogue qualquer pedra.</span>'}</div><p class="mut">Pontas: ${s.ends.l<0?'—':s.ends.l} · ${s.ends.r<0?'—':s.ends.r} · Monte: ${s.deck.length} pedras · Passes seguidos: ${s.passes||0} de ${seatList(s).length}</p></div>`;
  const hand=`<p class="hand-label">Suas pedras — toque numa pedra que encaixe nas pontas.</p>`+handHTML(r,my,{domino:true,disabled:!isTurn})+`<p><button class="ghost" data-a="organize">${ORGANIZE?'✓ Concluir organização':'↔️ Organizar mão'}</button></p>`+moveBarHTML(r)+(isTurn?`<p>${playable.length?`<span class="mut">${playable.length} pedra(s) jogável(is) — as levantadas encaixam.</span>`:`<span class="mut">Sem pedra para jogar.</span> <button data-a="dom-pass">Passar a vez</button>`}</p>`:'');
  return {table,hand}}
 function domAiAction(s,seat,level){
@@ -1228,7 +1416,7 @@ function ludoRoll(s,seat){
  const dice=1+Math.floor(Math.random()*6);
  s.dice=dice;
  if(dice===6){s.sixStreak=(s.sixStreak||0)+1;
-  if(s.sixStreak>=3){s.sixStreak=0;s.dice=null;s.ludoPhase='roll';s.turn=nextSeat(s,seat);s.log='🎲 Três 6 seguidos! A vez passa.';return {threeSix:true,dice}}}
+  if(s.sixStreak>=3){s.sixStreak=0;delete s.dice;s.ludoPhase='roll';s.turn=nextSeat(s,seat);s.log='🎲 Três 6 seguidos! A vez passa.';return {threeSix:true,dice}}}
  else s.sixStreak=0;
  s.ludoPhase='move';
  return {threeSix:false,dice}}
@@ -1246,8 +1434,8 @@ function ludoApplyMove(s,seat,pawn){
  if(mv.home){s.log='Peão chegou em casa!';extra=true}
  if(s.pawns[seat].every(v=>v===56)){return matchEnd(s,seat)}
  if(s.dice===6)extra=true; // 6 dá outra jogada
- if(extra){s.dice=null;s.ludoPhase='roll'}
- else{s.dice=null;s.ludoPhase='roll';s.turn=nextSeat(s,seat)}
+ if(extra){delete s.dice;s.ludoPhase='roll'}
+ else{delete s.dice;s.ludoPhase='roll';s.turn=nextSeat(s,seat)}
  return {over:false}}
 function ludoBestMove(s,seat,moves,level){
  function score(m){
@@ -1270,13 +1458,13 @@ function ludoAiTurn(s,seat,level){
   const roll=ludoRoll(s,seat);
   if(roll.threeSix)return {over:false};
   const moves=ludoLegalMoves(s,seat);
-  if(!moves.length){s.dice=null;s.ludoPhase='roll';s.sixStreak=0;s.turn=nextSeat(s,seat);s.log='🎲 Sem lance possível com o dado. Vez passada.';return {over:false}}
+  if(!moves.length){delete s.dice;s.ludoPhase='roll';s.sixStreak=0;s.turn=nextSeat(s,seat);s.log='🎲 Sem lance possível com o dado. Vez passada.';return {over:false}}
   const mv=level==='facil'?rnd(moves):ludoBestMove(s,seat,moves,level);
   const res=ludoApplyMove(s,seat,mv.pawn);
   if(res.over)return res;
   if(s.turn!==seat)return {over:false}}
  // Segurança: se a vez não passou, passa à força.
- s.dice=null;s.ludoPhase='roll';s.turn=nextSeat(s,seat);
+ delete s.dice;s.ludoPhase='roll';s.turn=nextSeat(s,seat);
  return {over:false}}
 // --- Lig 4 (6 linhas x 7 colunas) ---
 const LIG4_WINS=[];
@@ -1285,14 +1473,14 @@ for(let r=0;r<6;r++)for(let c=0;c<7;c++){
  if(r+3<6)LIG4_WINS.push([r*7+c,(r+1)*7+c,(r+2)*7+c,(r+3)*7+c]);
  if(r+3<6&&c+3<7)LIG4_WINS.push([r*7+c,(r+1)*7+c+1,(r+2)*7+c+2,(r+3)*7+c+3]);
  if(r+3<6&&c-3>=0)LIG4_WINS.push([r*7+c,(r+1)*7+c-1,(r+2)*7+c-2,(r+3)*7+c-3])}
-function lig4Drop(board,col){for(let r=5;r>=0;r--)if(!board[r*7+col])return r*7+col;return -1}
-function lig4WinLine(board){for(const line of LIG4_WINS){const v=board[line[0]];if(v&&line.every(i=>board[i]===v))return line}return null}
+function lig4Drop(board,col){for(let r=5;r>=0;r--)if(board[r*7+col]==='-')return r*7+col;return -1}
+function lig4WinLine(board){for(const line of LIG4_WINS){const v=board[line[0]];if(v&&v!=='-'&&line.every(i=>board[i]===v))return line}return null}
 function lig4Winner(board){const l=lig4WinLine(board);return l?board[l[0]]:null}
 function lig4Apply(s,seat,col){
  const idx=lig4Drop(s.board,col);if(idx<0)return {over:false,err:'Coluna cheia.'};
  s.board[idx]=seat;
  if(lig4Winner(s.board)){return matchEnd(s,seat)}
- if(!s.board.includes(null)){return matchEnd(s,'empate')}
+ if(!s.board.includes('-')){return matchEnd(s,'empate')}
  s.turn=seat==='p1'?'p2':'p1';
  return {over:false}}
 function lig4Eval(board,me,opp){
@@ -1307,7 +1495,7 @@ function lig4Eval(board,me,opp){
 function lig4Minimax(board,depth,maximizing,me,opp){
  const w=lig4Winner(board);
  if(w===me)return 1000+depth;if(w===opp)return -1000-depth;
- if(depth===0||!board.includes(null))return lig4Eval(board,me,opp);
+ if(depth===0||!board.includes('-'))return lig4Eval(board,me,opp);
  const cols=[0,1,2,3,4,5,6].filter(c=>lig4Drop(board,c)>=0);
  if(maximizing){let best=-1e9;for(const c of cols){const b=[...board];b[lig4Drop(b,c)]=me;best=Math.max(best,lig4Minimax(b,depth-1,false,me,opp))}return best}
  let best=1e9;for(const c of cols){const b=[...board];b[lig4Drop(b,c)]=opp;best=Math.min(best,lig4Minimax(b,depth-1,true,me,opp))}return best}
@@ -1410,25 +1598,38 @@ function aiLoop(r,s){
   if(res.over)break;
   if(s.phase==='over')break}
  return s}
+// O update() do Firebase só escreve as chaves presentes no objeto: uma chave
+// transitória apagada no estado local (delete s.mid, s.dice, s.drewCard,
+// s.peek, s.trucoPending) continuaria viva no banco e voltaria na próxima
+// leitura. Foi assim que as Damas travaram: o mid da cadeia terminada ficava
+// no banco apontando para uma casa vazia, e quando a vez voltava para o mesmo
+// jogador o jogo não achava lance. Ao salvar o estado completo, apagamos
+// explicitamente as transitórias ausentes (null no update = apagar o nó).
+function stateUpdate(u){
+ const s=u&&u.s;
+ if(s&&typeof s==='object'){
+  for(const k of ['mid','drewCard','peek','dice','trucoPending'])
+   if(s[k]==null&&u['s/'+k]==null)u['s/'+k]=null}
+ return u}
 function applyAndSave(r,s){
  // Aplica o loop da IA e salva o estado, encerrando a partida se houver vencedor.
- if(s.phase==='over'&&s._winner){const fin=finishCard(r,s,s._winner);return R().update(fin)}
- if(s._winner){const fin=finishCard(r,s,s._winner);return R().update(fin)}
- return R().update({s})}
+ if(s.phase==='over'&&s._winner){const fin=finishCard(r,s,s._winner);return R().update(stateUpdate(fin))}
+ if(s._winner){const fin=finishCard(r,s,s._winner);return R().update(stateUpdate(fin))}
+ return R().update(stateUpdate({s}))}
 function cardWinnerUpdate(r,s,res){
- if(res&&res.over){const fin=finishCard(r,s,res.winner);return R().update(fin)}
- return R().update({s})}
+ if(res&&res.over){const fin=finishCard(r,s,res.winner);return R().update(stateUpdate(fin))}
+ return R().update(stateUpdate({s}))}
 
 // --- Salvar estado de jogo de cartas (com loop da IA e fim de partida) ---
 async function saveCard(r,s,res){
- if(res&&res.over){await R().update(finishCard(r,s,res.winner));return}
- if(s.phase==='over'&&s._winner){await R().update(finishCard(r,s,s._winner));return}
- await R().update({s})}
+ if(res&&res.over){await R().update(stateUpdate(finishCard(r,s,res.winner)));return}
+ if(s.phase==='over'&&s._winner){await R().update(stateUpdate(finishCard(r,s,s._winner)));return}
+ await R().update(stateUpdate({s}))}
 async function afterHumanCard(r,s,res){
  if(res&&res.over){await saveCard(r,s,res);return}
  if(s.phase==='over'){await saveCard(r,s);return}
  if(s.ai&&isAiSeat(s,s.turn)){aiLoop(r,s);await saveCard(r,s);return}
- await R().update({s})}
+ await R().update(stateUpdate({s}))}
 // --- Visão dos jogos de tabuleiro (v11) ---
 function boardScoreLine(r){
  const s=r.s,n=seatList(s).length;
@@ -1571,6 +1772,17 @@ function navalV(r){
   return `<span class="${cls}">${mark}</span>`}).join('')}</div></div>`;
  const hand=`<p class="hand-label">${my&&s.turn===my?'Sua vez: toque numa casa do tabuleiro inimigo para atirar.':'Aguarde sua vez.'}</p><p class="mut">💧 água · 🎯 acerto · 💥 navio afundado. Depois de um acerto, a IA procura ao redor do acerto — proteja seus navios!</p>`;
  return {table:enemyBoard+ownBoard,hand}}
+// Joga uma carta do Love Letter: palpite da Guarda (se for o caso), aplica o
+// efeito e passa a vez (com o loop da IA). Usado pelo play-card e pelo
+// love-preview (após confirmar no modal de ação). Devolve false se cancelado.
+async function playLoveCard(r,s,my,i){
+ const card=s.hands[my][i];if(!card)return false;let guess=null;
+ if(card==='G'&&!s.prot[nextAliveSeat(s,my)]){
+  const g2=await showDlg('Guarda — adivinhe a carta','<p>Qual carta o rival tem na mão? (não vale Guarda)</p>',[{v:'P',label:'Padre (2)'},{v:'B',label:'Barão (3)'},{v:'H',label:'Aia (4)'},{v:'Pr',label:'Príncipe (5)'},{v:'K',label:'Rei (6)'},{v:'C',label:'Condessa (7)'},{v:'Prs',label:'Princesa (8)'},{v:'cancel',label:'Cancelar',cls:'ghost'}]);
+  if(!g2||g2==='cancel')return false;guess=g2}
+ const res=lovePlay(s,my,i,guess);
+ if(res.err){toast(res.err,'err');return false}
+ await afterHumanCard(r,s,res);return true}
 document.addEventListener('click',async e=>{
  // Fim de um arraste de carta (v11): o clique que chega logo depois do
  // pointerup não pode selecionar/jogar a carta onde o dedo parou.
@@ -1594,7 +1806,7 @@ document.addEventListener('click',async e=>{
   case'rules':return openRules(el.dataset.g);
   case'rules-close':{const d=$('#rulesDlg');if(d)typeof d.close==='function'?d.close():d.hidden=true;return}
   case'restart':return restartRoom();
-  case'go':{const x=rooms[id],P=x.players||{};
+  case'go':{const x=rooms[id];if(!x)return;const P=x.players||{};
    if(!P[me.k]&&x.status!=='done'){
     if(x.s?.ai){rid=id;return render()} // sala contra a IA: só o host joga; os demais assistem
     if(x.g==='velha'&&Object.keys(P).length>=2){toast('Sala cheia (2 jogadores).','err');return}
@@ -1607,16 +1819,20 @@ document.addEventListener('click',async e=>{
     else u['s/pts/'+me.k]=0;
     await db.ref('rooms/'+id).update(u)}
    rid=id;SEL=new Set();ORGANIZE=false;return render()}
-  case'start-game':{if(!r||r.host!==me.k)return;const seats=seatList(r.s);
+  case'start-game':{if(!r||r.host!==me.k)return;
+   // Assentos do estado; se a sala é antiga e o estado não os tem, usa os
+   // jogadores da sala (o saguão pode ter nascido sem estado).
+   const fromState=seatList(r.s);
+   const seats=fromState.length?fromState.map(x=>r.s[x]):Object.keys(r.players||{}).slice(0,maxSeats(r.g));
    if(seats.length<2){toast('Espere pelo menos 2 jogadores para começar.','err');return}
-   const s=initialState(r.g,'mp',null,seats.map(x=>r.s[x]));
-   await R().update({status:'open',s});SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;render();toast('Partida começou! Boa sorte a todos.','ok');return}
+   const s=initialState(r.g,'mp',null,seats);
+   await R().update(stateUpdate({status:'open',s}));SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;render();toast('Partida começou! Boa sorte a todos.','ok');return}
   case'del':{if(await confirmDlg('Apagar esta sala?','A sala será apagada para todos. Essa ação não pode ser desfeita.','Apagar')){await db.ref('rooms/'+id).remove();toast('Sala apagada.','ok')}return}
   case'pt':return R().child('s/pts/'+k).transaction(v=>(v||0)+ +el.dataset.d);
   case'cu':{const v=await inputDlg('Outro valor','Pontos a somar (use − para tirar)',{type:'number',placeholder:'Ex.: 25 ou -10',ok:'Somar'});const d=parseInt(v);if(!isNaN(d))return R().child('s/pts/'+k).transaction(x=>(x||0)+d);return}
   case'addp':{const n=await inputDlg('Adicionar jogador ou time','Nome do jogador ou time',{placeholder:'Ex.: Time Vermelho',ok:'Adicionar'});if(n){const key='l'+Date.now().toString(36);return R().update({['players/'+key]:n.slice(0,20),['s/pts/'+key]:0})}return}
   case'ans':{await R().child('s/ans/'+me.k).set(i);if(i===QZ[quizCurrentIndex(r.s)][2])await R().child('s/pts/'+me.k).transaction(v=>(v||0)+10);return}
-  case'next':{const s=clone(r.s);s.ans=null;quizDrawNext(s);await R().update({s});return}
+  case'next':{const s=clone(r.s);s.ans=null;quizDrawNext(s);await R().update(stateUpdate({s}));return}
   case'fin':return finish();
   case'gnew':{const n=await inputDlg('Criar grupo','Nome do grupo',{placeholder:'Ex.: Família Silva',ok:'Criar'});if(n)return db.ref('groups').push().set({name:n.slice(0,30),owner:me.k,members:{[me.k]:true}});return}
   case'gin':return db.ref(`groups/${id}/members/${me.k}`).set(true);
@@ -1639,7 +1855,7 @@ document.addEventListener('click',async e=>{
   case'move-card':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(!my)return;
    const idx=[...SEL][0];const ni=moveHandCard(s,my,idx,+el.dataset.d);
    if(ni<0){toast('A carta já está na ponta da mão.','err');return}
-   SEL=new Set([ni]);await R().update({s});return}
+   SEL=new Set([ni]);await R().update(stateUpdate({s}));return}
   case'uno-draw':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my||s.drew)return;
    // Regra do UNO: ao comprar, a vez NÃO passa na hora — você pode jogar a
    // carta comprada se ela for jogável; senão, toque em Passar a vez.
@@ -1647,10 +1863,26 @@ document.addEventListener('click',async e=>{
    drawUno(s,my,1);
    const after=(s.hands[my]||[]).length;
    if(after>before){s.drew=true;s.drewCard=s.hands[my][after-1]}
-   else{s.drew=false;s.drewCard=null;s.turn=nextSeat(s,my)} // monte vazio sem carta: passa
+   else{s.drew=false;delete s.drewCard;s.turn=nextSeat(s,my)} // monte vazio sem carta: passa
    await afterHumanCard(r,s);return}
   case'uno-pass':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my||!s.drew)return;
-   s.drew=false;s.drewCard=null;s.turn=nextSeat(s,my);await afterHumanCard(r,s);return}
+   s.drew=false;delete s.drewCard;s.turn=nextSeat(s,my);await afterHumanCard(r,s);return}
+  case'love-preview':{
+   // Tocar numa carta do Love Letter mostra o que ela faz; só joga ao confirmar.
+   if(!r||r.status==='done')return;const s0=clone(r.s),my=seatOf(r);if(!my)return;
+   const i=+el.dataset.i,card=s0.hands[my][i];if(!card)return;
+   const m=LL[card]||{n:card,v:'?'},det=LL_DETAIL[card]||{e:'',d:''};
+   const isTurn=s0.turn===my;
+   const opp=nextAliveSeat(s0,my);
+   const protNote=(opp&&s0.prot?.[opp])?'<p class="mut">🛡️ O rival está protegido pela Aia — efeitos contra ele não funcionam agora.</p>':'';
+   const body=`<div class="love-preview"><div class="pcard love-card lv${m.v}">${loveCardHTML(card)}</div><p><b>${esc(m.n)} (${m.v})</b> — ${esc(det.e)}</p><p>${esc(det.d)}</p>${protNote}${card==='Prs'?'<p><b>⚠️ Cuidado:</b> jogar a Princesa elimina você da rodada.</p>':''}${isTurn?'':'<p class="mut">Você só pode jogar na sua vez — agora é só para ver a ação.</p>'}</div>`;
+   const btns=isTurn?[{v:'play',label:'▶️ Jogar esta carta'},{v:'cancel',label:'Fechar',cls:'ghost'}]:[{v:'cancel',label:'Fechar',cls:'ghost'}];
+   const ch=await showDlg(m.n+' ('+m.v+')',body,btns);
+   if(ch==='play'&&isTurn){
+    const s2=clone(rooms[rid].s);
+    if(s2.turn!==my){toast('A vez mudou — tente de novo.','err');return}
+    await playLoveCard(r,s2,my,i)}
+   return}
   case'play-card':{
    if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(!my||s.turn!==my){toast('Ainda não é a sua vez.','err');return}
    if(r.g==='uno'){const card=s.hands[my][i];
@@ -1659,9 +1891,7 @@ document.addEventListener('click',async e=>{
     if(card==='W'||card==='W4'){const c=await showDlg('Escolha a cor','<p>Qual cor continua valendo?</p>',[{v:'R',label:'🔴 Vermelho'},{v:'G',label:'🟢 Verde'},{v:'B',label:'🔵 Azul'},{v:'Y',label:'🟡 Amarelo'}]);if(!c)return;color=c}
     const res=unoApply(s,my,i,color);await afterHumanCard(r,s,res);return}
    if(r.g==='truco'){const card=s.hands[my].splice(i,1)[0];s.table[my]=card;s.turn=nextSeat(s,my);trucoResolveRound(s);await afterHumanCard(r,s);return}
-   if(r.g==='loveletter'){const card=s.hands[my][i];let guess=null;
-    if(card==='G'&&!s.prot[nextAliveSeat(s,my)]){const g2=await showDlg('Guarda — adivinhe a carta','<p>Qual carta o rival tem na mão? (não vale Guarda)</p>',[{v:'P',label:'Padre (2)'},{v:'B',label:'Barão (3)'},{v:'H',label:'Aia (4)'},{v:'Pr',label:'Príncipe (5)'},{v:'K',label:'Rei (6)'},{v:'C',label:'Condessa (7)'},{v:'Prs',label:'Princesa (8)'},{v:'cancel',label:'Cancelar',cls:'ghost'}]);if(!g2||g2==='cancel')return;guess=g2}
-    const res=lovePlay(s,my,i,guess);if(res.err){toast(res.err,'err');return}await afterHumanCard(r,s,res);return}
+   if(r.g==='loveletter'){await playLoveCard(r,s,my,i);return}
    if(r.g==='domino'){const tile=s.hands[my][i];if(!domFits(s,tile)){toast('Essa pedra não encaixa nas pontas.','err');return}
     let side='r';
     if(s.board.length){const [a,b]=tile.split('-').map(Number);const fl=a===s.ends.l||b===s.ends.l,fr=a===s.ends.r||b===s.ends.r;
@@ -1673,13 +1903,13 @@ document.addEventListener('click',async e=>{
    const next=s.stake===1?3:s.stake===3?6:12;
    if(s.ai){const aiSeat=seatList(s).find(x=>isAiSeat(s,x));const hand=s.hands[aiSeat]||[],strong=hand.filter(c=>trucoStrength(c,s.vira)>=8).length;
     if(strong>=1||s.aiLevel==='facil'&&Math.random()<0.5){s.stake=next;s.log='A IA aceitou o truco! Vale '+next+'.';toast('A IA aceitou o truco!','ok')}
-    else{addPts(s,my,1,'truco');s.log='A IA correu do truco! +1 ponto para você.';if(teamPts(s,teamOf(my))>=12){await R().update(finishCard(r,s,my));return}Object.assign(s,nextRoundState('truco',s))}
-    await R().update({s});return}
-   s.trucoPending={by:my,value:next};await R().update({s});return}
-  case'truco-accept':{if(!r)return;const s=clone(r.s);if(!s.trucoPending)return;s.stake=s.trucoPending.value;s.trucoPending=null;await R().update({s});toast('Truco aceito! Vale '+s.stake+'.','ok');return}
-  case'truco-decline':{if(!r)return;const s=clone(r.s);if(!s.trucoPending)return;const by=s.trucoPending.by;addPts(s,by,1,'truco');s.trucoPending=null;
-   if(teamPts(s,teamOf(by))>=12){await R().update(finishCard(r,s,by));return}
-   Object.assign(s,nextRoundState('truco',s));await R().update({s});return}
+    else{addPts(s,my,1,'truco');s.log='A IA correu do truco! +1 ponto para você.';if(teamPts(s,teamOf(my))>=12){await R().update(stateUpdate(finishCard(r,s,my)));return}Object.assign(s,nextRoundState('truco',s))}
+    await R().update(stateUpdate({s}));return}
+   s.trucoPending={by:my,value:next};await R().update(stateUpdate({s}));return}
+  case'truco-accept':{if(!r)return;const s=clone(r.s);if(!s.trucoPending)return;s.stake=s.trucoPending.value;delete s.trucoPending;await R().update(stateUpdate({s}));toast('Truco aceito! Vale '+s.stake+'.','ok');return}
+  case'truco-decline':{if(!r)return;const s=clone(r.s);if(!s.trucoPending)return;const by=s.trucoPending.by;addPts(s,by,1,'truco');delete s.trucoPending;
+   if(teamPts(s,teamOf(by))>=12){await R().update(stateUpdate(finishCard(r,s,by)));return}
+   Object.assign(s,nextRoundState('truco',s));await R().update(stateUpdate({s}));return}
   case'meld-draw':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my||s.drawn)return;
    const beforeLen=(s.hands[my]||[]).length;
    const res=meldApply(s,my,{type:'draw',src:el.dataset.src},r.g);
@@ -1737,9 +1967,13 @@ document.addEventListener('click',async e=>{
   case'ludo-roll':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
    if(!my||s.turn!==my||s.ludoPhase!=='roll'){toast('Ainda não é a sua vez.','err');return}
    const roll=ludoRoll(s,my);
-   if(roll.threeSix){await R().update({s});return} // três 6: a vez já passou
-   if(!ludoLegalMoves(s,my).length){s.dice=null;s.ludoPhase='roll';s.sixStreak=0;s.turn=nextSeat(s,my);s.log='🎲 Sem lance possível com o dado. Vez passada.'}
-   await R().update({s});return}
+   // v12: antes, os dois caminhos em que a vez passava (três 6 seguidos ou
+   // nenhum lance possível) salvavam com R().update(stateUpdate({s})) direto, sem rodar
+   // o loop da IA — a vez ficava presa na IA e o jogo travava em
+   // "Aguarde sua vez". Agora passam por afterHumanCard, que roda a IA.
+   if(roll.threeSix){await afterHumanCard(r,s);return} // três 6: a vez já passou (e a IA joga)
+   if(!ludoLegalMoves(s,my).length){delete s.dice;s.ludoPhase='roll';s.sixStreak=0;s.turn=nextSeat(s,my);s.log='🎲 Sem lance possível com o dado. Vez passada.'}
+   await afterHumanCard(r,s);return}
   case'ludo-pawn':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
    if(!my||s.turn!==my||s.ludoPhase!=='move'){toast('Role o dado primeiro.','err');return}
    const res=ludoApplyMove(s,my,+el.dataset.p);
@@ -1760,26 +1994,26 @@ document.addEventListener('click',async e=>{
    await afterHumanCard(r,s,res);return}
   case'naval-shuffle':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
    if(!my||s.phase!=='place'||s.placed[my])return;
-   s.ships[my]=navalRandomShips();NAVSEL=null;await R().update({s});return}
+   s.ships[my]=navalRandomShips();NAVSEL=null;await R().update(stateUpdate({s}));return}
   case'naval-rotate':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
    if(!my||s.phase!=='place'||s.placed[my]||NAVSEL==null)return;
    const ship=s.ships[my][NAVSEL],cells=navalShipCells(ship.cells[0],ship.len,!ship.horizontal);
    if(!navalCanPlace(s.ships[my],NAVSEL,cells)){toast('Não cabe girar o navio aí.','err');return}
-   ship.cells=cells;ship.horizontal=!ship.horizontal;await R().update({s});return}
+   ship.cells=cells;ship.horizontal=!ship.horizontal;await R().update(stateUpdate({s}));return}
   case'naval-own':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
    if(!my||s.phase!=='place'||s.placed[my])return;
    const idx=+el.dataset.i,si=navalShipAt(s.ships[my],idx);
    if(NAVSEL!=null&&si<0){ // move o navio selecionado para cá (mesma direção)
     const ship=s.ships[my][NAVSEL],cells=navalShipCells(idx,ship.len,ship.horizontal);
     if(!navalCanPlace(s.ships[my],NAVSEL,cells)){toast('O navio não cabe aí.','err');return}
-    ship.cells=cells;NAVSEL=null;await R().update({s});return}
+    ship.cells=cells;NAVSEL=null;await R().update(stateUpdate({s}));return}
    if(si>=0){NAVSEL=si;render();return}
    NAVSEL=null;render();return}
   case'naval-ready':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
    if(!my||s.phase!=='place'||s.placed[my])return;
    s.placed[my]=true;
    if(seatList(s).every(x=>s.placed[x])){s.phase='play';s.log='Batalha começou! '+seatName(r,'p1')+' atira primeiro.'}
-   await R().update({s});toast(s.phase==='play'?'Batalha começou! Boa sorte.':'Pronto! Aguardando o outro jogador posicionar.','ok');return}
+   await R().update(stateUpdate({s}));toast(s.phase==='play'?'Batalha começou! Boa sorte.':'Pronto! Aguardando o outro jogador posicionar.','ok');return}
   case'naval-cell':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
    if(!my||s.turn!==my||s.phase!=='play'){toast('Ainda não é a sua vez.','err');return}
    const res=navalApplyShot(s,my,+el.dataset.i);
@@ -1845,7 +2079,7 @@ async function dragEnd(){
  const ni=dragReorderHand(s,my,d.idx,d.target);
  if(ni<0)return;
  if(SEL.has(d.idx)){SEL.delete(d.idx);SEL.add(ni)}
- await R().update({s});
+ await R().update(stateUpdate({s}));
 }
 document.addEventListener('pointerup',dragEnd);
 document.addEventListener('pointercancel',()=>{

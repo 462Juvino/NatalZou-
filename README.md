@@ -6,6 +6,17 @@
 5. Suba `index.html`, `style.css`, `firebase-config.js`, `app.js`, `manifest.json` e `sw.js` no GitHub → Settings → Pages → branch `main`.
 6. Crie sua conta no site. No console: Realtime Database → `users/seuusuario/role` → troque `player` por `admin`.
 
+## Novidades da versão 12 — correção dos bugs da v11 (testada no celular)
+- **Causa raiz encontrada e corrigida — o Firebase apaga valores `null`:** o estado dos jogos era gravado com `null` em vários lugares (mesa do Truco, tabuleiros, descartes vazios). Ao ler de volta, esses campos sumiam ou viravam objetos sem `.map`, e o app quebrava — era a origem de quase todos os erros dos prints. Agora o estado nunca grava `null` (usa `''`, `'-'`, `0`, `false` ou omite a chave), o estado é normalizado ao ler (tabuleiros e mesas reconstruídos como arrays de verdade) e os renders nunca estouram com estado antigo. Salas criadas antes da correção não quebram mais o app: a lista renderiza com defesa e, ao abrir uma sala sem estado, aparece a opção de reiniciar ou apagar.
+- **Truco:** corrigido o erro ao jogar/descartar ("Cannot set properties of undefined (setting 'p1')") — a mesa sumia porque era só `null`s. Agora a mesa nasce com `''` em cada assento e a vaza só resolve quando todos jogaram.
+- **Onça, Damas, Lig 4, Batalha Naval e Dominó:** tabuleiros e mesas que sumiam ou viravam objetos foram corrigidos com marcadores (`'-'`) e normalização na leitura. Lig 4 e Batalha Naval voltam a abrir; Dominó não estoura mais o render com o monte vazio.
+- **Damas — travamento no meio do jogo:** além dos `null`s, havia um segundo bug: o `update()` do Firebase não apaga chaves que foram removidas do estado local, então o `mid` (peça em cadeia de captura) ficava obsoleto no banco apontando para uma casa vazia e o jogo não achava lance. Agora todo save apaga explicitamente as chaves transitórias ausentes (`mid`, `dice`, `drewCard`, `peek`, `trucoPending`) e a leitura descarta um `mid` sem peça na casa.
+- **Onça — jogo infinito:** com lances repetidos, onça e cachorros podiam oscilar para frente e para trás para sempre. Nova regra de repetição: a mesma posição pela 3ª vez encerra a partida em empate.
+- **Ludo — travado em "Aguarde sua vez":** quando a vez passava para a IA (três 6 seguidos ou sem lance possível), o jogo salvava sem rodar o loop da IA e ela nunca jogava. Agora esses caminhos passam pelo loop da IA, e há uma rede de segurança que faz a IA jogar sempre que for a vez dela numa sala contra a IA.
+- **Love Letter — retrabalho completo:** cartas de personagem redesenhadas (número em destaque, nome, efeito curto e uma cor por personagem — a Princesa dourada), mesa organizada com uma linha por jogador mostrando descartes em fichas, quem é a vez, quem está eliminado e quem está protegido pela Aia (🛡️). Agora dá para **tocar numa carta para ver a ação dela**: abre um modal com a carta, o efeito completo e um aviso quando a Princesa é perigosa — e só joga ao confirmar em "Jogar esta carta". Fora da vez, o modal é só para ver. O travamento no meio do jogo (descartes que sumiam) foi corrigido junto com os `null`s.
+- **Testes:** 99 testes automatizados em Node (v12) com simulação fiel do Firebase (remove `null`s, arrays esparsos viram objetos) cobrindo partidas completas contra a IA em todos os jogos, multiplayer com 2 usuários, cada erro dos prints com teste dirigido e a regressão das versões anteriores — todos passando — mais 22 testes do service worker.
+- **Outros:** versão 12 nos arquivos (`?v=12`) e no cache do PWA (`natalzou-v12`).
+
 ## Novidades da versão 11
 - **5 jogos de tabuleiro novos:** Damas, Jogo da Onça, Ludo, Lig 4 e Batalha Naval — todos contra a IA em 3 níveis ou em sala multiplayer, com reinício de partida, regras em modal e cards no portfólio.
   - **Damas:** tabuleiro 8×8, 12 peças por lado, captura obrigatória (para frente e para trás), capturas em sequência no mesmo lance e promoção a dama 👑, que anda e captura a qualquer distância na diagonal. Vence quem capturar todas as peças do rival ou deixá-lo sem lance. A IA respeita a captura obrigatória e prefere capturas longas e promoção.
@@ -73,7 +84,7 @@ As regras de cada jogo estão no modal “Regras” de cada card e dentro da sal
 
 ## Arquivos
 - `index.html`, `style.css`, `app.js`, `quiz-questions.js`, `firebase-config.js` — o site.
-- `manifest.json`, `sw.js` (cache `natalzou-v11`) — PWA / instalação como app.
+- `manifest.json`, `sw.js` (cache `natalzou-v12`) — PWA / instalação como app.
 - `database.rules.json` — regras do Realtime Database.
 
 ## Versão 6 (anterior)
