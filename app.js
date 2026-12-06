@@ -153,8 +153,18 @@ async function confirmDlg(title,text,okLabel){return (await showDlg(title,`<p>${
 async function inputDlg(title,label,opts){
  opts=opts||{};const val=await showDlg(title,`<div class="dlg-field"><label for="dlgInput">${esc(label)}</label><input id="dlgInput" type="${opts.type||'text'}" placeholder="${esc(opts.placeholder||'')}" value="${esc(opts.value||'')}" maxlength="${opts.max||40}"></div>`,[{v:'cancel',label:'Cancelar',cls:'ghost'},{v:'ok',label:opts.ok||'Salvar',cls:'gold'}]);
  if(val!=='ok')return null;const el=$('#dlgInput');return el?el.value.trim():''}
-function groupOptions(sel){return '<option value="">Sem grupo</option>'+Object.entries(G).filter(([i,g])=>g.members?.[me.k]).map(([i,g])=>`<option value="${esc(i)}"${i===sel?' selected':''}>${esc(g.name)}</option>`).join('')}
+function groupOptions(sel){return '<option value="">🌍 Pública — todos veem</option>'+Object.entries(G).filter(([i,g])=>g.members?.[me.k]).map(([i,g])=>`<option value="${esc(i)}"${i===sel?' selected':''}>🔒 ${esc(g.name)} — só membros</option>`).join('')}
+// --- Grupos (v17): membros guardam quando entraram (número); grupos antigos
+// têm `true` (vale como 0 = mais antigo). O host que sai passa o grupo para
+// o membro mais antigo; sem membros, o grupo é apagado.
+function joinAt(v){return typeof v==='number'?v:0}
+function groupSuccessor(g,leaving){
+ const ms=Object.entries(g?.members||{}).filter(([k])=>k!==leaving);
+ if(!ms.length)return null;
+ ms.sort((a,b)=>(joinAt(a[1])-joinAt(b[1]))||(a[0]<b[0]?-1:1));
+ return ms[0][0]}
 let me=null,tab='home',rid=null,rooms={},H={},U={},offs=[],G={},ST={},GS={},SV=new Set();
+let gamePage=null,groupPage=null,lastPage=null; // v17: página do jogo / do grupo e volta (de onde a sala foi aberta)
 const AI_DONE=new Set();let SEL=new Set(),pendingPlay=null,ORGANIZE=false;
 // Seleção de casa nos tabuleiros (Damas/Onça) e de navio na Batalha Naval:
 // só existe neste aparelho, como a seleção de cartas (SEL).
@@ -460,11 +470,11 @@ function render(){
   if(rooms[rid].status!=='done')delete END_HIDDEN[rid];
   try{detectRoomChange(rooms[rid])}catch(e){}
  }
- document.querySelectorAll('nav [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===tab&&!rid));
+ document.querySelectorAll('nav [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===tab&&!rid&&!gamePage&&!groupPage));
  let html;
- try{html=rid?roomV(rooms[rid]):tab==='rank'?rankV():tab==='me'?meV():tab==='adm'&&me.role==='admin'?admV():homeV()}
+ try{html=rid?roomV(rooms[rid]):gamePage?gameV(gamePage):groupPage?groupV(groupPage):tab==='rank'?rankV():tab==='me'?meV():tab==='adm'&&me.role==='admin'?admV():homeV()}
  catch(e){html=`<button class="ghost" data-a="back">Voltar aos jogos</button><h2>Ops, algo deu errado ao abrir esta sala</h2><p class="mut">A sala pode estar com dados de uma versão antiga. Volte aos jogos, apague a sala e crie outra — ou toque em Reiniciar dentro dela.</p><p class="mut">Detalhe: ${esc(e?.message||'erro')}</p>`}
- const viewKey=(rid||'')+'|'+tab;
+ const viewKey=(rid||'')+'|'+tab+'|'+(gamePage||'')+'|'+(groupPage||'');
  if(html!==LAST_VIEW_HTML||viewKey!==LAST_VIEW_KEY){
   LAST_VIEW_HTML=html;LAST_VIEW_KEY=viewKey;
   $('#view').innerHTML=html;
@@ -511,7 +521,7 @@ function playLevel(){const b=document.querySelector('#playSeg .seg-btn.sel');ret
 async function openCreate(g,mode,level){
  const m=GAME_META[g];
  const body=`<div class="dlg-field"><label for="roomName">Nome da sala</label><input id="roomName" type="text" value="${esc(m.nome+' de '+me.name)}" maxlength="30"></div>
- <div class="dlg-field"><label for="roomGrp">Grupo (opcional)</label><select id="roomGrp">${groupOptions('')}</select></div>
+ <div class="dlg-field"><label for="roomGrp">Visibilidade</label><select id="roomGrp">${groupOptions('')}</select></div>
  ${mode==='mp'?`<label class="chk"><input type="checkbox" id="roomPriv"> Sala privada — só entra com o código</label><p class="mut" style="color:#4a6355">A sala privada não aparece na lista pública. Você recebe um código de 6 letras para compartilhar.</p>`:''}
  ${mode==='ai'?`<p class="mut" style="color:#4a6355">Modo contra a IA · Nível ${esc(AI_LEVELS[level||'medio'])} · Você joga primeiro.</p>`:''}`;
  const v=await showDlg('Abrir sala — '+m.nome,body,[{v:'cancel',label:'Voltar',cls:'ghost'},{v:'ok',label:mode==='ai'?'Criar e jogar':'Criar sala',cls:'gold'}]);
@@ -525,6 +535,9 @@ async function createAiRoom(g,level,extra){
  const s=initialState(g,'ai',lv,undefined,extra);
  const players={[me.k]:me.name};
  seatList(s).forEach(seat=>{if(isAiKey(s[seat]))players[s[seat]]='🤖 IA NatalZou'});
+ // v17: lembrar de onde a sala foi aberta, para o Voltar retornar à página
+ // do jogo (ou do grupo) em vez de cair na home.
+ if(gamePage)lastPage={game:gamePage};else if(groupPage)lastPage={group:groupPage};
  const ref=db.ref('rooms').push();rid=ref.key;
  await ref.set({g,name:GAME_META[g].nome+' contra a IA',host:me.k,status:'open',created:TS,grp:null,players,s,private:null,code:null});
  SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;
@@ -553,6 +566,8 @@ async function createFromDlg(g,mode,level){
  if(mode==='mp'&&SEAT_GAMES.includes(g)){status='lobby';s={mode:'mp',p1:me.k,ai:false}}
  const players={[me.k]:me.name};if(mode==='ai')players.ia='🤖 IA NatalZou';
  if(g==='quiz'&&mode==='solo')s.solo=true;
+ // v17: lembrar de onde a sala foi aberta (página do jogo ou do grupo).
+ if(gamePage)lastPage={game:gamePage};else if(groupPage)lastPage={group:groupPage};
  const ref=db.ref('rooms').push();rid=ref.key;
  await ref.set({g,name:nm.slice(0,30),host:me.k,status:status,created:TS,grp:grpEl?grpEl.value||null:null,players,s,private:priv||null,code:code||null});
  SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;render();
@@ -565,6 +580,7 @@ async function openJoinCode(){
  const found=Object.entries(rooms).find(([id,r])=>r.private&&String(r.code||'').toUpperCase()===code);
  if(!found){toast('Código não encontrado. Confira e tente de novo.','err');return}
  const [id,r]=found;
+ if(r.grp&&!G[r.grp]?.members?.[me.k]){toast('Essa sala é de um grupo do qual você não faz parte.','err');return}
  if(r.status==='done'){rid=id;render();return}
  if(!r.players?.[me.k]){
   const u={['players/'+me.k]:me.name};
@@ -597,15 +613,27 @@ async function restartRoom(){
 function homeV(){
  const n=new Date(),y=n.getFullYear(),d=t=>Math.max(0,Math.ceil((t-n)/864e5));
  const cards=Object.entries(GAMES).map(([k,g])=>{const m=GAME_META[k]||{emoji:'🎄',grad:'linear-gradient(135deg,#1c4a34,#123524)',nome:g[0],desc:'',tipo:g[1],jog:''};
-  return `<article class="game-card" style="background:${m.grad}"><div class="game-emoji" aria-hidden="true">${m.emoji}</div><h3>${esc(m.nome)}</h3><p>${esc(m.desc)}</p><p class="game-tags"><span>${esc(m.tipo)}</span><span>${esc(m.jog)}</span></p><span class="game-actions"><button data-a="play" data-g="${esc(k)}">Jogar</button><button class="ghost" data-a="rules" data-g="${esc(k)}">Regras</button></span></article>`}).join('');
- const pub=Object.entries(rooms).filter(([id,r])=>!r.private).sort((a,b)=>(b[1].created||0)-(a[1].created||0));
- const list=pub.map(([id,r])=>
-  `<div class="card"><b>${esc(r.name)}</b><span><button data-a="go" data-id="${esc(id)}">${r.status==='done'?'Ver':'Entrar'}</button>${r.host===me.k||me.role==='admin'?`<button class="ghost" data-a="del" data-id="${esc(id)}">Apagar</button>`:''}</span>
-  <small>${esc(GAME_META[r.g]?.nome||'')} — ${r.status==='done'?'encerrada':'aberta'}, ${Object.keys(r.players||{}).length} jogador(es), host ${esc(r.host)}${r.grp&&G[r.grp]?', grupo '+esc(G[r.grp].name):''}</small></div>`).join('');
+  return `<article class="game-card" style="background:${m.grad}"><div class="game-emoji" aria-hidden="true">${m.emoji}</div><h3>${esc(m.nome)}</h3><p>${esc(m.desc)}</p><p class="game-tags"><span>${esc(m.tipo)}</span><span>${esc(m.jog)}</span></p><span class="game-actions"><button data-a="game" data-g="${esc(k)}">Jogar</button><button class="ghost" data-a="rules" data-g="${esc(k)}">Regras</button></span></article>`}).join('');
+ // v17: a lista de salas saiu daqui — cada jogo tem a sua página, com as
+ // salas só dele. O portfólio continua sendo a única entrada.
  return `<div class="count">🎄 Natal em <b>${d(new Date(y,11,25))}</b> dia(s)<br>🎆 Ano Novo em <b>${d(new Date(y+1,0,1))}</b> dia(s)</div>
  <h2>Jogos</h2><div class="games-grid">${cards}</div>
- <div class="card"><b>🔐 Entrar com código</b><span><button class="gold" data-a="join-code">Entrar com código</button></span><small>Tem o código de uma sala privada? Digite o código de 6 letras para entrar.</small></div>
- <h2>Salas abertas</h2>`+(list||'<p class="mut">Nenhuma sala aberta. Escolha um jogo acima e crie a primeira.</p>');
+ <div class="card"><b>🔐 Entrar com código</b><span><button class="gold" data-a="join-code">Entrar com código</button></span><small>Tem o código de uma sala privada? Digite o código de 6 letras para entrar.</small></div>`;
+}
+// --- Página do jogo (v17): uma página por jogo, com as salas só dele ---
+// Salas de grupo só aparecem para quem é membro do grupo; salas públicas
+// aparecem para todos. Salas privadas nunca aparecem (só com o código).
+function gameV(g){
+ const m=GAME_META[g];
+ if(!m)return homeV();
+ const list=Object.entries(rooms).filter(([id,r])=>r.g===g&&!r.private&&(!r.grp||G[r.grp]?.members?.[me.k])).sort((a,b)=>(b[1].created||0)-(a[1].created||0));
+ const rows=list.map(([id,r])=>
+  `<div class="card"><b>${esc(r.name)}</b><span><button data-a="go" data-id="${esc(id)}">${r.status==='done'?'Ver':'Entrar'}</button>${r.host===me.k||me.role==='admin'?`<button class="ghost" data-a="del" data-id="${esc(id)}">Apagar</button>`:''}</span>
+  <small>${r.status==='done'?'encerrada':'aberta'}, ${Object.keys(r.players||{}).length} jogador(es), host ${esc(r.host)}${r.grp&&G[r.grp]?', grupo '+esc(G[r.grp].name):''}</small></div>`).join('');
+ return `<button class="ghost" data-a="back">← Voltar aos jogos</button>
+ <article class="game-card" style="background:${m.grad}"><div class="game-emoji" aria-hidden="true">${m.emoji}</div><h3>${esc(m.nome)}</h3><p>${esc(m.desc)}</p><p class="game-tags"><span>${esc(m.tipo)}</span><span>${esc(m.jog)}</span></p></article>
+ <p><button class="gold" data-a="play" data-g="${esc(g)}">🤖 Contra a IA</button> <button data-a="play-mp" data-g="${esc(g)}">👥 Abrir sala</button> <button class="ghost" data-a="rules" data-g="${esc(g)}">📖 Regras</button></p>
+ <h2>Salas abertas — ${esc(m.nome)}</h2>`+(rows||'<p class="mut">Nenhuma sala aberta para este jogo. Crie a primeira!</p>');
 }
 function meV(){
  const h=Object.values(H).sort((a,b)=>b.at-a.at),w=h.filter(x=>x.win).length;
@@ -617,8 +645,31 @@ function podium(o){const a=Object.values(o||{}).sort((x,y)=>y.w-x.w||x.p-y.p);
  return a.map((v,i)=>`<div class="card"><b>${MED[i]||(i+1)+'º'} ${esc(v.name)}</b><span class="big">${v.w}</span><small>${v.w} vitória(s) em ${v.p} partida(s)</small></div>`).join('')||'<p class="mut">Ninguém terminou uma partida ainda.</p>'}
 function rankV(){
  const E=Object.entries(G),mine=E.filter(([i,g])=>g.members?.[me.k]),rest=E.filter(([i,g])=>!g.members?.[me.k]);
- return `<h2>🏆 Top geral</h2>${podium(ST)}<h2>Meus grupos</h2>`+(mine.map(([i,g])=>`<h3>${esc(g.name)} <button class="ghost" data-a="gout" data-id="${esc(i)}">Sair</button></h3>${podium(GS[i])}`).join('')||'<p class="mut">Você ainda não está em nenhum grupo.</p>')+
- `<h2>Grupos</h2><p><button data-a="gnew">Criar grupo</button></p>`+rest.map(([i,g])=>`<div class="card"><b>${esc(g.name)}</b><span><button data-a="gin" data-id="${esc(i)}">Entrar</button></span><small>${Object.keys(g.members||{}).length} membro(s)</small></div>`).join('')}
+ // v17: quem não é membro só pode pedir para participar — entrar direto
+ // acabou. Quem é membro abre a página do grupo (ranking, membros e salas).
+ return `<h2>🏆 Top geral</h2>${podium(ST)}<h2>👥 Meus grupos</h2>`+(mine.map(([i,g])=>`<div class="card"><b>${esc(g.name)}</b><span><button data-a="gopen" data-id="${esc(i)}">Abrir</button></span><small>${Object.keys(g.members||{}).length} membro(s) · host ${esc(U[g.owner]?.name||g.owner)}${g.owner===me.k?' (você)':''}</small></div>`).join('')||'<p class="mut">Você ainda não está em nenhum grupo.</p>')+
+ `<h2>Grupos</h2><p><button data-a="gnew">➕ Criar grupo</button></p>`+rest.map(([i,g])=>{
+  const req=g.requests?.[me.k];
+  return `<div class="card"><b>${esc(g.name)}</b><span>${req?`<button class="ghost" data-a="greq-cancel" data-id="${esc(i)}">Cancelar pedido</button>`:`<button data-a="greq" data-id="${esc(i)}">Pedir para participar</button>`}</span><small>${Object.keys(g.members||{}).length} membro(s) · host ${esc(U[g.owner]?.name||g.owner)}${req?' · ⏳ Pedido enviado — aguardando o host':''}</small></div>`}).join('')}
+// --- Página do grupo (v17): ranking, membros, pedidos e salas do grupo ---
+// Só membros entram aqui (a guarda fica no render e no botão Abrir).
+function groupV(gid){
+ const g=G[gid];
+ if(!g)return `<button class="ghost" data-a="back">← Voltar</button><h2>Grupo</h2><p class="mut">Este grupo não existe mais.</p>`;
+ if(!g.members?.[me.k])return `<button class="ghost" data-a="back">← Voltar</button><h2>${esc(g.name)}</h2><p class="mut">Você não faz parte deste grupo. Peça para participar na aba Ranking e grupos.</p>`;
+ const isHost=g.owner===me.k;
+ const members=Object.entries(g.members||{}).sort((a,b)=>(joinAt(a[1])-joinAt(b[1]))||(a[0]<b[0]?-1:1));
+ const reqs=Object.entries(g.requests||{});
+ const grooms=Object.entries(rooms).filter(([id,r])=>r.grp===gid&&!r.private).sort((a,b)=>(b[1].created||0)-(a[1].created||0));
+ const roomRows=grooms.map(([id,r])=>`<div class="card"><b>${esc(r.name)}</b><span><button data-a="go" data-id="${esc(id)}">${r.status==='done'?'Ver':'Entrar'}</button>${r.host===me.k||me.role==='admin'?`<button class="ghost" data-a="del" data-id="${esc(id)}">Apagar</button>`:''}</span><small>${esc(GAME_META[r.g]?.nome||'')} — ${r.status==='done'?'encerrada':'aberta'}, ${Object.keys(r.players||{}).length} jogador(es)</small></div>`).join('');
+ let h=`<button class="ghost" data-a="back">← Voltar aos grupos</button><h2>👥 ${esc(g.name)}</h2><p class="mut">Host: ${esc(U[g.owner]?.name||g.owner)}${isHost?' (você)':''} · ${members.length} membro(s)</p>`;
+ h+=`<h2>🏆 Ranking do grupo</h2>${podium(GS[gid])}`;
+ h+=`<h2>Membros</h2>`+members.map(([k,v])=>`<div class="card"><b>${esc(U[k]?.name||k)}</b><span>${k===g.owner?'👑 Host':''}</span><small>${joinAt(v)?'desde '+new Date(joinAt(v)).toLocaleDateString('pt-BR'):'membro desde antes da v17'}</small></div>`).join('');
+ if(isHost&&reqs.length){
+  h+=`<h2>⏳ Pedidos para entrar</h2>`+reqs.map(([k,v])=>`<div class="card"><b>${esc(v?.name||U[k]?.name||k)}</b><span><button class="gold" data-a="greq-ok" data-id="${esc(gid)}" data-k="${esc(k)}">Aprovar</button> <button class="ghost" data-a="greq-no" data-id="${esc(gid)}" data-k="${esc(k)}">Negar</button></span><small>pedido em ${v?.at?new Date(v.at).toLocaleDateString('pt-BR'):''}</small></div>`).join('')}
+ h+=`<h2>Salas abertas do grupo</h2>`+(roomRows||'<p class="mut">Nenhuma sala aberta neste grupo.</p>');
+ h+=`<p><button class="ghost" data-a="gout" data-id="${esc(gid)}">🚪 Sair do grupo</button></p>`;
+ return h}
 function admV(){
  return '<h2>Usuários</h2>'+Object.entries(U).map(([k,u])=>`<div class="card"><b>${esc(u.name)}</b><span><button class="ghost" data-a="ban" data-k="${esc(k)}">${u.banned?'Desbloquear':'Bloquear'}</button><button class="ghost" data-a="role" data-k="${esc(k)}">${u.role==='admin'?'Tirar admin':'Tornar admin'}</button></span><small>@${esc(k)}, ${esc(u.role)}${u.banned?', bloqueado':''}</small></div>`).join('');
 }
@@ -659,7 +710,10 @@ function roomV(r){
  if(r.host===me.k&&!done){if(kind==='placar')h+=`<p><button class="ghost" data-a="addp">Adicionar jogador ou time</button> <button class="ghost" data-a="goal">Mudar meta</button></p>`;if(kind!=='velha'&&!SEAT_GAMES.includes(r.g))h+=`<p><button data-a="fin">Encerrar partida</button></p>`}
  // v16: tela de fim por cima do jogo — resultado, placar e Sair/Reiniciar,
  // fixos e visíveis sem rolar. "Ver a mesa final" esconde só neste aparelho.
+ // v17: com a mesa escondida, um botão flutuante "Ver resultado" reabre a
+ // tela de fim — antes não havia como voltar a Sair/Reiniciar.
  if(done&&!END_HIDDEN[rid])h+=endOverlayHTML(r);
+ else if(done&&END_HIDDEN[rid])h+=`<button class="end-fab" data-a="end-show">🏆 Ver resultado</button>`;
  return h;
 }
 function placarV(P,s,done){
@@ -2667,20 +2721,31 @@ document.addEventListener('click',async e=>{
  const a=el.dataset.a,k=el.dataset.k,i=+el.dataset.i,id=el.dataset.id,r=rooms[rid];
  try{switch(a){
   case'submit':return enter(amode==='reg');case'sw':return setMode(amode==='reg'?'login':'reg');case'out':return out();
-  case'tab':tab=el.dataset.t;rid=null;SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;return render();
-  case'back':rid=null;SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;return render();
+  case'tab':tab=el.dataset.t;rid=null;gamePage=null;groupPage=null;lastPage=null;SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;return render();
+  case'back':{
+   // De uma sala, volta para a página de onde ela foi aberta (jogo ou
+   // grupo); de uma página, volta para a aba (Jogos ou Ranking e grupos).
+   if(rid){rid=null;if(lastPage){if(lastPage.game)gamePage=lastPage.game;else if(lastPage.group)groupPage=lastPage.group;lastPage=null}else{gamePage=null;groupPage=null}}
+   else{gamePage=null;groupPage=null;lastPage=null}
+   SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;return render()}
   case'sound':setSound(!SOUND_ON);return;
   case'end-peek':{if(rid)END_HIDDEN[rid]=true;return render()}
+  case'end-show':{if(rid)delete END_HIDDEN[rid];return render()}
+  case'game':{gamePage=el.dataset.g;groupPage=null;lastPage=null;return render()}
   case'play':return openPlay(el.dataset.g);
   case'play-ai':{const g=el.dataset.g,lv=playLevel();closeDlg(null);return createAiRoom(g,lv,el.dataset.side?{side:el.dataset.side}:undefined)}
   case'play-mp':{const g=el.dataset.g;closeDlg(null);return openCreate(g,'mp',null)}
-  case'play-solo':{const g=el.dataset.g;closeDlg(null);const s=initialState(g,'solo',null);const ref=db.ref('rooms').push();await ref.set({g,name:GAME_META[g].nome+' solo de '+me.name,host:me.k,status:'open',created:TS,grp:null,players:{[me.k]:me.name},s});rid=ref.key;SEL=new Set();ORGANIZE=false;render();return}
+  case'play-solo':{const g=el.dataset.g;closeDlg(null);const s=initialState(g,'solo',null);const ref=db.ref('rooms').push();if(gamePage)lastPage={game:gamePage};else if(groupPage)lastPage={group:groupPage};await ref.set({g,name:GAME_META[g].nome+' solo de '+me.name,host:me.k,status:'open',created:TS,grp:null,players:{[me.k]:me.name},s});rid=ref.key;SEL=new Set();ORGANIZE=false;render();return}
   case'join-code':return openJoinCode();
   case'copy-code':{const code=el.dataset.code||'';try{await navigator.clipboard.writeText(code);toast('Código copiado: '+code,'ok')}catch(x){toast('Código: '+code,'ok')}return}
   case'rules':return openRules(el.dataset.g);
   case'rules-close':{const d=$('#rulesDlg');if(d)typeof d.close==='function'?d.close():d.hidden=true;return}
   case'restart':return restartRoom();
   case'go':{const x=rooms[id];if(!x)return;const P=x.players||{};
+   // v17: sala de grupo só abre para membros do grupo (a lista já filtra;
+   // esta é a trava para quem chegar por outro caminho).
+   if(x.grp&&!G[x.grp]?.members?.[me.k]){toast('Essa sala é de um grupo do qual você não faz parte.','err');return}
+   if(gamePage)lastPage={game:gamePage};else if(groupPage)lastPage={group:groupPage};else lastPage=null;
    if(!P[me.k]&&x.status!=='done'){
     if(x.s?.ai){rid=id;return render()} // sala contra a IA: só o host joga; os demais assistem
     if(x.g==='velha'&&Object.keys(P).length>=2){toast('Sala cheia (2 jogadores).','err');return}
@@ -2708,9 +2773,24 @@ document.addEventListener('click',async e=>{
   case'ans':{await R().child('s/ans/'+me.k).set(i);if(i===QZ[quizCurrentIndex(r.s)][2])await R().child('s/pts/'+me.k).transaction(v=>(v||0)+10);return}
   case'next':{const s=clone(r.s);s.ans=null;quizDrawNext(s);await R().update(stateUpdate({s}));return}
   case'fin':return finish();
-  case'gnew':{const n=await inputDlg('Criar grupo','Nome do grupo',{placeholder:'Ex.: Família Silva',ok:'Criar'});if(n)return db.ref('groups').push().set({name:n.slice(0,30),owner:me.k,members:{[me.k]:true}});return}
-  case'gin':return db.ref(`groups/${id}/members/${me.k}`).set(true);
-  case'gout':return db.ref(`groups/${id}/members/${me.k}`).remove();
+  case'gnew':{const n=await inputDlg('Criar grupo','Nome do grupo',{placeholder:'Ex.: Família Silva',ok:'Criar'});if(n)return db.ref('groups').push().set({name:n.slice(0,30),owner:me.k,created:TS,members:{[me.k]:Date.now()}});return}
+  case'gopen':{const g=G[id];if(!g||!g.members?.[me.k]){toast('Você não faz parte deste grupo. Peça para participar.','err');return}groupPage=id;gamePage=null;lastPage=null;return render()}
+  case'greq':{await db.ref(`groups/${id}/requests/${me.k}`).set({name:me.name,at:Date.now()});toast('Pedido enviado! O host do grupo vai aprovar ou negar.','ok');return}
+  case'greq-cancel':{await db.ref(`groups/${id}/requests/${me.k}`).remove();toast('Pedido cancelado.','ok');return}
+  case'greq-ok':{const g=G[id];if(!g||g.owner!==me.k){toast('Só o host pode aprovar pedidos.','err');return}await db.ref(`groups/${id}/members/${k}`).set(Date.now());await db.ref(`groups/${id}/requests/${k}`).remove();toast((U[k]?.name||k)+' entrou no grupo!','ok');return}
+  case'greq-no':{const g=G[id];if(!g||g.owner!==me.k){toast('Só o host pode negar pedidos.','err');return}if(!(await confirmDlg('Negar o pedido?','O pedido de '+(U[k]?.name||g.requests?.[k]?.name||k)+' para entrar no grupo será negado.','Negar')))return;await db.ref(`groups/${id}/requests/${k}`).remove();toast('Pedido negado.','ok');return}
+  case'gout':{
+   const g=G[id];if(!g||!g.members?.[me.k])return;
+   if(!(await confirmDlg('Sair do grupo?','Você deixará de ver as salas e o ranking deste grupo.','Sair do grupo')))return;
+   // Host que sai passa o grupo para o membro mais antigo; sem membros,
+   // o grupo (e o ranking dele) é apagado.
+   if(g.owner===me.k){
+    const next=groupSuccessor(g,me.k);
+    if(next){await db.ref(`groups/${id}/owner`).set(next);await db.ref(`groups/${id}/members/${me.k}`).remove();toast('Você saiu do grupo. O novo host é '+(U[next]?.name||next)+'.','ok')}
+    else{await db.ref('groups/'+id).remove();await db.ref('gstats/'+id).remove();toast('O grupo foi apagado (não restou ninguém).','ok')}
+   }else{await db.ref(`groups/${id}/members/${me.k}`).remove();toast('Você saiu do grupo.','ok')}
+   if(groupPage===id){groupPage=null;tab='rank'}
+   return render()}
   case'goal':{const v=await inputDlg('Mudar meta','Nova meta de pontos (0 = sem meta)',{type:'number',value:String(r.s.goal||0),ok:'Salvar'});const n=parseInt(v);if(!isNaN(n))return R().update({'s/goal':n});return}
   case'ban':return db.ref('users/'+k+'/banned').set(U[k].banned?null:true);
   case'role':return db.ref('users/'+k+'/role').set(U[k].role==='admin'?'player':'admin');

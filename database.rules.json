@@ -10,5 +10,9 @@
   ".write":"(!data.exists() && newData.child('role').val()==='player' && root.child('sessions/'+auth.uid+'/user').val()===$u) || root.child('users/'+root.child('sessions/'+auth.uid+'/user').val()+'/role').val()==='admin'"}},
  "rooms":{".read":"auth!=null","$r":{
   ".write":"root.child('sessions/'+auth.uid).exists() && (newData.exists() || data.child('host').val()===root.child('sessions/'+auth.uid+'/user').val() || root.child('users/'+root.child('sessions/'+auth.uid+'/user').val()+'/role').val()==='admin')"}},
+ "groups":{".read":"auth!=null","$gid":{
+  ".write":"root.child('sessions/'+auth.uid).exists() && (newData.exists() || data.child('owner').val()===root.child('sessions/'+auth.uid+'/user').val() || root.child('users/'+root.child('sessions/'+auth.uid+'/user').val()+'/role').val()==='admin')"}},
+ "stats":{".read":"auth!=null","$u":{".write":"root.child('sessions/'+auth.uid+'/user').val()===$u"}},
+ "gstats":{".read":"auth!=null","$gid":{"$u":{".write":"root.child('sessions/'+auth.uid+'/user').val()===$u"}}},
  "history":{"$u":{".read":"auth!=null","$i":{".write":"root.child('sessions/'+auth.uid+'/user').val()===$u"}}}
 }}
