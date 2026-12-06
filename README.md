@@ -6,7 +6,9 @@
 5. Suba `index.html`, `style.css`, `firebase-config.js`, `app.js`, `manifest.json` e `sw.js` no GitHub → Settings → Pages → branch `main`.
 6. Crie sua conta no site. No console: Realtime Database → `users/seuusuario/role` → troque `player` por `admin`.
 
-## Novidades da versão 7
+## Novidades da versão 8
+- **Correção do botão “Criar sala”:** na v7, clicar em “Contra a IA” e depois em “Criar sala” não fazia nada, por causa de uma corrida entre o fechamento do modal e a abertura do seguinte no celular. Corrigido: o fechamento do modal agora ignora o evento atrasado, e o teste com esse atraso passa.
+- **Contra a IA vai direto para o jogo:** não pede mais nome de sala nem grupo — a sala contra a IA é criada sozinha e o jogo já começa. “Abrir sala” continua pedindo nome, grupo e sala privada.
 - **Sem lista de jogos:** o portfólio em cards é a única entrada dos jogos. A barra com o seletor de jogos foi removida; o grupo é escolhido dentro do modal de criar sala.
 - **Sem caixas de alerta:** nenhum `prompt()`, `alert()` ou `confirm()` resta no app. Tudo usa um modal próprio (título, campos e botões) e toasts suaves para erros e sucessos — nome da sala, confirmar reiniciar, apagar sala, outro valor, adicionar jogador, criar grupo, mudar meta, escolher cor no UNO, adivinhar no Love Letter e escolher o lado no Dominó.
 - **Todos os jogos jogáveis (2 jogadores, versões simplificadas para a família):**
@@ -29,7 +31,7 @@ As regras de cada jogo estão no modal “Regras” de cada card e dentro da sal
 
 ## Arquivos
 - `index.html`, `style.css`, `app.js`, `firebase-config.js` — o site.
-- `manifest.json`, `sw.js` (cache `natalzou-v7`) — PWA / instalação como app.
+- `manifest.json`, `sw.js` (cache `natalzou-v8`) — PWA / instalação como app.
 - `database.rules.json` — regras do Realtime Database.
 
 ## Versão 6 (anterior)

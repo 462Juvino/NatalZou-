@@ -69,17 +69,23 @@ function aiSuggestion(g){const s=aiStats(g),ord=['facil','medio','dificil'],i=or
  return ''}
 function openRules(g){const r=RULES[g]||RULES.velha,dlg=$('#rulesDlg');if(!dlg)return;
  $('#rulesTitle').textContent=r.t;$('#rulesBody').innerHTML=r.b;if(typeof dlg.showModal==='function')dlg.showModal();else dlg.hidden=false}
-// --- Modal e toast (v7): substituem prompt/alert/confirm ---
-let dlgResolve=null,toastTimer=null;
+// --- Modal e toast (v8): substituem prompt/alert/confirm ---
+let dlgResolve=null,dlgIgnoreClose=false,toastTimer=null;
 function toast(msg,kind){const t=$('#toast');if(!t)return;t.textContent=msg;t.className=kind||'';t.hidden=false;
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true},3800)}
 function showDlg(title,bodyHTML,buttons){
  const dlg=$('#appDlg');if(!dlg)return Promise.resolve(null);
+ // Se outro modal ainda estava pendente, resolve ele com null antes de
+ // reaproveitar o diálogo — nunca deixe dois resolves disputando o mesmo dlgResolve.
+ if(dlgResolve){const r=dlgResolve;dlgResolve=null;r(null)}
  $('#dlgTitle').textContent=title;$('#dlgBody').innerHTML=bodyHTML;
  $('#dlgFoot').innerHTML=(buttons||[{v:'ok',label:'OK',cls:'gold'}]).map(b=>`<button type="button" data-dlg="${esc(b.v)}" class="${esc(b.cls||'')}">${esc(b.label)}</button>`).join('');
  if(typeof dlg.showModal==='function'&&!dlg.open)dlg.showModal();
  return new Promise(res=>{dlgResolve=res})}
-function closeDlg(v){const dlg=$('#appDlg');if(dlg&&dlg.open)dlg.close();if(dlgResolve){const r=dlgResolve;dlgResolve=null;r(v)}}
+// A ordem aqui é o conserto do bug da v7: limpe dlgResolve ANTES de fechar,
+// para que o evento 'close' (que pode chegar atrasado no celular) não
+// resolva o modal seguinte com null e faça o botão "Criar sala" não fazer nada.
+function closeDlg(v){const dlg=$('#appDlg');const r=dlgResolve;dlgResolve=null;if(dlg&&dlg.open){dlgIgnoreClose=true;dlg.close()}if(r)r(v)}
 async function confirmDlg(title,text,okLabel){return (await showDlg(title,`<p>${esc(text)}</p>`,[{v:'cancel',label:'Cancelar',cls:'ghost'},{v:'ok',label:okLabel||'Confirmar',cls:'gold'}]))==='ok'}
 async function inputDlg(title,label,opts){
  opts=opts||{};const val=await showDlg(title,`<div class="dlg-field"><label for="dlgInput">${esc(label)}</label><input id="dlgInput" type="${opts.type||'text'}" placeholder="${esc(opts.placeholder||'')}" value="${esc(opts.value||'')}" maxlength="${opts.max||40}"></div>`,[{v:'cancel',label:'Cancelar',cls:'ghost'},{v:'ok',label:opts.ok||'Salvar',cls:'gold'}]);
@@ -156,7 +162,7 @@ function render(){
   if(r.winner==='empate')aiRecord(r.g,'draw');else if(r.winner===me.k)aiRecord(r.g,'win');else if(r.winner==='ia')aiRecord(r.g,'loss')}
 }
 
-// --- Fluxo de entrada no jogo (v7) ---
+// --- Fluxo de entrada no jogo (v8) ---
 async function openPlay(g){
  const m=GAME_META[g];
  if(g==='livre')return openCreate(g,'mp',null);
@@ -179,6 +185,16 @@ async function openCreate(g,mode,level){
  const v=await showDlg('Abrir sala — '+m.nome,body,[{v:'cancel',label:'Voltar',cls:'ghost'},{v:'ok',label:mode==='ai'?'Criar e jogar':'Criar sala',cls:'gold'}]);
  if(v!=='ok')return;await createFromDlg(g,mode,level);
 }
+// Contra a IA vai direto para o jogo, sem pedir nome de sala nem grupo:
+// a sala é criada sozinha, com nome padrão, e o jogo já começa.
+async function createAiRoom(g,level){
+ const lv=level||aiLevel(g);const st=aiStats(g);st.level=lv;aiSaveStats(g,st);
+ const s=initialState(g,'ai',lv);
+ const players={[me.k]:me.name,ia:'🤖 IA NatalZou'};
+ const ref=db.ref('rooms').push();
+ await ref.set({g,name:GAME_META[g].nome+' contra a IA',host:me.k,status:'open',created:TS,grp:null,players,s,private:null,code:null});
+ rid=ref.key;SEL=new Set();render();
+ toast('Boa sorte contra a IA! Nível '+AI_LEVELS[lv]+'.','ok')}
 let createCtx=null;
 async function createFromDlg(g,mode,level){
  const nameEl=document.querySelector('#roomName'),grpEl=document.querySelector('#roomGrp'),privEl=document.querySelector('#roomPriv');
@@ -296,7 +312,7 @@ function finishCard(r,s,winnerSeat){
  const w=winnerSeat==='empate'?'empate':winnerSeat==='p1'?r.s.p1:r.s.p2;
  return {status:'done',winner:w,s}}
 
-// --- Baralhos e jogos de cartas (v7) ---
+// --- Baralhos e jogos de cartas (v8) ---
 const SUITS=['S','H','D','C'],SUIT_SYM={S:'♠',H:'♥',D:'♦',C:'♣'};
 const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const RANK_VAL={A:1,'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,J:11,Q:12,K:13};
@@ -624,7 +640,7 @@ function domAiAction(s,seat,level){
  let side='r';if(!s.board.length)side='r';
  else if(a===s.ends.l||b===s.ends.l)side='l';else side='r';
  return {type:'play',tile,side}}
-// --- Loop da IA (v7): aplica jogadas da IA na mesma atualização ---
+// --- Loop da IA (v8): aplica jogadas da IA na mesma atualização ---
 function aiLoop(r,s){
  let guard=0;
  while(s.ai&&s.turn==='p2'&&s.phase!=='over'&&guard++<30){
@@ -676,7 +692,7 @@ document.addEventListener('click',async e=>{
   case'tab':tab=el.dataset.t;rid=null;SEL=new Set();return render();
   case'back':rid=null;SEL=new Set();return render();
   case'play':return openPlay(el.dataset.g);
-  case'play-ai':{const g=el.dataset.g,lv=playLevel();const st=aiStats(g);st.level=lv;aiSaveStats(g,st);closeDlg(null);return openCreate(g,'ai',lv)}
+  case'play-ai':{const g=el.dataset.g,lv=playLevel();closeDlg(null);return createAiRoom(g,lv)}
   case'play-mp':{const g=el.dataset.g;closeDlg(null);return openCreate(g,'mp',null)}
   case'play-solo':{const g=el.dataset.g;closeDlg(null);const s=initialState(g,'solo',null);const ref=db.ref('rooms').push();await ref.set({g,name:GAME_META[g].nome+' solo de '+me.name,host:me.k,status:'open',created:TS,grp:null,players:{[me.k]:me.name},s});rid=ref.key;SEL=new Set();render();return}
   case'join-code':return openJoinCode();
@@ -771,8 +787,11 @@ document.addEventListener('change',async e=>{
  }
 });
 const appDlg=$('#appDlg');
-if(appDlg)appDlg.addEventListener('close',()=>{if(dlgResolve){const r=dlgResolve;dlgResolve=null;r(null)}});
-// --- PWA (v7): service worker + botão "Instalar app" ---
+// O 'close' só resolve quando o usuário fecha com Esc: se o fechamento foi
+// feito por closeDlg(), o evento chega atrasado e deve ser ignorado, senão
+// ele resolveria o modal seguinte (o de criar sala) com null.
+if(appDlg)appDlg.addEventListener('close',()=>{if(dlgIgnoreClose){dlgIgnoreClose=false;return}if(dlgResolve){const r=dlgResolve;dlgResolve=null;r(null)}});
+// --- PWA (v8): service worker + botão "Instalar app" ---
 let deferredInstall=null;
 function updateInstallUI(){
  const btn=$('#installBtn'),ios=$('#iosInstall');
