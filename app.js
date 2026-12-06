@@ -398,6 +398,14 @@ async function aiCatchUp(r){
  const s2=clone(s);aiLoop(r,s2);
  if(s2._winner||s2.phase==='over')await R().update(stateUpdate(finishCard(r,s2,s2._winner)));
  else await R().update(stateUpdate({s:s2}))}
+// v15: o render() só recria o DOM quando o HTML mudou (LAST_VIEW_*).
+// Um render redundante — ex.: o render() explícito depois de criar a sala,
+// ou a confirmação do servidor resolvendo o created: TS — substituía o
+// #view.innerHTML e destruía o fantasma da animação no meio do deslize:
+// a peça aparecia direto no destino. Com o HTML igual, o DOM fica como
+// está (o fantasma sobrevive, assim como foco e rolagem); o aiCatchUp e
+// os loops de fim de jogo continuam rodando a cada render.
+let LAST_VIEW_HTML=null,LAST_VIEW_KEY=null;
 function render(){
  if(!me)return;
  if(rid&&!rooms[rid])rid=null;
@@ -408,11 +416,15 @@ function render(){
  let html;
  try{html=rid?roomV(rooms[rid]):tab==='rank'?rankV():tab==='me'?meV():tab==='adm'&&me.role==='admin'?admV():homeV()}
  catch(e){html=`<button class="ghost" data-a="back">Voltar aos jogos</button><h2>Ops, algo deu errado ao abrir esta sala</h2><p class="mut">A sala pode estar com dados de uma versão antiga. Volte aos jogos, apague a sala e crie outra — ou toque em Reiniciar dentro dela.</p><p class="mut">Detalhe: ${esc(e?.message||'erro')}</p>`}
- $('#view').innerHTML=html;
- // Animação de movimento do tabuleiro (v14): desliza a peça que andou
- // desde o render anterior. Roda depois do innerHTML, sobre o tabuleiro
- // já desenhado; não mexe no estado nem no save.
- if(rid&&rooms[rid])playBoardAnim(rooms[rid]);
+ const viewKey=(rid||'')+'|'+tab;
+ if(html!==LAST_VIEW_HTML||viewKey!==LAST_VIEW_KEY){
+  LAST_VIEW_HTML=html;LAST_VIEW_KEY=viewKey;
+  $('#view').innerHTML=html;
+  // Animação de movimento do tabuleiro (v14): desliza a peça que andou
+  // desde o render anterior. Roda depois do innerHTML, sobre o tabuleiro
+  // já desenhado; não mexe no estado nem no save.
+  if(rid&&rooms[rid])playBoardAnim(rooms[rid]);
+ }
  // Se a sala aberta é contra a IA e a vez é dela, ela joga sozinha. É a rede
  // de segurança para salas que nasceram (ou ficaram) com a vez da IA — ex.:
  // Onça com você de cachorros, depois de um reinício. Só roda uma vez por
@@ -469,8 +481,14 @@ async function createAiRoom(g,level,extra){
  await ref.set({g,name:GAME_META[g].nome+' contra a IA',host:me.k,status:'open',created:TS,grp:null,players,s,private:null,code:null});
  SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;
  // A IA pode começar (ex.: no Jogo da Onça, quando você é os cachorros,
- // a onça — a IA — joga primeiro): rode o loop dela antes de mostrar a sala.
- if(s.ai&&isAiSeat(s,s.turn)){aiLoop({g,s},s);await R().update(stateUpdate({s}))}
+ // a onça — a IA — joga primeiro): o primeiro lance dela roda no
+ // aiCatchUp, chamado no fim do render() — que já disparou pelo listener
+ // do ref.set() acima (ou, no mais tardar, pelo render() explícito abaixo).
+ // v15: NÃO rode o aiLoop aqui. Antes, ele rodava de novo sobre o estado
+ // inicial local (já obsoleto, pois o aiCatchUp tinha acabado de jogar e
+ // salvar): a IA jogava duas vezes, e o segundo save disparava um render
+ // que destruía o fantasma da animação do primeiro lance — a onça aparecia
+ // direto no destino, sem deslizar.
  render();
  const n=seatList(s).length;
  toast(n>2?'Você + '+(n-1)+' IAs! Boa sorte. Nível '+AI_LEVELS[lv]+'.':'Boa sorte contra a IA! Nível '+AI_LEVELS[lv]+'.','ok')}
@@ -904,7 +922,10 @@ function oncaApply(s,seat,from,to){
  const piece=s.board[from];
  s.board[to]=piece;s.board[from]='-';
  // v14: registra a jogada para a animação de deslize (só neste aparelho).
- noteMoveAnim({game:'onca',path:[from,to],caps:mv.caps.slice(),piece});
+ // v15: o caminho inclui a casa do cachorro capturado ([origem, capturado,
+ // destino]) para o fantasma passar POR CIMA dele, e não em linha reta
+ // pulando a casa — numa cadeia, as casas intermediárias entram em ordem.
+ noteMoveAnim({game:'onca',path:[from,...mv.caps,to],caps:mv.caps.slice(),piece});
  mv.caps.forEach(c=>{s.board[c]='-';s.captured=(s.captured||0)+1});
  if(side==='onca'&&s.captured>=5){return matchEnd(s,seat)}
  if(mv.caps.length){
@@ -1894,9 +1915,12 @@ function noteMoveAnim(rec){
  const last=MOVE_QUEUE[MOVE_QUEUE.length-1];
  // Cadeia de capturas (Damas/Onça): o mesmo lance continua na casa onde o
  // anterior terminou — emenda o caminho em vez de criar outro registro.
+ // v15: emenda TODO o resto do caminho (não só o destino), para o fantasma
+ // passar pelas casas intermediárias na ordem (ex.: a casa do cachorro
+ // capturado no meio do pulo da onça).
  if(last&&last.game===rec.game&&(rec.game==='damas'||rec.game==='onca')
     &&last.path[last.path.length-1]===rec.path[0]&&now-last.ts<8000){
-  last.path.push(rec.path[1]);last.caps.push(...(rec.caps||[]));last.ts=now;return}
+  last.path.push(...rec.path.slice(1));last.caps.push(...(rec.caps||[]));last.ts=now;return}
  MOVE_QUEUE.push({...rec,ts:now});
  if(MOVE_QUEUE.length>12)MOVE_QUEUE=MOVE_QUEUE.slice(-12)}
 // Diferença entre dois tabuleiros (arrays do mesmo tamanho): devolve os

@@ -6,6 +6,13 @@
 5. Suba `index.html`, `style.css`, `firebase-config.js`, `app.js`, `manifest.json` e `sw.js` no GitHub → Settings → Pages → branch `main`.
 6. Crie sua conta no site. No console: Realtime Database → `users/seuusuario/role` → troque `player` por `admin`.
 
+## Novidades da versão 15 — a onça desliza de casa em casa (correção da animação da v14)
+- **O bug (reportado no celular):** no Jogo da Onça, a onça aparecia direto no destino final, sem deslizar — mesmo com a animação da v14 prometida. Reproduzido com um DOM com geometria real (jsdom + `getBoundingClientRect` com layout de grade): o fantasma da onça era criado, mas destruído ~1 ms depois, antes do primeiro passo da animação.
+- **Causa raiz (dupla):** (1) `createAiRoom` rodava o `aiLoop` da IA **duas vezes** no início da partida: o `ref.set()` inicial dispara o listener de salas → `render()` → `aiCatchUp` já joga o primeiro lance da onça e salva; depois o `createAiRoom` rodava o `aiLoop` DE NOVO sobre o estado inicial local (já obsoleto) e salvava de novo — a IA jogava duas vezes e o segundo save disparava um render que destruía o fantasma. (2) O `render()` recriava o `#view.innerHTML` mesmo quando nada tinha mudado — um render redundante (o explícito depois de criar a sala, ou a confirmação do servidor resolvendo o `created: TS`) destruía qualquer fantasma em voo.
+- **Correção:** (1) removido o `aiLoop` duplicado do `createAiRoom` — o primeiro lance da IA roda só no `aiCatchUp` (chamado no fim do `render()`); (2) o `render()` só recria o DOM quando o HTML realmente mudou (comparação com o último HTML renderizado) — com o HTML igual, o fantasma sobrevive, assim como foco e rolagem; o `aiCatchUp` e os loops de fim de jogo continuam rodando a cada render. (3) Na captura, o caminho da animação agora inclui a casa do cachorro capturado (`[origem, capturado, destino]`; numa cadeia, todas as casas intermediárias em ordem), para a onça passar POR CIMA do cachorro — o merge de cadeia em `noteMoveAnim` agora emenda o caminho inteiro, não só o destino.
+- **Testes:** teste novo em Node (`~/workspace/natalzou-tests/test-v15.js`) com jsdom e geometria real, que roda os fluxos completos de um lance da onça contra a IA e afirma que o fantasma é criado, tem transição, passa pelas casas intermediárias na ordem e some no destino — e falha na v14 (onde o fantasma nunca aparece). Cobre: primeiro lance da IA ao criar a sala (o fluxo quebrado), resposta da IA ao lance do usuário, lance do usuário como onça, cadeia de capturas da onça da IA, e que a IA joga só uma vez no início (sem registro sobrando na fila). Suítes v14 (105), v12 (99), v13 (50), hotfix (89) e service worker (22) re-executadas e passando.
+- **Outros:** versão 15 nos arquivos (`?v=15`) e no cache do PWA (`natalzou-v15`).
+
 ## Novidades da versão 14 — Damas legível, animação nos tabuleiros e Dominó clássico
 - **Damas — o bug que deixava o tabuleiro "esquisito" (achado nos prints):** o render usava `p?` para decidir se a casa tinha peça — mas `'-'` (casa vazia) é verdadeiro em JavaScript, então TODAS as casas mostravam uma peça preta e não dava para saber o que era vazio, peça ou destino. O mesmo bug existia no Lig 4 (`v?` → todas as casas mostravam um disco amarelo). Corrigido: só há peça/disco quando a casa tem peça de verdade (`p && p !== '-'`).
 - **Damas e Onça — destinos óbvios:** casa vazia é neutra e sem marca; destino válido é verde vivo com um ponto branco pulsante ●; peça selecionada tem anel dourado e fica levantada; peça que pode mover tem anel dourado. Quando você seleciona uma peça, só os destinos DELA brilham (antes, os destinos de todas as peças brilhavam juntos). A barra de vez diz quantos lances você tem ("Você tem 7 lances — 2 capturas obrigatórias") e há uma legenda embaixo do tabuleiro explicando cada marca. Novo: empate se a mesma posição se repetir 3 vezes ou passarem 60 lances sem captura — antes, duas damas podiam oscilar para frente e para trás para sempre e a partida nunca acabava. Na Onça, além da repetição, 60 lances sem captura também empatam (a repetição sozinha demorava milhares de lances com jogo aleatório).
@@ -103,7 +110,7 @@ As regras de cada jogo estão no modal “Regras” de cada card e dentro da sal
 
 ## Arquivos
 - `index.html`, `style.css`, `app.js`, `quiz-questions.js`, `firebase-config.js` — o site.
-- `manifest.json`, `sw.js` (cache `natalzou-v14`) — PWA / instalação como app.
+- `manifest.json`, `sw.js` (cache `natalzou-v15`) — PWA / instalação como app.
 - `database.rules.json` — regras do Realtime Database.
 
 ## Versão 6 (anterior)
