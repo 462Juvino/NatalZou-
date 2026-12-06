@@ -91,6 +91,47 @@ function aiSuggestion(g){const s=aiStats(g),ord=['facil','medio','dificil'],i=or
  return ''}
 function openRules(g){const r=RULES[g]||RULES.velha,dlg=$('#rulesDlg');if(!dlg)return;
  $('#rulesTitle').textContent=r.t;$('#rulesBody').innerHTML=r.b;if(typeof dlg.showModal==='function')dlg.showModal();else dlg.hidden=false}
+// --- Sons básicos (v16): Web Audio, sem arquivos externos ---
+// Tons curtos gerados por oscilador (nada de arquivo de áudio): um som
+// para cada momento do jogo. O AudioContext só é criado depois do primeiro
+// toque do usuário (regra dos navegadores contra autoplay) e tudo tem
+// try/catch: se o áudio estiver indisponível, o jogo segue em silêncio,
+// sem quebrar nada. A preferência fica em localStorage (natalzou-sound).
+let AUDIO_CTX=null,SOUND_ON=true;
+try{SOUND_ON=localStorage.getItem('natalzou-sound')!=='off'}catch(e){}
+function audioCtx(){
+ try{
+  const AC=(typeof AudioContext!=='undefined')?AudioContext:((typeof webkitAudioContext!=='undefined')?webkitAudioContext:null);
+  if(!AC)return null;
+  if(!AUDIO_CTX)AUDIO_CTX=new AC();
+  if(AUDIO_CTX.state==='suspended'){const p=AUDIO_CTX.resume();if(p&&p.catch)p.catch(()=>{})}
+  return AUDIO_CTX;
+ }catch(e){return null}}
+function sfx(name){
+ if(!SOUND_ON)return;
+ try{
+  const ctx=audioCtx();if(!ctx)return;
+  const TONES={select:[[660,0.06]],play:[[520,0.08],[780,0.1]],capture:[[520,0.09],[300,0.14]],draw:[[300,0.07]],dice:[[700,0.05],[500,0.05],[820,0.06]],win:[[523,0.12],[659,0.12],[784,0.12],[1046,0.22]],lose:[[392,0.14],[330,0.14],[262,0.24]],turn:[[880,0.09],[1174,0.12]]};
+  const seq=TONES[name]||TONES.select;
+  let at=ctx.currentTime;
+  for(const [f,d] of seq){
+   const o=ctx.createOscillator(),g=ctx.createGain();
+   o.type='sine';o.frequency.value=f;
+   g.gain.setValueAtTime(0.0001,at);
+   g.gain.exponentialRampToValueAtTime(0.12,at+0.012);
+   g.gain.exponentialRampToValueAtTime(0.0001,at+d);
+   o.connect(g);g.connect(ctx.destination);
+   o.start(at);o.stop(at+d+0.03);
+   at+=d*0.85;
+  }
+ }catch(e){}}
+function setSound(on){
+ SOUND_ON=!!on;
+ try{localStorage.setItem('natalzou-sound',SOUND_ON?'on':'off')}catch(e){}
+ const b=document.querySelector('#soundBtn');
+ if(b)b.textContent=SOUND_ON?'🔊 Som':'🔇 Mudo';
+}
+function soundOn(){return SOUND_ON}
 // --- Modal e toast: substituem prompt/alert/confirm ---
 let dlgResolve=null,dlgIgnoreClose=false,toastTimer=null;
 function toast(msg,kind){const t=$('#toast');if(!t)return;t.textContent=msg;t.className=kind||'';t.hidden=false;
@@ -392,12 +433,11 @@ function nextAliveSeat(s,seat){const l=aliveList(s);if(!l.length)return seat;con
 // salva no meio da vez da IA). Só roda uma vez por estado (AI_CATCH).
 let AI_CATCH='';
 async function aiCatchUp(r){
- const s=r.s;if(!s||!s.ai||!isAiSeat(s,s.turn)||s.phase==='over'||s._winner||r.status==='done')return;
- const sig=rid+'|'+JSON.stringify(s);
- if(sig===AI_CATCH)return;AI_CATCH=sig;
- const s2=clone(s);aiLoop(r,s2);
- if(s2._winner||s2.phase==='over')await R().update(stateUpdate(finishCard(r,s2,s2._winner)));
- else await R().update(stateUpdate({s:s2}))}
+ // v16: a IA não joga mais tudo de uma vez aqui. Agenda UM passo (scheduleAi):
+ // o passo salva, o save dispara o render, e o render agenda o próximo —
+ // um lance por vez, no ritmo humano, cada um com sua animação e seu som.
+ const s=r.s;if(!s||!s.ai||s.phase==='over'||s._winner||r.status==='done')return;
+ scheduleAi(r)}
 // v15: o render() só recria o DOM quando o HTML mudou (LAST_VIEW_*).
 // Um render redundante — ex.: o render() explícito depois de criar a sala,
 // ou a confirmação do servidor resolvendo o created: TS — substituía o
@@ -412,6 +452,14 @@ function render(){
  $('#auth').hidden=true;$('#main').hidden=false;
  $('#who').textContent=me.name+(me.role==='admin'?' 👑':'');
  $('#adm').hidden=me.role!=='admin';
+ // Botão de som (v16): o texto acompanha a preferência (persistida).
+ const sb=$('#soundBtn');if(sb)sb.textContent=SOUND_ON?'🔊 Som':'🔇 Mudo';
+ // v16: detecta a última jogada e os sons ANTES de montar o HTML, para o
+ // chip e o anel já entrarem neste render (não no próximo).
+ if(rid&&rooms[rid]){
+  if(rooms[rid].status!=='done')delete END_HIDDEN[rid];
+  try{detectRoomChange(rooms[rid])}catch(e){}
+ }
  document.querySelectorAll('nav [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===tab&&!rid));
  let html;
  try{html=rid?roomV(rooms[rid]):tab==='rank'?rankV():tab==='me'?meV():tab==='adm'&&me.role==='admin'?admV():homeV()}
@@ -609,6 +657,9 @@ function roomV(r){
  else h+=cardGameV(r);
  h+=`<p><button class="ghost" data-a="rules" data-g="${r.g==='velha'&&s.ai?'velha-ia':esc(r.g)}">📖 Regras</button>${isHost&&r.status!=='lobby'?` <button class="ghost" data-a="restart">↻ Reiniciar partida</button>`:''}</p>`;
  if(r.host===me.k&&!done){if(kind==='placar')h+=`<p><button class="ghost" data-a="addp">Adicionar jogador ou time</button> <button class="ghost" data-a="goal">Mudar meta</button></p>`;if(kind!=='velha'&&!SEAT_GAMES.includes(r.g))h+=`<p><button data-a="fin">Encerrar partida</button></p>`}
+ // v16: tela de fim por cima do jogo — resultado, placar e Sair/Reiniciar,
+ // fixos e visíveis sem rolar. "Ver a mesa final" esconde só neste aparelho.
+ if(done&&!END_HIDDEN[rid])h+=endOverlayHTML(r);
  return h;
 }
 function placarV(P,s,done){
@@ -628,7 +679,7 @@ function velhaV(P,s,done){
  const b=s.b||'---------',mine=s.x===me.k?'X':s.o===me.k?'O':'';
  const oLabel=s.ai?'🤖 IA NatalZou':esc(P[s.o]||'aguardando jogador');
   const turnHint=done?'':(s.t===mine?'▶️ Sua vez: toque numa casa vazia do tabuleiro.':(s.o?'⏳ Vez de '+esc(s.t)+'…':'⏳ Aguardando o segundo jogador…'));
-return `<p class="mut">X: ${esc(P[s.x]||'—')} | O: ${oLabel} | Vez de ${s.t}${mine?` (você é ${mine})`:' (você assiste)'}</p><p class="turn-banner">${esc(turnHint)}</p><div class="board">${[...b].map((c,i)=>`<button class="cell" data-a="cell" data-i="${i}" ${c!=='-'||done||!s.o||s.t!==mine?'disabled':''}>${c==='-'?'':c}</button>`).join('')}</div>${s.ai?'<p class="mut">Modo solo contra a IA — a IA joga logo após você.</p>':''}`;
+return `<p class="mut">X: ${esc(P[s.x]||'—')} | O: ${oLabel} | Vez de ${s.t}${mine?` (você é ${mine})`:' (você assiste)'}</p><p class="turn-banner">${esc(turnHint)}</p>${lastPlayHTML({g:'velha',s})}<div class="board">${[...b].map((c,i)=>`<button class="cell${lastCellIs('velha',i)?' last-play':''}" data-a="cell" data-i="${i}" ${c!=='-'||done||!s.o||s.t!==mine?'disabled':''}>${c==='-'?'':c}</button>`).join('')}</div>${s.ai?'<p class="mut">Modo solo contra a IA — a IA joga logo após você.</p>':''}`;
 }
 const R=()=>db.ref('rooms/'+rid);
 async function finish(){const p=rooms[rid].s.pts||{};
@@ -1110,7 +1161,7 @@ function handHTML(r,seat,opts){
 function cardGameV(r){
  const s=r.s||{};if(!s.hands)return '<p class="mut">Preparando o jogo…</p>';
  const parts=r.g==='uno'?unoV(r):r.g==='truco'?trucoV(r):(r.g==='buraco'||r.g==='pife'||r.g==='cacheta')?meldGameV(r):r.g==='loveletter'?loveV(r):dominoV(r);
- let h=`<div class="game-layout"><div class="game-col">${scoreLine(r)+turnBanner(r)+opponentsHTML(r,seatOf(r))+parts.table}</div><div class="game-col">${parts.hand}</div></div>`;
+ let h=`<div class="game-layout"><div class="game-col">${scoreLine(r)+turnBanner(r)+lastPlayHTML(r)+opponentsHTML(r,seatOf(r))+parts.table}</div><div class="game-col">${parts.hand}</div></div>`;
  if(s.log)h+=`<p class="mut">📝 ${esc(s.log)}</p>`;
  return h}
 // --- UNO ---
@@ -1120,7 +1171,7 @@ function unoV(r){
  // do UNO: você pode jogar a carta que acabou de comprar, se for jogável.
  const drawnIdx=s.drew?(s.hands[my]||[]).lastIndexOf(s.drewCard):-1;
  const playable=isTurn?s.hands[my].map((c,i)=>unoPlayable(c,s.top,s.color)&&(drawnIdx<0||i===drawnIdx)):[];
- const table=`<div class="table-area uno-table"><div class="uno-pile"><button class="pcard uno-card uno-back" data-a="uno-draw" ${isTurn&&!s.drew?'':'disabled'} aria-label="Monte — comprar carta"><span class="uno-back-logo">UNO</span></button><span class="pcard uno-card uno-${s.top[0]==='W'?'W':s.top[0]} uno-top" aria-label="Carta da mesa">${unoCardHTML(s.top)}</span></div><p class="mut">Cor atual: <b>${{R:'🔴 Vermelho',G:'🟢 Verde',B:'🔵 Azul',Y:'🟡 Amarelo'}[s.color]||'—'}</b> · Monte: ${s.deck.length} cartas</p></div>`;
+ const table=`<div class="table-area uno-table"><div class="uno-pile"><button class="pcard uno-card uno-back" data-a="uno-draw" ${isTurn&&!s.drew?'':'disabled'} aria-label="Monte — comprar carta"><span class="uno-back-logo">UNO</span></button><span class="pcard uno-card uno-${s.top[0]==='W'?'W':s.top[0]} uno-top${LAST_PLAY&&LAST_PLAY.rid===rid&&LAST_PLAY.key==='uno-top'?' last-play':''}" aria-label="Carta da mesa">${unoCardHTML(s.top)}</span></div><p class="mut">Cor atual: <b>${{R:'🔴 Vermelho',G:'🟢 Verde',B:'🔵 Azul',Y:'🟡 Amarelo'}[s.color]||'—'}</b> · Monte: ${s.deck.length} cartas</p></div>`;
  const hand=`<p class="hand-label">Suas cartas — as levantadas podem ser jogadas.</p>`+handHTML(r,my,{uno:true,disabled:!isTurn,drawnIdx})+`<p><button class="ghost" data-a="organize">${ORGANIZE?'✓ Concluir organização':'↔️ Organizar mão'}</button></p>`+moveBarHTML(r)+(isTurn?`<p>${s.drew?'<button class="gold" data-a="uno-pass">⏭️ Passar a vez</button>':(playable.some(Boolean)?'':'<span class="mut">Sem carta jogável — compre uma carta.</span> ')+'<button data-a="uno-draw">🃏 Comprar carta</button>'}</p>`:'');
  return {table,hand}}
 function unoApply(s,seat,idx,color){
@@ -1163,7 +1214,7 @@ function trucoV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
  const n=seatList(s).length,teamGame=n>2;
  const vazas=teamGame?`Dupla A ${teamSeats(s,'A').reduce((t,x)=>t+(s.roundWins[x]||0),0)} × ${teamSeats(s,'B').reduce((t,x)=>t+(s.roundWins[x]||0),0)} Dupla B`:`${esc(seatName(r,'p1'))} ${s.roundWins.p1||0} × ${s.roundWins.p2||0} ${esc(seatName(r,'p2'))}`;
- const mesa=Object.keys(s.table||{}).map(x=>`<span title="${esc(seatName(r,x))}">${s.table[x]?`<span class="pcard std-card ${cardCls(s.table[x])} mini">${stdCardHTML(s.table[x])}</span>`:'—'}</span>`).join(' × ');
+ const mesa=Object.keys(s.table||{}).map(x=>`<span title="${esc(seatName(r,x))}">${s.table[x]?`<span class="pcard std-card ${cardCls(s.table[x])} mini${LAST_PLAY&&LAST_PLAY.key==='truco:'+x?' last-play':''}">${stdCardHTML(s.table[x])}</span>`:'—'}</span>`).join(' × ');
  const table=`<div class="table-area"><p><b>Vira:</b> <span class="pcard std-card ${cardCls(s.vira)} mini">${stdCardHTML(s.vira)}</span> <b>Manilha:</b> ${TRUCO_ORDER[(TRUCO_ORDER.indexOf(parseInt(s.vira))+1)%TRUCO_ORDER.length]} · <b>Vale:</b> ${s.stake} ponto(s) · <b>Vazas:</b> ${vazas}</p>
  <p><b>Mesa:</b> ${mesa}</p>${teamGame?'<p class="mut">Duplas: p1+p3 (A) contra p2+p4 (B) — a vaza é da dupla.</p>':''}</div>`+
  (s.trucoPending?`<div class="turn-banner">📣 ${esc(seatName(r,s.trucoPending.by))} pediu TRUCO! Vale ${s.trucoPending.value} pontos.</div>`+(seatOf(r)&&teamOf(seatOf(r))!==teamOf(s.trucoPending.by)?`<p><button data-a="truco-accept">Aceitar</button> <button class="ghost" data-a="truco-decline">Correr</button></p>`:''):'');
@@ -1203,7 +1254,7 @@ function meldGameV(r){
  const steps=g==='buraco'
   ?`<div class="steps"><span class="step${!s.drawn?' on':''}">1 · Comprar</span><span class="step${s.drawn?' on':''}">2 · Baixar jogo</span><span class="step${s.drawn?' on':''}">3 · Descartar</span></div>`
   :`<div class="steps"><span class="step${!s.drawn?' on':''}">1 · Comprar</span><span class="step${s.drawn?' on':''}">2 · Descartar</span><span class="step${s.drawn?' on':''}">3 · Bater (automático)</span></div>`;
- const table=`<div class="table-area">${steps}<p><b>Monte:</b> ${s.deck.length} cartas · <b>Descarte:</b> ${s.discard.length?`<span class="pcard std-card ${cardCls(s.discard[s.discard.length-1])} mini">${stdCardHTML(s.discard[s.discard.length-1])}</span>`:'—'}</p>`+
+ const table=`<div class="table-area">${steps}<p><b>Monte:</b> ${s.deck.length} cartas · <b>Descarte:</b> ${s.discard.length?`<span class="pcard std-card ${cardCls(s.discard[s.discard.length-1])} mini${LAST_PLAY&&LAST_PLAY.key==='discard'?' last-play':''}">${stdCardHTML(s.discard[s.discard.length-1])}</span>`:'—'}</p>`+
  (g==='buraco'?seatList(s).map(x=>{const ms=s.melds?.[x]||[];const mine=x===my&&isTurn&&s.drawn;
   const body=ms.length?ms.map((m,i)=>mine?`<button class="meld-chip" data-a="meld-add" data-m="${i}">${m.map(cardLabel).join(' ')}</button>`:`<span class="meld-chip">${m.map(cardLabel).join(' ')}</span>`).join(' '):'nenhum';
   return `<p class="melds"><b>Jogos na mesa — ${esc(seatName(r,x))}:</b> ${body}</p>`}).join(''):'')+
@@ -1353,7 +1404,7 @@ function loveV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
  const rows=seatList(s).map(x=>{
   const alive=s.alive?.[x]!==false;
-  const chips=(s.discards?.[x]||[]).length?(s.discards[x]||[]).map(c=>`<span class="ll-chip lv${(LL[c]||{}).v||''}">${esc(llLabel(c))}</span>`).join(' '):'<span class="mut">—</span>';
+  const chips=(s.discards?.[x]||[]).length?(s.discards[x]||[]).map((c,ci)=>`<span class="ll-chip lv${(LL[c]||{}).v||''}${LAST_PLAY&&LAST_PLAY.key==='love:'+x&&ci===s.discards[x].length-1?' last-play':''}">${esc(llLabel(c))}</span>`).join(' '):'<span class="mut">—</span>';
   return `<div class="ll-row${alive?'':' ll-dead'}"><span class="ll-who"><b>${esc(seatName(r,x))}</b>${x===s.turn?'<span class="ll-turn">● vez</span>':''}${s.prot?.[x]?'<span class="ll-prot">🛡️ Aia</span>':''}${alive?'':'<span class="ll-dead-tag">eliminado</span>'}</span><span class="ll-disc">${chips}</span></div>`}).join('');
  const table=`<div class="table-area"><p><b>Monte:</b> ${s.deck.length} carta(s) · <b>Oculta:</b> 1 carta fora do jogo</p><p class="mut">Descartes de cada jogador:</p>${rows}</div>`;
  const peek=(s.peek&&s.peek.by===my)?`<p class="peek-banner">🔍 Você espiou com o Padre: <b>${esc(llLabel(s.peek.card))}</b> na mão de ${esc(seatName(r,s.peek.target))}.</p>`:'';
@@ -1498,7 +1549,7 @@ function domTrainHTML(board,ends){
   const isDouble=a===b;
   const badge=i===0?'<span class="dom-end-badge">◀ ponta '+ends.l+'</span>':i===board.length-1?'<span class="dom-end-badge">ponta '+ends.r+' ▶</span>':'';
   const inner='<span class="dom-half">'+pipsHTML(a)+'</span><span class="dom-mid"></span><span class="dom-half">'+pipsHTML(b)+'</span>';
-  return '<span class="dom-train-tile">'+badge+'<span class="domino train'+(isDouble?' cross':'')+'">'+inner+'</span></span>';
+  return '<span class="dom-train-tile">'+badge+'<span class="domino train'+(isDouble?' cross':'')+(i===board.length-1&&LAST_PLAY&&LAST_PLAY.key==='dom-last'?' last-play':'')+'">'+inner+'</span></span>';
  }).join('<span class="dom-link"></span>');
  return '<div class="dom-train">'+tiles+'</div>';
 }
@@ -1809,48 +1860,172 @@ function navalAiAction(s,seat){
  return rnd(free)}
 // --- Loop da IA (v10): roda a vez de cada IA em sequência até voltar a vez
 // de um humano. Guarda de iterações contra loop infinito.
+// --- Motor da IA: ritmo humano, passo a passo (v16) ---
+// Um passo da IA (v16): UMA ação — comprar OU jogar, rolar OU mover.
+// O aiLoop antigo fazia tudo de uma vez e salvava uma única vez: a jogada
+// do humano e a resposta da IA apareciam juntas na tela, do nada. Agora
+// cada passo é um save separado, com um intervalo entre eles (ver
+// scheduleAi), então dá para acompanhar jogada por jogada.
+function aiStep(r,s){
+ const seat=s.turn,level=s.aiLevel||'medio',g=r.g;let res={over:false};
+ if(g==='velha')return {over:false}; // a Velha tem passo próprio (velhaAiStepSave)
+ if(g==='uno'){
+  // Se a IA acabou de comprar (passo anterior), agora ela decide: joga a
+  // carta comprada se for jogável, senão passa a vez.
+  if(s.drew){const drawn=s.drewCard;
+   const di=drawn!=null?s.hands[seat].indexOf(drawn):-1;
+   if(di>=0&&unoPlayable(drawn,s.top,s.color)){let color=null;
+    if(drawn==='W'||drawn==='W4'){const counts={};s.hands[seat].forEach(c=>{if(c[0]!=='W')counts[c[0]]=(counts[c[0]]||0)+1});color=(Object.entries(counts).sort((a,b)=>b[1]-a[1])[0]||['R'])[0]}
+    res=unoApply(s,seat,di,color)}
+   else{s.drew=false;delete s.drewCard;s.turn=nextSeat(s,seat)}
+   return res}
+  const act=unoAiAction(s,seat,level);
+  if(act.type==='draw'){const before=(s.hands[seat]||[]).length;drawUno(s,seat,1);
+   const after=(s.hands[seat]||[]).length;
+   if(after>before){s.drew=true;s.drewCard=s.hands[seat][after-1]} // fica para o próximo passo: jogar ou passar
+   else s.turn=nextSeat(s,seat);
+   return {over:false}}
+  res=unoApply(s,seat,act.idx,act.color);return res}
+ if(g==='truco'){const act=trucoAiAction(s,seat,level);
+  const card=s.hands[seat].splice(act.idx,1)[0];s.table[seat]=card;s.turn=nextSeat(s,seat);trucoResolveRound(s);
+  if(s.phase==='over')return {over:true,winner:s._winner};
+  return res}
+ if(g==='buraco'||g==='pife'||g==='cacheta'){const act=meldAiAction(s,seat,level,g);return meldApply(s,seat,act,g)}
+ if(g==='loveletter'){const act=loveAiAction(s,seat,level);return lovePlay(s,seat,act.idx,act.guess)}
+ if(g==='domino'){const act=domAiAction(s,seat,level);
+  if(act.type==='pass')return domPass(s,seat);
+  return domPlay(s,seat,act.tile,act.side)}
+ if(g==='damas'){const mv=damasAiAction(s,seat,level);
+  if(!mv)return matchEnd(s,seat==='p1'?'p2':'p1');
+  return damasApplyFull(s,seat,mv)}
+ if(g==='onca'){const act=oncaAiAction(s,seat,level);
+  if(!act)return matchEnd(s,seat==='p1'?'p2':'p1');
+  return oncaApplyFull(s,seat,act.path)}
+ if(g==='ludo'){
+  // O turno da IA no Ludo era rolar+mover (e rolar de novo com 6) tudo num
+  // save só: o peão aparecia do nada na casa final. Agora rolar é um
+  // passo e mover é outro — o dado aparece antes do peão andar.
+  if(s.ludoPhase==='roll'){
+   const roll=ludoRoll(s,seat);
+   if(roll.threeSix)return {over:false};
+   const moves=ludoLegalMoves(s,seat);
+   if(!moves.length){delete s.dice;s.ludoPhase='roll';s.sixStreak=0;s.turn=nextSeat(s,seat);s.log='🎲 Sem lance possível com o dado. Vez passada.'}
+   return {over:false}}
+  const moves=ludoLegalMoves(s,seat);
+  if(!moves.length){delete s.dice;s.ludoPhase='roll';s.turn=nextSeat(s,seat);return {over:false}}
+  const mv=level==='facil'?rnd(moves):ludoBestMove(s,seat,moves,level);
+  return ludoApplyMove(s,seat,mv.pawn)}
+ if(g==='lig4'){const col=lig4AiAction(s,seat,level);
+  if(col<0)return matchEnd(s,'empate');
+  return lig4Apply(s,seat,col)}
+ if(g==='reversi'){const mv=revAiAction(s,seat,level);
+  if(!mv){ // a IA não tem jogada: passa a vez; se o rival também não tiver, fim
+   const opp=seat==='p1'?'p2':'p1';
+   if(revMoves(s.board,revColor(opp)).length){s.log='A IA não tem jogada e passa a vez.';s.turn=opp;return {over:false}}
+   return revEnd(s)}
+  return revApply(s,seat,mv.to)}
+ if(g==='naval'){const idx=navalAiAction(s,seat);return navalApplyShot(s,seat,idx)}
+ return {over:false,noop:true}}
 function aiLoop(r,s){
  let guard=0;
  while(s.ai&&isAiSeat(s,s.turn)&&s.phase!=='over'&&!s._winner&&guard++<1000){
-  const seat=s.turn,level=s.aiLevel||'medio',g=r.g;let res={over:false};
-  if(g==='uno'){const act=unoAiAction(s,seat,level);
-   if(act.type==='draw'){drawUno(s,seat,1);
-    // Regra do UNO: a IA também pode jogar a carta que acabou de comprar.
-    const drawn=s.hands[seat][s.hands[seat].length-1];
-    if(drawn&&unoPlayable(drawn,s.top,s.color)){
-     let color=null;
-     if(drawn==='W'||drawn==='W4'){const counts={};s.hands[seat].forEach(c=>{if(c[0]!=='W')counts[c[0]]=(counts[c[0]]||0)+1});color=(Object.entries(counts).sort((a,b)=>b[1]-a[1])[0]||['R'])[0]}
-     res=unoApply(s,seat,s.hands[seat].length-1,color)}
-    else s.turn=nextSeat(s,seat)}
-   else res=unoApply(s,seat,act.idx,act.color)}
-  else if(g==='truco'){const act=trucoAiAction(s,seat,level);
-   const card=s.hands[seat].splice(act.idx,1)[0];s.table[seat]=card;s.turn=nextSeat(s,seat);trucoResolveRound(s);
-   if(s.phase==='over')res={over:true,winner:s._winner}}
-  else if(g==='buraco'||g==='pife'||g==='cacheta'){const act=meldAiAction(s,seat,level,g);res=meldApply(s,seat,act,g)}
-  else if(g==='loveletter'){const act=loveAiAction(s,seat,level);res=lovePlay(s,seat,act.idx,act.guess)}
-  else if(g==='domino'){const act=domAiAction(s,seat,level);
-   if(act.type==='pass')res=domPass(s,seat);else res=domPlay(s,seat,act.tile,act.side)}
-  else if(g==='damas'){const mv=damasAiAction(s,seat,level);
-   if(!mv){res=matchEnd(s,seat==='p1'?'p2':'p1')}
-   else res=damasApplyFull(s,seat,mv)}
-  else if(g==='onca'){const act=oncaAiAction(s,seat,level);
-   if(!act){res=matchEnd(s,seat==='p1'?'p2':'p1')}
-   else res=oncaApplyFull(s,seat,act.path)}
-  else if(g==='ludo'){res=ludoAiTurn(s,seat,level)}
-  else if(g==='lig4'){const col=lig4AiAction(s,seat,level);
-   if(col<0){res=matchEnd(s,'empate')}
-   else res=lig4Apply(s,seat,col)}
-  else if(g==='reversi'){const mv=revAiAction(s,seat,level);
-   if(!mv){ // a IA não tem jogada: passa a vez; se o rival também não tiver, fim
-    const opp=seat==='p1'?'p2':'p1';
-    if(revMoves(s.board,revColor(opp)).length){s.log='A IA não tem jogada e passa a vez.';s.turn=opp;res={over:false}}
-    else res=revEnd(s)}
-   else res=revApply(s,seat,mv.to)}
-  else if(g==='naval'){const idx=navalAiAction(s,seat);res=navalApplyShot(s,seat,idx)}
-  else break;
+  const res=aiStep(r,s);
+  if(res.noop)break;
   if(res.over)break;
   if(s.phase==='over')break}
  return s}
+// Ritmo humano da IA (v16): cada passo é um save separado, com um
+// intervalo entre eles, para a jogada aparecer uma por vez e dar para
+// acompanhar. O agendamento é por estado (AI_CATCH): o mesmo estado nunca
+// agenda duas vezes, e a cadeia continua sozinha a cada save/render.
+let AI_PACE_MS=800;
+let AI_PACE_TIMER=null;
+function setAiPace(ms){AI_PACE_MS=Math.max(0,+ms||0)}
+function getAiPace(){return AI_PACE_MS}
+function stableStr(v){
+ if(v===null||typeof v!=='object')return JSON.stringify(v);
+ if(Array.isArray(v))return '['+v.map(stableStr).join(',')+']';
+ return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stableStr(v[k])).join(',')+'}'}
+// Assinatura do estado sem os nulls transitórios: o stateUpdate escreve
+// nulls dentro de `s` (para apagar filhos no Firebase) e o banco os remove
+// na leitura — sem limpar, o estado local (com nulls) e o estado lido do
+// banco (sem eles) teriam assinaturas diferentes e o mesmo estado seria
+// agendado duas vezes, com o segundo agendamento limpando o timer do
+// primeiro e deixando a vez da IA presa.
+function cleanNulls(v){
+ if(Array.isArray(v))return v.map(cleanNulls);
+ if(v&&typeof v==='object'){const o={};for(const [k,x] of Object.entries(v))if(x!==null&&x!==undefined)o[k]=cleanNulls(x);return o}
+ return v}
+function scheduleAi(r,sOverride){
+ try{
+  const s=sOverride||(r&&r.s);
+  if(!s||!s.ai||s.phase==='over'||s._winner||(r&&r.status==='done'))return;
+  // A vez pode ser da IA (passo de jogo) ou estar pendente de resposta ao
+  // truco (a vez continua do humano, mas a IA precisa responder). A Velha
+  // não tem assento em s.turn: a vez dela é s.t ('X' humano, 'O' IA).
+  const pendingTruco=s.trucoPending&&s.ai;
+  const aiTurn=r.g==='velha'?(s.t==='O'):isAiSeat(s,s.turn);
+  if(!pendingTruco&&!aiTurn)return;
+  const sig=rid+'|'+stableStr(cleanNulls(s));
+  if(sig===AI_CATCH)return; // já agendado para este estado
+  AI_CATCH=sig;
+  if(AI_PACE_TIMER)clearTimeout(AI_PACE_TIMER);
+  // Guarda o rid do agendamento: o listener de salas substitui o objeto
+  // `rooms` a cada save, então comparar o objeto da sala (cur!==r) não
+  // funciona — o que vale é não ter saído da sala (rid mudou).
+  const myRid=rid;
+  AI_PACE_TIMER=setTimeout(()=>{AI_PACE_TIMER=null;runAiStep(r,myRid)},AI_PACE_MS);
+ }catch(e){}}
+async function runAiStep(r,myRid){
+ try{
+  if(myRid!==undefined&&myRid!==rid){AI_CATCH='';return} // saiu da sala: cancela a cadeia
+  const cur=rooms[rid];
+  if(!cur){AI_CATCH='';return}
+  const s=clone(cur.s);
+  if(!s||!s.ai||s.phase==='over'||s._winner||cur.status==='done'){AI_CATCH='';return}
+  AI_CATCH='';
+  if(s.trucoPending){trucoAiResolve(s);await R().update(stateUpdate(finishCardOrState(cur,s)));return}
+  if(cur.g==='velha'){await velhaAiStepSave(cur,s);return}
+  if(!isAiSeat(s,s.turn))return;
+  const seat=s.turn,before=JSON.stringify(s);
+  aiStep(cur,s);
+  if(JSON.stringify(s)===before){ // nada mudou: não deixa a vez presa
+   if(isAiSeat(s,s.turn))s.turn=nextSeat(s,seat)}
+  await R().update(stateUpdate(finishCardOrState(cur,s)));
+ }catch(e){}}
+// finishCardOrState: se a IA fechou a partida, monta o cartão de fim
+// (status done + winner); senão, salva só o estado.
+function finishCardOrState(r,s){
+ if(s._winner)return finishCard(r,s,s._winner);
+ return {s}}
+// Resposta da IA ao truco (v16): aceita ou corre. Antes, a resposta vinha
+// no mesmo save do pedido e aparecia do nada; agora o pedido é salvo
+// primeiro e a resposta chega num passo separado, no ritmo humano.
+// (Corrige também um resto antigo: ao aceitar, o trucoPending ficava
+// para sempre no estado e o banner "pediu TRUCO" nunca sumia.)
+function trucoAiResolve(s){
+ const p=s.trucoPending;if(!p)return;
+ const aiSeat=seatList(s).find(x=>isAiSeat(s,x));
+ const hand=s.hands[aiSeat]||[],strong=hand.filter(c=>trucoStrength(c,s.vira)>=8).length;
+ const next=p.value;
+ if(strong>=1||(s.aiLevel==='facil'&&Math.random()<0.5)){s.stake=next;s.log='A IA aceitou o truco! Vale '+next+'.';}
+ else{addPts(s,p.by,1,'truco');s.log='A IA correu do truco! +1 ponto para você.';
+  if(teamPts(s,teamOf(p.by))>=12){s.phase='over';s._winner=p.by;delete s.trucoPending;return}
+  Object.assign(s,nextRoundState('truco',s))}
+ delete s.trucoPending}
+// Passo da IA no Jogo da Velha (v16): um lance por save, no ritmo humano.
+// A jogada do humano salva só o X (vez 'O'); a IA responde depois, num
+// save separado — antes, os dois lances iam no mesmo update e o O aparecia
+// do nada junto com o X.
+async function velhaAiStepSave(r,s){
+ const b=[...s.b];
+ const ai=aiMove(b.join(''),s.aiLevel||aiLevel('velha'));
+ if(ai>=0)b[ai]='O';
+ const winFor=(bd,tt)=>WIN_LINES.some(l=>l.every(j=>bd[j]===tt));
+ if(winFor(b,'O'))return R().update({'s/b':b.join(''),'s/t':'O',status:'done',winner:'ia'});
+ if(!b.includes('-'))return R().update({'s/b':b.join(''),'s/t':'O',status:'done',winner:'empate'});
+ return R().update({'s/b':b.join(''),'s/t':'X'});
+}
 // O update() do Firebase só escreve as chaves presentes no objeto: uma chave
 // transitória apagada no estado local (delete s.mid, s.dice, s.drewCard,
 // s.peek, s.trucoPending) continuaria viva no banco e voltaria na próxima
@@ -1889,7 +2064,10 @@ async function saveCard(r,s,res){
 async function afterHumanCard(r,s,res){
  if(res&&res.over){await saveCard(r,s,res);return}
  if(s.phase==='over'){await saveCard(r,s);return}
- if(s.ai&&isAiSeat(s,s.turn)){aiLoop(r,s);await saveCard(r,s);return}
+ // v16: salva SÓ a jogada do humano e agenda a resposta da IA. Antes, o
+ // aiLoop rodava aqui dentro e a jogada do humano + a resposta da IA iam
+ // no mesmo save — as duas apareciam juntas na tela, do nada.
+ if(s.ai&&(isAiSeat(s,s.turn)||s.trucoPending)){await saveCard(r,s);scheduleAi(r,s);return}
  await R().update(stateUpdate({s}))}
 // --- Animação de movimento nos tabuleiros (v14) ---
 // O app redesenha o tabuleiro inteiro a cada render (innerHTML), então uma
@@ -2101,6 +2279,179 @@ function playBoardAnim(r){
   }
  }catch(e){}
 }
+// --- Última jogada sinalizada + sons (v16) ---
+// O que mudou desde o último render, num resumo estável: é o que detecta
+// a última jogada (de quem quer que seja: você, IA ou adversário) e os
+// sons. Tudo só local: nada disso entra no estado salvo nem no Firebase.
+// O resumo ignora o placar (s.pts) e o log — eles mudam junto com a jogada
+// e não dizem o que foi jogado. Nova rodada/reinício (muitas coisas
+// mudando de uma vez, ou mãos reembaralhadas) não vira "jogada".
+let PREV_ROOM_SIG=null; // {rid, sig, obj} — o resumo do render anterior
+let LAST_PLAY=null; // {rid,g,who,label,key,kind,ts} — a última jogada, para o chip e o anel
+let LAST_CELL=null; // {rid,g,cell,scope,ts} — a casa/pedra da última jogada, para o anel
+let END_HIDDEN={}; // rid -> true quando o jogador espiou a mesa final (só neste aparelho)
+function unoLabel(c){if(c==='W')return 'Coringa';if(c==='W4')return 'Coringa +4';return unoSymText(c)+' '+(UNO_COLOR_NAME[c[0]]||'')}
+function roomSigObj(r){
+ const s=r.s||{},o={turn:s.turn,phase:s.phase,done:r.status==='done'};
+ if(s.top!=null)o.top=s.top;
+ if(s.color!=null)o.color=s.color;
+ if(s.drew)o.drew=true;
+ if(s.deck)o.deck=s.deck.length;
+ if(s.table)o.table=s.table;
+ if(s.discard)o.disc=s.discard.slice(-1)[0];
+ if(s.discards)o.dl=Object.fromEntries(Object.entries(s.discards).map(([k,v])=>[k,v.length]));
+ if(s.melds)o.melds=Object.fromEntries(Object.entries(s.melds).map(([k,v])=>[k,(v||[]).flat().length]));
+ if(s.stake!=null)o.stake=s.stake;
+ o.tp=!!s.trucoPending;
+ if(r.g==='domino'){o.chain=(s.board||[]).length;o.passes=s.passes||0}
+ if(BOARD.includes(r.g))o.board=s.board;
+ if(s.pawns)o.pawns=s.pawns;
+ if(s.dice!=null)o.dice=s.dice;
+ if(r.g==='velha')o.b=s.b;
+ if(s.shots)o.shots=s.shots;
+ if(s.hands)o.hl=Object.fromEntries(Object.entries(s.hands).map(([k,v])=>[k,v.length]));
+ if(s.pts)o.pts=s.pts;
+ return o}
+function diffEvents(r,p,cur){
+ const evs=[],s=r.s;
+ const groups=['top','table','disc','dl','chain','board','pawns','dice','b','shots','melds'];
+ const changed=groups.filter(k=>stableStr(p[k])!==stableStr(cur[k]));
+ const hlChanged=cur.hl&&p.hl?Object.keys(cur.hl).filter(k=>cur.hl[k]!==p.hl[k]).length:0;
+ if(changed.length>=3||hlChanged>=2)return evs; // nova rodada / reinício: não é uma jogada
+ if(r.g==='damas'||r.g==='onca'){
+  const eq=r.g==='damas'?(a,b)=>a===b||damasPieceSeat(a)===damasPieceSeat(b):(a,b)=>a===b;
+  const diff=boardMoveDiff(p.board,cur.board,eq);
+  if(diff&&diff.moves.length){
+   const mv=diff.moves[diff.moves.length-1];
+   const piece=p.board[mv.from];
+   const caps=diff.removed.length;
+   const label=r.g==='damas'
+    ?`moveu da casa ${mv.from+1} para a casa ${mv.to+1}${caps?` e capturou ${caps} peça${caps>1?'s':''}`:''}`
+    :`${piece==='J'?'a onça':'um cachorro'} foi do ponto ${mv.from+1} para o ponto ${mv.to+1}${caps?` e capturou ${caps} cachorro${caps>1?'s':''}`:''}`;
+   evs.push({label,key:r.g+':'+mv.to,cell:mv.to,kind:caps?'capture':'play'})}
+  return evs}
+ if(r.g==='ludo'){
+  const diff=ludoMoveDiff(p.pawns,cur.pawns,s.colors);
+  if(diff&&diff.moves.length){
+   const mv=diff.moves[diff.moves.length-1];
+   const caps=diff.removed.length;
+   evs.push({label:`moveu o peão ${mv.pi+1}${caps?' e capturou um peão rival':''}`,key:'ludo:'+mv.pi,cell:Array.isArray(mv.to)?mv.to.join(','):null,kind:caps?'capture':'play'})}
+  else if(cur.dice!=null&&cur.dice!==p.dice&&cur.phase==='move')evs.push({label:`rolou o dado: ${cur.dice}`,key:'ludo-dice',kind:'dice'});
+  return evs}
+ if(r.g==='lig4'&&p.board&&cur.board){
+  const placed=cur.board.findIndex((v,i)=>p.board[i]==='-'&&v!=='-');
+  if(placed>=0)evs.push({label:`soltou o disco na coluna ${placed%7+1}`,key:'lig4:'+placed,cell:placed,kind:'play'});
+  return evs}
+ if(r.g==='reversi'&&p.board&&cur.board){
+  const placed=cur.board.findIndex((v,i)=>p.board[i]==='-'&&v!=='-');
+  if(placed>=0)evs.push({label:`colocou um disco na casa ${placed+1}`,key:'reversi:'+placed,cell:placed,kind:'play'});
+  return evs}
+ if(r.g==='velha'&&p.b&&cur.b){
+  const idx=cur.b.split('').findIndex((c,i)=>p.b[i]==='-'&&c!=='-');
+  if(idx>=0){const mark=cur.b[idx];
+   const whoSeat=mark==='X'?s.x:s.o;
+   evs.push({label:`marcou ${mark} na casa ${idx+1}`,key:'velha:'+idx,cell:idx,kind:'play',whoSeat})}
+  return evs}
+ if(r.g==='naval'&&p.shots&&cur.shots){
+  for(const seat of Object.keys(cur.shots)){for(const idx of Object.keys(cur.shots[seat])){if(!p.shots[seat]||p.shots[seat][idx]===undefined){const mk=cur.shots[seat][idx];
+   evs.push({label:`atirou na casa ${+idx+1} — ${mk==='miss'?'água 💧':mk==='hit'?'acerto 🎯':'afundou 💥'}`,key:'naval:'+idx,cell:+idx,scope:seat===seatOf(r)?'enemy':'own',kind:mk==='miss'?'play':'capture'})}}}
+  return evs}
+ // Cartas.
+ if(cur.top!==p.top&&cur.top)evs.push({label:`jogou ${unoLabel(cur.top)}`,key:'uno-top',kind:'play'});
+ else if(cur.drew&&!p.drew)evs.push({label:'comprou uma carta',key:'uno-draw',kind:'draw'});
+ if(cur.table&&p.table){
+  const changed=Object.keys(cur.table).find(k=>cur.table[k]&&cur.table[k]!==p.table[k]);
+  if(changed)evs.push({label:`jogou ${cardLabel(cur.table[changed])}`,key:'truco:'+changed,kind:'play'});
+  else if(Object.values(cur.table).every(v=>!v)&&Object.values(p.table).some(v=>v))evs.push({label:'a vaza foi resolvida',key:'truco-vaza',kind:'play'})}
+ if(cur.disc!==p.disc&&cur.disc)evs.push({label:`descartou ${cardLabel(cur.disc)}`,key:'discard',kind:'play'});
+ if(cur.dl&&p.dl){
+  const mover=p.turn;
+  const changed=(mover&&cur.dl[mover]!==(p.dl[mover]||0))?mover:Object.keys(cur.dl).find(k=>cur.dl[k]!==(p.dl[k]||0));
+  if(changed){const cards=s.discards[changed]||[];const last=cards[cards.length-1];evs.push({label:`jogou ${last?llLabel(last):'uma carta'}`,key:'love:'+changed,kind:'play'})}}
+ if(cur.melds&&p.melds){
+  const changed=Object.keys(cur.melds).find(k=>cur.melds[k]!==(p.melds[k]||0));
+  if(changed)evs.push({label:cur.melds[changed]>p.melds[changed]?'baixou um jogo na mesa':'aumentou um jogo na mesa',key:'meld:'+changed,kind:'play'})}
+ if(r.g==='domino'&&cur.chain!==p.chain){
+  if(cur.chain>p.chain){const last=(s.board||[])[(s.board||[]).length-1];evs.push({label:`jogou a pedra ${last}`,key:'dom-last',kind:'play'})}
+  else if(cur.passes>p.passes)evs.push({label:'passou a vez',key:'dom-pass',kind:'play'})}
+ if(p.tp&&!cur.tp)evs.push({label:cur.stake>p.stake?`aceitou o truco — vale ${cur.stake}!`:'correu do truco',key:'truco-ans',kind:'play'});
+ if(!evs.length&&cur.hl&&p.hl){
+  const grew=Object.keys(cur.hl).find(k=>cur.hl[k]>(p.hl[k]||0));
+  if(grew)evs.push({label:'comprou uma carta',key:'draw:'+grew,kind:'draw'})}
+ return evs}
+function detectRoomChange(r){
+ try{
+  if(!r||!r.s||r.status==='lobby')return;
+  if(r.g==='livre'||r.g==='quiz')return; // placar e quiz não têm vez nem jogadas marcáveis
+  const cur=roomSigObj(r);
+  const prev=PREV_ROOM_SIG;
+  PREV_ROOM_SIG={rid,sig:stableStr(cur),obj:cur};
+  if(!prev||prev.rid!==rid)return;
+  if(prev.sig===stableStr(cur))return;
+  const p=prev.obj;
+  // Fim de partida: som de vitória/derrota/empate (uma vez, na transição).
+  if(cur.done&&!p.done){
+   const res=endResult(r);
+   sfx(res.won===true?'win':res.won===false?'lose':'turn');
+   return}
+  const evs=diffEvents(r,p,cur);
+  if(!evs.length)return;
+  const ev=evs[0];
+  const mover=r.g==='velha'?ev.whoSeat:p.turn;
+  const who=mover?(mover===seatOf(r)?'Você':seatName(r,mover)):'';
+  LAST_PLAY={rid,g:r.g,who,label:ev.label,key:ev.key,kind:ev.kind,ts:Date.now()};
+  if(ev.cell!=null)LAST_CELL={rid,g:r.g,cell:ev.cell,scope:ev.scope||'',ts:Date.now()};
+  // Sons: a vez voltou para mim (aviso) ou a jogada (jogada/captura/compra/dado).
+  const my=seatOf(r);
+  if(cur.turn===my&&p.turn!==my&&r.g!=='velha')sfx('turn');
+  else sfx(ev.kind==='capture'?'capture':ev.kind==='draw'?'draw':ev.kind==='dice'?'dice':'play');
+ }catch(e){}}
+function lastPlayHTML(r){
+ const lp=LAST_PLAY;
+ if(!lp||lp.rid!==rid||lp.g!==r.g||Date.now()-lp.ts>30000)return '';
+ const who=lp.who?`<b>${esc(lp.who)}</b> `:'' ;
+ return `<div class="last-play-chip">⭐ <span>Última jogada:</span> ${who}${esc(lp.label)}</div>`}
+function lastCellIs(g,cell){
+ return LAST_CELL&&LAST_CELL.rid===rid&&LAST_CELL.g===g&&String(LAST_CELL.cell)===String(cell)&&Date.now()-LAST_CELL.ts<30000}
+// --- Tela de fim de partida (v16) ---
+// Overlay fixo por cima do jogo: resultado, placar e os botões Sair e
+// Reiniciar — sem precisar rolar. O Reiniciar só aparece para o anfitrião
+// (quem não é anfitrião vê o botão desativado). "Ver a mesa" esconde o
+// overlay só neste aparelho, para espiar o tabuleiro final.
+function endResult(r){
+ const s=r.s||{},my=seatOf(r),w=r.winner;
+ if(w==='empate')return {emoji:'🤝',title:'Empate!',cls:'draw',won:null};
+ let won=false;
+ if(w===me.k)won=true;
+ else{const ws=SEATS.find(x=>seatKey(r,x)===w);
+  if(ws&&my&&(ws===my||teamOf(ws)===teamOf(my)))won=true}
+ return won?{emoji:'🏆',title:'Você venceu!',cls:'win',won:true}:{emoji:'😢',title:'Você perdeu',cls:'lose',won:false}}
+function endScoreText(r){
+ const s=r.s||{},P=r.players||{};
+ if(r.g==='velha')return `X: ${esc(P[s.x]||'—')} · O: ${esc(P[s.o]||'—')}`;
+ const pts=s.pts||{};
+ const rows=Object.keys(pts).map(k=>({n:seatName(r,k)||P[k]||k,v:pts[k]||0})).sort((a,b)=>b.v-a.v);
+ if(rows.length)return rows.slice(0,4).map(x=>`${esc(x.n)}: ${x.v}`).join(' · ');
+ if(r.g==='damas'){const my=seatOf(r),opp=my==='p1'?'p2':'p1';
+  return `Peças — você: ${damasOwnerPieces(s.board,my).length} · rival: ${damasOwnerPieces(s.board,opp).length} · Capturas: ${s.caps?.[my]||0} × ${s.caps?.[opp]||0}`}
+ if(r.g==='onca')return `Onça capturou ${s.captured||0} de 5 cachorros · Cachorros restantes: ${14-(s.captured||0)}`;
+ if(r.g==='reversi'){const c=revCounts(s.board||[]);return `⚫ ${c.B} disco(s) · ⚪ ${c.W} disco(s)`}
+ if(r.g==='ludo')return seatList(s).map(x=>`${esc(seatName(r,x))}: ${(s.pawns[x]||[]).filter(v=>v===56).length}/4 em casa`).join(' · ');
+ if(r.g==='lig4'){const c=(s.board||[]).filter(v=>v==='p1').length,d=(s.board||[]).filter(v=>v==='p2').length;return `🔴 ${c} disco(s) · 🟡 ${d} disco(s)`}
+ if(r.g==='naval')return seatList(s).map(x=>`${esc(seatName(r,x))}: ${navalAfloat(s,x)} navio(s)`).join(' · ');
+ return ''}
+function endOverlayHTML(r){
+ const res=endResult(r),isHost=r.host===me.k||me.role==='admin';
+ const score=endScoreText(r);
+ return `<div class="end-overlay" role="dialog" aria-label="Fim de partida"><div class="end-card end-${res.cls}">
+  <div class="end-emoji">${res.emoji}</div><h2>${res.title}</h2>
+  <p class="end-game">${esc(GAME_META[r.g]?.nome||'')}</p>
+  ${score?`<p class="end-score">${score}</p>`:''}
+  <p class="mut">${r.winner==='empate'?'Ninguém levou desta vez.':res.won?'Parabéns! 🎉':'Na próxima você ganha! 💪'}</p>
+  <div class="end-btns"><button class="gold" data-a="back">🚪 Sair</button><button data-a="restart" ${isHost?'':'disabled'}>↻ Reiniciar</button></div>
+  ${isHost?'':'<p class="mut">Só o anfitrião pode reiniciar a partida.</p>'}
+  <p><button class="ghost end-peek" data-a="end-peek">👀 Ver a mesa final</button></p>
+ </div></div>`}
 // --- Visão dos jogos de tabuleiro (v11) ---
 function boardScoreLine(r){
  const s=r.s,n=seatList(s).length;
@@ -2129,7 +2480,7 @@ function boardOpponents(r){
 function boardGameV(r){
  const s=r.s||{};
  const parts=r.g==='damas'?damasV(r):r.g==='onca'?oncaV(r):r.g==='ludo'?ludoV(r):r.g==='lig4'?lig4V(r):r.g==='reversi'?reversiV(r):navalV(r);
- let h=`<div class="game-layout"><div class="game-col">${boardScoreLine(r)+turnBanner(r)+boardOpponents(r)+parts.table}</div><div class="game-col">${parts.hand}</div></div>`;
+ let h=`<div class="game-layout"><div class="game-col">${boardScoreLine(r)+turnBanner(r)+lastPlayHTML(r)+boardOpponents(r)+parts.table}</div><div class="game-col">${parts.hand}</div></div>`;
  if(s.log)h+=`<p class="mut">📝 ${esc(s.log)}</p>`;
  return h}
 function damasV(r){
@@ -2145,7 +2496,7 @@ function damasV(r){
  const table=`<div class="table-area"><div class="board-grid damas-board">${s.board.map((p,i)=>{
   const rr=Math.floor(i/8),cc=i%8,dark=(rr+cc)%2===1;
   const isDest=dests.has(i);
-  const cls=['dm-cell',dark?'dark':'light',BSEL===i?'sel':'',isDest?'dest':'',froms.has(i)?'can':''].filter(Boolean).join(' ');
+  const cls=['dm-cell',dark?'dark':'light',BSEL===i?'sel':'',isDest?'dest':'',froms.has(i)?'can':'',lastCellIs('damas',i)?'last-play':''].filter(Boolean).join(' ');
   // v14: o bug que deixava o tabuleiro "esquisito" — `p?` é verdadeiro
   // para '-' (casa vazia), então TODAS as casas mostravam uma peça preta
   // e não dava para saber o que era vazio, peça ou destino. Agora só há
@@ -2172,7 +2523,7 @@ function oncaV(r){
   if(node===null)return '<span class="onca-empty"></span>';
   const p=s.board[node];
   const isDest=dests.has(node);
-  const cls=['onca-cell',BSEL===node?'sel':'',isDest?'dest':'',froms.has(node)?'can':''].filter(Boolean).join(' ');
+  const cls=['onca-cell',BSEL===node?'sel':'',isDest?'dest':'',froms.has(node)?'can':'',lastCellIs('onca',node)?'last-play':''].filter(Boolean).join(' ');
   const piece=p==='J'?'<span class="onca-piece jag">🐆</span>':p==='D'?'<span class="onca-piece dog">🐕</span>':'';
   const dot=isDest&&!piece?'<span class="dm-dot"></span>':'';
   return `<button class="${cls}" data-a="onca-cell" data-i="${node}" ${!isTurn?'disabled':''} aria-label="Ponto ${node+1}${isDest?' — destino possível':piece?' — peça':''}">${piece}${dot}</button>`}).join('')}</div>
@@ -2206,11 +2557,11 @@ function ludoV(r){
   }else if(info.type==='track'){
    const ps=pawnsAt[key]||[],safe=LUDO_SAFE.has(info.trackIdx);
    const inner=ps.map(p=>`<span class="ld-pawn${movable.has(p.pi)&&p.seat===my?' mv':''}" style="background:${LUDO_COLORS[s.colors[p.seat]]}">${p.pi+1}</span>`).join('');
-   cellsHtml+=`<button class="ld-cell ld-track${safe?' safe':''}${destKeys.has(key)?' ld-dest':''}" data-a="ludo-cell" data-r="${rr}" data-c="${cc}" ${(!isTurn||s.ludoPhase!=='move')?'disabled':''}>${safe&&!ps.length?'⭐':''}${destKeys.has(key)&&!ps.length?'<span class="ld-dot"></span>':''}${inner}</button>`;
+   cellsHtml+=`<button class="ld-cell ld-track${safe?' safe':''}${destKeys.has(key)?' ld-dest':''}${lastCellIs('ludo',key)?' last-play':''}" data-a="ludo-cell" data-r="${rr}" data-c="${cc}" ${(!isTurn||s.ludoPhase!=='move')?'disabled':''}>${safe&&!ps.length?'⭐':''}${destKeys.has(key)&&!ps.length?'<span class="ld-dot"></span>':''}${inner}</button>`;
   }else if(info.type==='home'){
    const ps=pawnsAt[key]||[];
    const inner=ps.map(p=>`<span class="ld-pawn${movable.has(p.pi)&&p.seat===my?' mv':''}" style="background:${LUDO_COLORS[s.colors[p.seat]]}">${p.pi+1}</span>`).join('');
-   cellsHtml+=`<button class="ld-cell ld-home ld-c${info.color}${destKeys.has(key)?' ld-dest':''}" data-a="ludo-cell" data-r="${rr}" data-c="${cc}" ${(!isTurn||s.ludoPhase!=='move')?'disabled':''}>${destKeys.has(key)&&!ps.length?'<span class="ld-dot"></span>':''}${inner}</button>`;
+   cellsHtml+=`<button class="ld-cell ld-home ld-c${info.color}${destKeys.has(key)?' ld-dest':''}${lastCellIs('ludo',key)?' last-play':''}" data-a="ludo-cell" data-r="${rr}" data-c="${cc}" ${(!isTurn||s.ludoPhase!=='move')?'disabled':''}>${destKeys.has(key)&&!ps.length?'<span class="ld-dot"></span>':''}${inner}</button>`;
   }else cellsHtml+=`<span class="ld-cell ld-empty"></span>`}
  const diceFace=['','⚀','⚁','⚂','⚃','⚄','⚅'];
  const table=`<div class="table-area"><div class="board-grid ludo-board">${cellsHtml}</div>
@@ -2237,7 +2588,7 @@ function lig4V(r){
   // então TODAS as casas mostravam um disco amarelo. Agora só há disco
   // quando a casa tem disco de verdade.
   const has=v&&v!=='-';
-  const cls=has?`lig4-disc ${v==='p1'?'red':'yellow'}${winSet.has(i)?' win':''}`:'lig4-disc empty'+(nextCells.has(i)?' next':'');
+  const cls=has?`lig4-disc ${v==='p1'?'red':'yellow'}${winSet.has(i)?' win':''}${lastCellIs('lig4',i)?' last-play':''}`:'lig4-disc empty'+(nextCells.has(i)?' next':'');
   const dot=!has&&nextCells.has(i)?'<span class="lig4-nextdot"></span>':'';
   return `<span class="${cls}">${dot}</span>`}).join('')}</div>
  <p class="board-legend"><span class="lg-dot"></span> ponto verde = onde o disco vai cair na coluna</p>
@@ -2253,7 +2604,7 @@ function reversiV(r){
  const table=`<div class="table-area"><div class="board-grid reversi-board">${(s.board||[]).map((v,i)=>{
   const disc=v==='B'?'<span class="rv-disc b"></span>':v==='W'?'<span class="rv-disc w"></span>':'';
   const dot=!disc&&playable.has(i)?'<span class="rv-dot"></span>':'';
-  const cls=['rv-cell',playable.has(i)?'playable':''].filter(Boolean).join(' ');
+  const cls=['rv-cell',playable.has(i)?'playable':'',lastCellIs('reversi',i)?'last-play':''].filter(Boolean).join(' ');
   return `<button class="${cls}" data-a="reversi-cell" data-i="${i}" ${isTurn&&playable.has(i)?'':'disabled'} aria-label="Casa ${Math.floor(i/8)+1},${i%8+1}${v==='B'?' — disco preto':v==='W'?' — disco branco':playable.has(i)?' — jogada possível':''}">${disc||dot}</button>`}).join('')}</div>
  <p class="mut">⚫ ${esc(seatName(r,'p1'))}: <b>${c.B}</b> disco(s) · ⚪ ${esc(seatName(r,'p2'))}: <b>${c.W}</b> disco(s) · Casas vazias: ${64-c.B-c.W}</p></div>`;
  const hand=`<p class="hand-label">${isTurn?(moves.length?'Sua vez: toque num ponto ● para colocar seu disco e virar os discos do rival.':'Você não tem jogada — passe a vez.'):'Aguarde sua vez.'}</p>
@@ -2279,13 +2630,13 @@ function navalV(r){
  const oppShots=opp?s.shots[opp]:{};
  const enemyBoard=`<div class="table-area"><p><b>🎯 Tabuleiro inimigo — toque para atirar</b> <span class="mut">Navios do rival: ${opp!=null?navalAfloat(s,opp):'—'} restantes</span></p><div class="board-grid naval-board">${Array.from({length:100},(_,i)=>{
   const mk=myShots[i];
-  const cls=['nv-cell',mk==='miss'?'miss':mk==='hit'?'hit':mk==='sunk'?'sunk':''].filter(Boolean).join(' ');
+  const cls=['nv-cell',mk==='miss'?'miss':mk==='hit'?'hit':mk==='sunk'?'sunk':'',LAST_CELL&&LAST_CELL.g==='naval'&&LAST_CELL.cell===i&&LAST_CELL.scope==='enemy'&&Date.now()-LAST_CELL.ts<30000?'last-play':''].filter(Boolean).join(' ');
   const mark=mk==='miss'?'💧':mk==='hit'?'🎯':mk==='sunk'?'💥':'';
   return `<button class="${cls}" data-a="naval-cell" data-i="${i}" ${my&&s.turn===my&&r.status!=='done'&&!mk?'':'disabled'}>${mark}</button>`}).join('')}</div></div>`;
  const ownBoard=`<div class="table-area"><p><b>🚢 Seu tabuleiro</b> <span class="mut">Seus navios: ${my!=null?navalAfloat(s,my):'—'} restantes</span></p><div class="board-grid naval-board">${Array.from({length:100},(_,i)=>{
   const si=my?navalShipAt(s.ships[my],i):-1;
   const mk=oppShots[i];
-  const cls=['nv-cell',si>=0?'ship':'',mk==='miss'?'miss':mk==='hit'?'hit':mk==='sunk'?'sunk':''].filter(Boolean).join(' ');
+  const cls=['nv-cell',si>=0?'ship':'',mk==='miss'?'miss':mk==='hit'?'hit':mk==='sunk'?'sunk':'',LAST_CELL&&LAST_CELL.g==='naval'&&LAST_CELL.cell===i&&LAST_CELL.scope==='own'&&Date.now()-LAST_CELL.ts<30000?'last-play':''].filter(Boolean).join(' ');
   const mark=mk==='miss'?'💧':mk==='hit'?'🎯':mk==='sunk'?'💥':(si>=0?'🚢':'');
   return `<span class="${cls}">${mark}</span>`}).join('')}</div></div>`;
  const hand=`<p class="hand-label">${my&&s.turn===my?'Sua vez: toque numa casa do tabuleiro inimigo para atirar.':'Aguarde sua vez.'}</p><p class="mut">💧 água · 🎯 acerto · 💥 navio afundado. Depois de um acerto, a IA procura ao redor do acerto — proteja seus navios!</p>`;
@@ -2305,6 +2656,9 @@ document.addEventListener('click',async e=>{
  // Fim de um arraste de carta (v11): o clique que chega logo depois do
  // pointerup não pode selecionar/jogar a carta onde o dedo parou.
  if(suppressClick){suppressClick=false;return}
+ // v16: o primeiro toque do usuário desbloqueia o áudio (regra dos
+ // navegadores contra autoplay). Sem tocar, sfx() é no-op.
+ try{audioCtx()}catch(x){}
  const dlgBtn=e.target.closest('[data-dlg]');
  if(dlgBtn){closeDlg(dlgBtn.dataset.dlg);return}
  const lvlBtn=e.target.closest('[data-lvl]');
@@ -2315,6 +2669,8 @@ document.addEventListener('click',async e=>{
   case'submit':return enter(amode==='reg');case'sw':return setMode(amode==='reg'?'login':'reg');case'out':return out();
   case'tab':tab=el.dataset.t;rid=null;SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;return render();
   case'back':rid=null;SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;return render();
+  case'sound':setSound(!SOUND_ON);return;
+  case'end-peek':{if(rid)END_HIDDEN[rid]=true;return render()}
   case'play':return openPlay(el.dataset.g);
   case'play-ai':{const g=el.dataset.g,lv=playLevel();closeDlg(null);return createAiRoom(g,lv,el.dataset.side?{side:el.dataset.side}:undefined)}
   case'play-mp':{const g=el.dataset.g;closeDlg(null);return openCreate(g,'mp',null)}
@@ -2362,13 +2718,12 @@ document.addEventListener('click',async e=>{
    const winFor=(bd,tt)=>WIN_LINES.some(l=>l.every(j=>bd[j]===tt));
    if(winFor(b,t))return R().update({'s/b':b.join(''),'s/t':t,status:'done',winner:me.k});
    if(!b.includes('-'))return R().update({'s/b':b.join(''),'s/t':t,status:'done',winner:'empate'});
-   if(r.s.ai){const ai=aiMove(b.join(''),r.s.aiLevel||aiLevel('velha'));if(ai>=0)b[ai]='O';
-    if(winFor(b,'O'))return R().update({'s/b':b.join(''),'s/t':'O',status:'done',winner:'ia'});
-    if(!b.includes('-'))return R().update({'s/b':b.join(''),'s/t':'O',status:'done',winner:'empate'});
-    return R().update({'s/b':b.join(''),'s/t':'X'})}
+   // v16: salva só o X e agenda a resposta da IA — antes, o O entrava no
+   // mesmo update e aparecia do nada junto com o X.
+   if(r.s.ai){await R().update({'s/b':b.join(''),'s/t':'O'});scheduleAi(r,{...r.s,b:b.join(''),t:'O'});return}
    return R().update({'s/b':b.join(''),'s/t':t==='X'?'O':'X'})}
   // --- Jogos de cartas ---
-  case'sel-card':{const idx=+el.dataset.i;if(SEL.has(idx))SEL.delete(idx);else SEL.add(idx);el.classList.toggle('sel',SEL.has(idx));const mb=document.querySelector('#moveBar');if(mb)mb.hidden=SEL.size!==1;return}
+  case'sel-card':{const idx=+el.dataset.i;if(SEL.has(idx))SEL.delete(idx);else SEL.add(idx);el.classList.toggle('sel',SEL.has(idx));const mb=document.querySelector('#moveBar');if(mb)mb.hidden=SEL.size!==1;sfx('select');return}
   case'organize':{ORGANIZE=!ORGANIZE;if(!ORGANIZE)SEL=new Set();render();return}
   case'move-card':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(!my)return;
    const idx=[...SEL][0];const ni=moveHandCard(s,my,idx,+el.dataset.d);
@@ -2389,6 +2744,7 @@ document.addEventListener('click',async e=>{
    // Tocar numa carta do Love Letter mostra o que ela faz; só joga ao confirmar.
    if(!r||r.status==='done')return;const s0=clone(r.s),my=seatOf(r);if(!my)return;
    const i=+el.dataset.i,card=s0.hands[my][i];if(!card)return;
+   sfx('select');
    const m=LL[card]||{n:card,v:'?'},det=LL_DETAIL[card]||{e:'',d:''};
    const isTurn=s0.turn===my;
    const opp=nextAliveSeat(s0,my);
@@ -2419,10 +2775,9 @@ document.addEventListener('click',async e=>{
    return}
   case'truco-call':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my)return;
    const next=s.stake===1?3:s.stake===3?6:12;
-   if(s.ai){const aiSeat=seatList(s).find(x=>isAiSeat(s,x));const hand=s.hands[aiSeat]||[],strong=hand.filter(c=>trucoStrength(c,s.vira)>=8).length;
-    if(strong>=1||s.aiLevel==='facil'&&Math.random()<0.5){s.stake=next;s.log='A IA aceitou o truco! Vale '+next+'.';toast('A IA aceitou o truco!','ok')}
-    else{addPts(s,my,1,'truco');s.log='A IA correu do truco! +1 ponto para você.';if(teamPts(s,teamOf(my))>=12){await R().update(stateUpdate(finishCard(r,s,my)));return}Object.assign(s,nextRoundState('truco',s))}
-    await R().update(stateUpdate({s}));return}
+   // v16: salva o pedido primeiro e agenda a resposta da IA — antes, a
+   // resposta vinha no mesmo save e aparecia do nada.
+   if(s.ai){s.trucoPending={by:my,value:next};await R().update(stateUpdate({s}));scheduleAi(r,s);return}
    s.trucoPending={by:my,value:next};await R().update(stateUpdate({s}));return}
   case'truco-accept':{if(!r)return;const s=clone(r.s);if(!s.trucoPending)return;s.stake=s.trucoPending.value;delete s.trucoPending;await R().update(stateUpdate({s}));toast('Truco aceito! Vale '+s.stake+'.','ok');return}
   case'truco-decline':{if(!r)return;const s=clone(r.s);if(!s.trucoPending)return;const by=s.trucoPending.by;addPts(s,by,1,'truco');delete s.trucoPending;
@@ -2463,7 +2818,7 @@ document.addEventListener('click',async e=>{
      const res=damasApplyStep(s,my,BSEL,pos);
      if(res.err){toast(res.err,'err');return}
      BSEL=null;await afterHumanCard(r,s,res);return}}
-   if(damasPieceSeat(s.board[pos])===my){BSEL=pos;render();return}
+   if(damasPieceSeat(s.board[pos])===my){BSEL=pos;sfx('select');render();return}
    BSEL=null;render();return}
   case'onca-cell':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
    if(!my||s.turn!==my){toast('Ainda não é a sua vez.','err');return}
@@ -2480,7 +2835,7 @@ document.addEventListener('click',async e=>{
      if(res.err){toast(res.err,'err');return}
      BSEL=null;await afterHumanCard(r,s,res);return}}
    const piece=s.board[pos];
-   if((side==='onca'&&piece==='J')||(side==='dog'&&piece==='D')){BSEL=pos;render();return}
+   if((side==='onca'&&piece==='J')||(side==='dog'&&piece==='D')){BSEL=pos;sfx('select');render();return}
    BSEL=null;render();return}
   case'ludo-roll':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
    if(!my||s.turn!==my||s.ludoPhase!=='roll'){toast('Ainda não é a sua vez.','err');return}
@@ -2536,7 +2891,7 @@ document.addEventListener('click',async e=>{
     const ship=s.ships[my][NAVSEL],cells=navalShipCells(idx,ship.len,ship.horizontal);
     if(!navalCanPlace(s.ships[my],NAVSEL,cells)){toast('O navio não cabe aí.','err');return}
     ship.cells=cells;NAVSEL=null;await R().update(stateUpdate({s}));return}
-   if(si>=0){NAVSEL=si;render();return}
+   if(si>=0){NAVSEL=si;sfx('select');render();return}
    NAVSEL=null;render();return}
   case'naval-ready':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
    if(!my||s.phase!=='place'||s.placed[my])return;

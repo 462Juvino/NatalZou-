@@ -337,3 +337,52 @@ button.meld-chip:active{transform:scale(.97)}
  .ludo-board{max-width:340px}
  .dm-piece{font-size:1rem}
 }
+
+/* --- v16: layout vertical de celular, última jogada e tela de fim --- */
+/* Barra de vez sempre visível: fica presa no topo enquanto a página rola,
+   para a vez nunca sumir da tela no celular. */
+@media(max-width:760px){
+ .turn-banner{position:sticky;top:0;z-index:5}
+}
+/* Retrato compacto: menos respiro para a mesa, a barra de vez e a mão
+   caberem na tela sem rolar (referência 360×800). */
+@media(max-width:559px){
+ header{padding:6px 12px}
+ .logo{font-size:1.3rem}
+ header button{padding:8px 10px;min-height:40px;font-size:.9rem}
+ main{padding:6px 12px}
+ h2{margin:.6em 0 .3em;font-size:1.2rem}
+ .table-area{padding:8px 10px;margin:6px 0}
+ .score-line b{padding:4px 9px;font-size:.85rem}
+ .opponents{gap:6px;margin:6px 0}
+ .opp{padding:6px 8px;min-width:100px}
+ .opp-avatar{width:32px;height:32px;min-width:32px;font-size:1rem}
+ .board-legend{font-size:.78rem}
+ .hand{padding:6px 2px 10px;margin:6px 0}
+ .hand-label{margin:6px 0 0}
+ .pcard{min-width:52px;min-height:76px}
+ .domino{min-width:46px;min-height:84px}
+ .turn-banner{margin:6px 0;padding:8px 10px}
+ .game-col .mut{font-size:.88rem}
+ .pawn-btns button{flex:1 1 40%}
+}
+/* Última jogada (v16): o chip diz quem jogou o quê, e o anel dourado
+   pulsante marca a carta, pedra, disco ou peça recém-jogada. */
+.last-play-chip{background:rgba(242,193,78,.22);border:1px solid var(--gold);border-radius:12px;padding:8px 12px;margin:8px 0;font-weight:600}
+.last-play{box-shadow:0 0 0 3px var(--gold),0 0 14px rgba(242,193,78,.85)!important;animation:lastPlayPulse 1.4s ease-in-out infinite}
+@keyframes lastPlayPulse{0%,100%{box-shadow:0 0 0 3px var(--gold),0 0 8px rgba(242,193,78,.6)}50%{box-shadow:0 0 0 5px var(--gold),0 0 18px rgba(242,193,78,.95)}}
+@media(prefers-reduced-motion:reduce){.last-play{animation:none}}
+/* Tela de fim de partida (v16): overlay fixo por cima do jogo, com o
+   resultado, o placar e os botões Sair e Reiniciar — sem precisar rolar. */
+.end-overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,26,17,.82);backdrop-filter:blur(2px)}
+.end-card{background:#123524;border:2px solid var(--gold);border-radius:20px;padding:26px 22px;max-width:340px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.55)}
+.end-card h2{margin:.2em 0 .3em;font-size:1.7rem}
+.end-emoji{font-size:3rem;line-height:1}
+.end-game{color:var(--gold);font-weight:700;margin:.2em 0}
+.end-score{font-weight:600;background:rgba(255,255,255,.08);border-radius:10px;padding:8px 10px}
+.end-btns{display:flex;gap:10px;justify-content:center;margin:16px 0 6px}
+.end-btns button{flex:1 1 0;min-height:52px;font-size:1.05rem}
+.end-peek{margin-top:4px}
+.end-win .end-emoji{animation:pop .6s ease-out}
+.end-lose{border-color:#e2703a}
+.end-draw{border-color:#7fb8d4}
