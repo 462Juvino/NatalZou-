@@ -6,8 +6,12 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 // id:[rótulo, tipo, meta] — tipo é o jogo jogável, exceto 'placar' (livre) e 'quiz'.
-const GAMES={truco:['Truco','truco',12],buraco:['Buraco / Canastra','buraco',500],pife:['Pife','pife',3],cacheta:['Cacheta','cacheta',3],uno:['UNO','uno',500],loveletter:['Love Letter','loveletter',4],domino:['Dominó','domino',100],livre:['Placar livre','placar',0],quiz:['Quiz de Natal','quiz'],velha:['Jogo da Velha','velha']};
+const GAMES={truco:['Truco','truco',12],buraco:['Buraco / Canastra','buraco',500],pife:['Pife','pife',3],cacheta:['Cacheta','cacheta',3],uno:['UNO','uno',500],loveletter:['Love Letter','loveletter',4],domino:['Dominó','domino',100],livre:['Placar livre','placar',0],quiz:['Quiz de Natal','quiz'],velha:['Jogo da Velha','velha'],damas:['Damas','damas',0],onca:['Jogo da Onça','onca',5],ludo:['Ludo','ludo',4],lig4:['Lig 4','lig4',4],naval:['Batalha Naval','naval',5]};
 const PLAYABLE=['truco','buraco','pife','cacheta','uno','loveletter','domino'];
+const BOARD=['damas','onca','ludo','lig4','naval'];
+const SEAT_GAMES=[...PLAYABLE,...BOARD];
+// Ludo e os jogos de cartas aceitam até 4 jogadores; os demais tabuleiros são 2.
+function maxSeats(g){return (g==='ludo'||PLAYABLE.includes(g))?4:2}
 const GAME_META={
  truco:{emoji:'🃏',grad:'linear-gradient(135deg,#b3243b,#7a1626)',nome:'Truco',desc:'3 cartas, manilha e truco. Vença 2 vazas e leve a mão. Até 12 pontos. Em duplas 2×2 com 4 jogadores.',tipo:'Jogável',jog:'2 a 4 jogadores'},
  buraco:{emoji:'🃏',grad:'linear-gradient(135deg,#1c4a34,#123524)',nome:'Buraco / Canastra',desc:'Compre, forme jogos na mesa e bata. Some pontos até 500. Em duplas 2×2 com 4 jogadores.',tipo:'Jogável',jog:'2 a 4 jogadores'},
@@ -18,18 +22,28 @@ const GAME_META={
  domino:{emoji:'🁣',grad:'linear-gradient(135deg,#f7f9f7,#b9d3c4)',nome:'Dominó',desc:'Encaixe as pedras nas pontas e bata. Some os pontos dos rivais até 100.',tipo:'Jogável',jog:'2 a 4 jogadores'},
  livre:{emoji:'🔢',grad:'linear-gradient(135deg,#1c4a34,#2a6b4a)',nome:'Placar livre',desc:'Qualquer jogo, qualquer pontuação. Você define os pontos.',tipo:'Placar',jog:'2 ou mais'},
  quiz:{emoji:'🎄',grad:'linear-gradient(135deg,#123524,#b3243b)',nome:'Quiz de Natal',desc:'Banco com mais de 600 perguntas de Natal, sem repetir. Cada acerto vale 10 pontos.',tipo:'Jogável',jog:'1 ou mais'},
- velha:{emoji:'⭕',grad:'linear-gradient(135deg,#f2c14e,#123524)',nome:'Jogo da Velha',desc:'Três em linha para vencer. Jogue com um amigo ou contra a IA, em 3 níveis.',tipo:'Jogo com IA',jog:'1 ou 2 jogadores'}};
+ velha:{emoji:'⭕',grad:'linear-gradient(135deg,#f2c14e,#123524)',nome:'Jogo da Velha',desc:'Três em linha para vencer. Jogue com um amigo ou contra a IA, em 3 níveis.',tipo:'Jogo com IA',jog:'1 ou 2 jogadores'},
+ damas:{emoji:'⚫',grad:'linear-gradient(135deg,#6b4a2b,#2a1c10)',nome:'Damas',desc:'Captura obrigatória, dama no fim do tabuleiro. Capture todas as peças do rival.',tipo:'Jogável',jog:'2 jogadores'},
+ onca:{emoji:'🐆',grad:'linear-gradient(135deg,#c98a2b,#123524)',nome:'Jogo da Onça',desc:'A onça caça os cachorros; os cachorros cercam a onça. Tradição brasileira.',tipo:'Jogável',jog:'2 jogadores'},
+ ludo:{emoji:'🎲',grad:'linear-gradient(135deg,#b3243b,#2b6cb0)',nome:'Ludo',desc:'Dado, 4 peões por cor, capture e leve todos para o centro.',tipo:'Jogável',jog:'2 a 4 jogadores'},
+ lig4:{emoji:'🔴',grad:'linear-gradient(135deg,#2b6cb0,#b3243b)',nome:'Lig 4',desc:'Solte os discos e alinhe 4 em linha para vencer.',tipo:'Jogável',jog:'2 jogadores'},
+ naval:{emoji:'🚢',grad:'linear-gradient(135deg,#1c4a6b,#123524)',nome:'Batalha Naval',desc:'Posicione a frota, atire e afunde todos os navios do rival.',tipo:'Jogável',jog:'2 jogadores'}};
 const RULES={
  truco:{t:'Truco — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> fazer 12 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 3 cartas e vira uma carta na mesa — a carta seguinte a ela é a manilha, a mais forte. Jogam-se até 3 vazas por mão: quem jogar a carta mais forte leva a vaza. Quem levar 2 vazas leva a mão.</p><p><b>Duplas (4 jogadores):</b> p1 e p3 formam uma dupla, p2 e p4 a outra — parceiros sentam frente a frente. A vez gira p1→p2→p3→p4 e a vaza é da dupla: a dupla que levar 2 vazas leva a mão e os pontos valem para os dois parceiros.</p><p><b>Truco:</b> toque em “Pedir truco!” para valer 3 pontos (depois 6 e 12). Qualquer jogador pode pedir; qualquer jogador da dupla adversária pode aceitar ou correr. A IA aceita ou corre conforme a mão dela.</p><p><b>Empate na vaza:</b> ninguém leva; a próxima vaza decide.</p><p><b>Contra a IA:</b> por enquanto, só 1×1. As duplas são só em salas multiplayer.</p>'},
  buraco:{t:'Buraco / Canastra — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> somar 500 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 11 cartas. Na sua vez, compre do monte ou do descarte, depois baixe jogos (trincas ou sequências do mesmo naipe, com 3 ou mais cartas) e descarte 1 carta.</p><p><b>Bater:</b> quando sua mão esvaziar (após baixar e descartar), você bate e soma 100 pontos + os pontos das cartas que restaram na mão dos rivais.</p><p><b>Comprar o descarte todo:</b> no Buraco, você pode comprar o descarte inteiro de uma vez (botão “Comprar o descarte todo”) — ótimo quando a mão trava sem jogo, pois injeta cartas novas.</p><p><b>Duplas (4 jogadores):</b> p1+p3 contra p2+p4. Os jogos baixados são de cada jogador, mas os pontos da batida valem para a dupla inteira.</p><p><b>Monte vazio:</b> o descarte é reembaralhado (mantendo a carta do topo) e vira o novo monte.</p><p><b>Aumentar jogo na mesa:</b> você também pode somar cartas aos seus jogos já baixados: selecione 1 carta na mão e toque no jogo na mesa. Vale para sequências e trincas — e ajuda a esvaziar a mão para bater.</p><p><b>Monte esgotado:</b> se o monte precisar ser reembaralhado muitas vezes sem ninguém bater (3 vezes com 2 jogadores, 8 com 4), a rodada termina e contam-se os jogos baixados menos as cartas na mão de cada dupla — assim a partida nunca trava.</p><p><b>Pontos das cartas:</b> Ás 15, figuras 10, demais o valor da carta, coringa 20.</p><p><b>Contra a IA:</b> por enquanto, só 1×1. As duplas são só em salas multiplayer.</p>'},
  pife:{t:'Pife — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> vencer 3 rodadas. Ganha a rodada quem bater o pife primeiro.</p><p><b>Como joga:</b> cada um recebe 9 cartas. A vez gira entre todos os jogadores. Na sua vez, compre do monte ou do descarte e descarte 1 carta.</p><p><b>Bater o pife:</b> a batida é automática no descarte: se, depois de descartar, suas 9 cartas formarem 3 jogos (trincas ou sequências de 3), você bate na hora.</p><p><b>Sequência:</b> 3 cartas seguidas do mesmo naipe. <b>Trinca:</b> 3 cartas iguais.</p><p><b>Monte vazio:</b> o descarte é reembaralhado (mantendo a carta do topo) e vira o novo monte.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
  cacheta:{t:'Cacheta — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> vencer 3 rodadas. Ganha a rodada quem bater primeiro.</p><p><b>Como joga:</b> cada um recebe 11 cartas. A vez gira entre todos os jogadores. Na sua vez, compre do monte ou do descarte e descarte 1 carta.</p><p><b>Bater:</b> a batida é automática no descarte: se, depois de descartar, sua mão puder ser dividida em jogos (trincas ou sequências de 3 ou 4 cartas), você bate na hora.</p><p><b>Monte vazio:</b> o descarte é reembaralhado (mantendo a carta do topo) e vira o novo monte.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
- uno:{t:'UNO — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> descartar todas as cartas da mão. Some os pontos das cartas de TODOS os adversários e chegue a 500.</p><p><b>Como joga:</b> jogue uma carta da mesma cor, do mesmo número/símbolo da carta da mesa, ou um coringa. Sem carta jogável, compre 1 carta e passe a vez. A vez gira entre todos os jogadores.</p><p><b>Ações:</b> +2 (o próximo jogador compra 2 e perde a vez), Pular (o próximo jogador perde a vez), Inverter (muda o sentido da vez; com 2 jogadores, você joga de novo), Coringa (escolha a cor) e +4 (o próximo jogador compra 4 e perde a vez).</p><p><b>Monte vazio:</b> um baralho novo é embaralhado com as cartas que não estão nas mãos nem na mesa.</p><p><b>Pontos:</b> números valem o número, ações 20, coringas 50.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
+ uno:{t:'UNO — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> descartar todas as cartas da mão. Some os pontos das cartas de TODOS os adversários e chegue a 500.</p><p><b>Como joga:</b> jogue uma carta da mesma cor, do mesmo número/símbolo da carta da mesa, ou um coringa. Sem carta jogável, compre 1 carta: se a carta comprada for jogável, você pode jogá-la na hora; senão, toque em “Passar a vez”. A vez gira entre todos os jogadores.</p><p><b>Ações:</b> +2 (o próximo jogador compra 2 e perde a vez), Pular (o próximo jogador perde a vez), Inverter (muda o sentido da vez; com 2 jogadores, você joga de novo), Coringa (escolha a cor) e +4 (o próximo jogador compra 4 e perde a vez).</p><p><b>Monte vazio:</b> um baralho novo é embaralhado com as cartas que não estão nas mãos nem na mesa.</p><p><b>Pontos:</b> números valem o número, ações 20, coringas 50.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
  loveletter:{t:'Love Letter — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> vencer 4 rodadas. Vence a rodada quem for o último jogador vivo ou tiver a carta maior quando o monte acabar.</p><p><b>Como joga:</b> cada um tem 1 carta (1 carta fica oculta fora do jogo). Na sua vez, compre 1 e jogue 1, seguindo o efeito. O alvo dos efeitos é sempre o próximo jogador vivo: Guarda (1) adivinha a carta dele, Padre (2) vê a mão dele, Barão (3) compara as cartas, Aia (4) protege você até sua próxima vez, Príncipe (5) faz ele descartar e comprar outra, Rei (6) troca as mãos, Condessa (7) sem efeito, Princesa (8) — se você a jogar ou descartar, está fora.</p><p><b>Eliminação:</b> quem é eliminado pula a vez até a próxima rodada.</p><p><b>Fichas:</b> 1 por rodada vencida. Quem fizer 4, vence a partida.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
  domino:{t:'Dominó — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> somar 100 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 7 pedras (com 4 jogadores são as 28 pedras do jogo, sem monte). Encaixe uma pedra em uma das pontas, com o mesmo número. Sem pedra, passe a vez.</p><p><b>Bater:</b> quem descartar todas as pedras vence a rodada e soma os pontos das pedras de todos os demais.</p><p><b>Fechou:</b> se todos passarem em sequência, vence quem tiver menos pontos na mão e soma a diferença entre o total dos demais e o seu. Empate no menor total: rodada sem pontos.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
  livre:{t:'Placar livre — regras',b:'<p><b>Objetivo:</b> você decide! Vale para qualquer jogo de mesa, cartas ou brincadeira.</p><p><b>Como usa:</b> crie a sala, adicione os jogadores ou times e some os pontos com os botões +10, +50, +100 e +500 (ou “Outro valor”).</p><p><b>Meta:</b> o host pode definir uma meta de pontos em “Mudar meta”.</p>'},
  quiz:{t:'Quiz de Natal — regras',b:'<p><b>Objetivo:</b> acertar o maior número de perguntas. Cada acerto vale 10 pontos.</p><p><b>Como joga:</b> as perguntas são sorteadas de um banco com mais de 600 perguntas de Natal — tradições, Papai Noel, ceia, músicas, filmes, história e curiosidades. Cada jogador responde uma vez por pergunta.</p><p><b>Sem repetir:</b> nenhuma pergunta se repete dentro da mesma sala até o banco acabar; aí o baralho é embaralhado de novo.</p><p><b>Próxima pergunta:</b> o host avança com “Próxima pergunta”. O host encerra quando quiser com “Encerrar partida” e o maior placar vence.</p><p><b>Sozinho:</b> dá para jogar sozinho, no seu ritmo.</p>'},
  velha:{t:'Jogo da Velha — regras',b:'<p><b>Objetivo:</b> fazer 3 em linha: na horizontal, na vertical ou na diagonal.</p><p><b>Como joga:</b> X começa. Cada jogador marca uma casa vazia por vez, alternando.</p><p><b>Empate:</b> se o tabuleiro encher sem ninguém completar a linha, deu velha (empate).</p><p><b>Contra a IA:</b> você é o X e a IA é o O. Escolha o nível: Fácil, Médio ou Difícil.</p>'},
+ damas:{t:'Damas — regras (simplificado)',b:'<p><b>Objetivo:</b> capturar todas as peças do rival ou deixá-lo sem lance.</p><p><b>Como joga:</b> tabuleiro 8×8, 12 peças para cada lado, nas casas escuras. As peças andam 1 casa na diagonal, para frente. Toque numa peça destacada e depois numa casa com brilho.</p><p><b>Captura obrigatória:</b> se houver captura, você é obrigado a capturar — pulando por cima da peça rival para a casa vazia logo atrás, para frente <b>ou para trás</b>. Capturas em sequência continuam no mesmo lance: depois de capturar, a mesma peça tem que continuar se puder capturar de novo.</p><p><b>Dama:</b> ao chegar na última fileira, a peça vira dama 👑 e passa a andar e capturar a qualquer distância na diagonal. A promoção encerra o lance (a dama não continua capturando no mesmo lance).</p><p><b>Contra a IA:</b> Fácil joga aleatório; Médio prefere capturas longas e promoção; Difícil evita deixar peça na mira do rival.</p>'},
+ onca:{t:'Jogo da Onça — regras (simplificado)',b:'<p><b>Objetivo:</b> jogo tradicional brasileiro, assimétrico: 1 onça contra 14 cachorros.</p><p><b>Tabuleiro:</b> 31 pontos — uma grade 5×5 com um triângulo no topo. A onça começa no vértice do triângulo (a toca); os cachorros começam nas duas primeiras fileiras e nos 4 pontos externos da terceira.</p><p><b>A onça:</b> anda 1 ponto por vez pelas linhas e captura pulando sobre um cachorro para um ponto vazio logo atrás (pode encadear capturas). Vence ao capturar <b>5 cachorros</b>. A onça começa jogando.</p><p><b>Os cachorros:</b> andam 1 ponto por vez pelas linhas e <b>não capturam</b>. Vencem ao cercar a onça até ela não ter nenhum lance legal.</p><p><b>Escolha o lado:</b> contra a IA, você escolhe ser a Onça ou os Cachorros. Em sala, o anfitrião (p1) é a onça e o outro jogador é os cachorros.</p><p><b>Contra a IA:</b> a onça da IA prefere as capturas mais longas; os cachorros da IA tentam fechar as saídas da onça.</p>'},
+ ludo:{t:'Ludo — regras (simplificado)',b:'<p><b>Objetivo:</b> levar os 4 peões da sua cor até o centro do tabuleiro. Quem levar os 4 primeiro vence.</p><p><b>Como joga:</b> toque em “Rolar o dado” e depois num peão destacado para mover. Os peões andam no sentido horário pelo caminho.</p><p><b>Sair da base:</b> só com 6 no dado. Cada peão precisa de um 6 para sair.</p><p><b>Captura:</b> cair na casa de um peão rival (fora das casas ⭐ seguras) manda o peão dele de volta para a base.</p><p><b>Casas seguras ⭐:</b> as casas de saída de cada cor e as 4 estrelas — nelas ninguém é capturado.</p><p><b>Jogada extra:</b> tirar 6, capturar um peão ou levar um peão para casa dá direito a rolar o dado de novo. Mas três 6 seguidos passam a vez!</p><p><b>Chegada exata:</b> para entrar no centro, o dado precisa ser exato — se sobrar, o peão não anda.</p><p><b>Contra a IA:</b> você + 3 IAs (4 jogadores). Em sala, de 2 a 4 jogadores.</p>'},
+ lig4:{t:'Lig 4 — regras',b:'<p><b>Objetivo:</b> alinhar 4 discos seus — na horizontal, na vertical ou na diagonal.</p><p><b>Como joga:</b> toque numa coluna (▼) para soltar o disco; ele cai na casa mais baixa livre da coluna.</p><p><b>Empate:</b> se o tabuleiro encher sem ninguém alinhar 4, deu empate.</p><p><b>Contra a IA:</b> Fácil joga aleatório; Médio ganha quando pode e bloqueia a sua vitória; Difícil enxerga jogadas futuras e monta armadilhas.</p>'},
+ naval:{t:'Batalha Naval — regras (simplificado)',b:'<p><b>Objetivo:</b> afundar todos os navios do rival antes que ele afunde os seus.</p><p><b>Frota:</b> Porta-aviões (5), Encouraçado (4), Cruzador (3), Submarino (3) e Contratorpedeiro (2).</p><p><b>Posicionamento:</b> os navios já nascem posicionados. Toque em “Embaralhar navios” para sortear de novo; para mover um navio, toque nele e depois numa casa vazia (ele mantém a direção); “Girar navio” troca a direção do navio selecionado. Quando estiver pronto, toque em “Pronto para a batalha” — a partida só começa quando os dois posicionarem.</p><p><b>Tiros:</b> na sua vez, toque numa casa do tabuleiro inimigo: 💧 água, 🎯 acerto, 💥 navio afundado. Os tiros alternam entre os jogadores.</p><p><b>Contra a IA:</b> a IA posiciona a frota aleatoriamente e atira no modo caça: depois de um acerto, ela procura ao redor do acerto.</p><p><b>Privacidade:</b> cada jogador só vê os próprios navios e os tiros no tabuleiro do rival.</p>'},
  'velha-ia':{t:'Jogo da Velha contra a IA — regras',b:'<p><b>Objetivo:</b> fazer 3 em linha antes da IA. Você é o X e começa; a IA é o O.</p><p><b>Fácil:</b> a IA joga em casas aleatórias. Bom para começar e para as crianças.</p><p><b>Médio:</b> a IA ganha quando pode e bloqueia a sua vitória. Quando não há lance óbvio, prefere o centro e os cantos.</p><p><b>Difícil:</b> a IA joga perfeito (minimax) e nunca perde — no máximo você empata. Desafio para quem já domina o jogo.</p><p><b>Adaptação:</b> com 2 vitórias seguidas, o app sugere subir de nível; com 2 derrotas seguidas, sugere descer. O placar do duelo (você × IA) fica salvo neste aparelho.</p>'}};
 const QZ_FALLBACK=[["Em que data se comemora o Natal?",["24 de dezembro","25 de dezembro","31 de dezembro","6 de janeiro"],1],
 ["Quantas renas puxam o trenó do Papai Noel, contando o Rodolfo?",["7","8","9","12"],2],
@@ -99,6 +113,41 @@ async function inputDlg(title,label,opts){
 function groupOptions(sel){return '<option value="">Sem grupo</option>'+Object.entries(G).filter(([i,g])=>g.members?.[me.k]).map(([i,g])=>`<option value="${esc(i)}"${i===sel?' selected':''}>${esc(g.name)}</option>`).join('')}
 let me=null,tab='home',rid=null,rooms={},H={},U={},offs=[],G={},ST={},GS={},SV=new Set();
 const AI_DONE=new Set();let SEL=new Set(),pendingPlay=null,ORGANIZE=false;
+// Seleção de casa nos tabuleiros (Damas/Onça) e de navio na Batalha Naval:
+// só existe neste aparelho, como a seleção de cartas (SEL).
+let BSEL=null,NAVSEL=null;
+// Arrastar carta (v11): estado do arraste em curso e da carta comprada nesta vez.
+let DRAG=null,DRAWN=null,suppressClick=false;
+// Grupos de cartas adjacentes que formam um jogo válido (v11): varre a mão
+// da esquerda para a direita e marca o maior jogo válido a partir de cada
+// posição. Pife: só jogos de 3; Cacheta: 3 ou 4; Buraco: 3 ou mais.
+function meldGroups(hand,g){
+ const idxs=new Set(),starts=new Set();
+ const maxLen=g==='pife'?3:g==='cacheta'?4:(hand||[]).length;
+ let i=0;
+ while(i<(hand||[]).length){
+  let found=0;
+  for(let len=Math.min(maxLen,hand.length-i);len>=3;len--){
+   if(isMeld(hand.slice(i,i+len))){found=len;break}}
+  if(found){for(let k=i;k<i+found;k++)idxs.add(k);starts.add(i);i+=found}
+  else i++}
+ return {idxs,starts}}
+// Índices da mão que são a(s) carta(s) comprada(s) nesta vez (v11): a carta
+// comprada entra no fim da mão, então é a última ocorrência do valor.
+function freshIdxs(hand){
+ const out=new Set();
+ if(!DRAWN||!hand)return out;
+ for(const c of DRAWN.cards){
+  for(let i=hand.length-1;i>=0;i--){if(hand[i]===c){out.add(i);break}}}
+ return out}
+// Reordenar por arrastar (v11): move a carta do índice fromIdx para toIdx
+// e devolve o novo índice (ou -1 se inválido). Função pura — testável.
+function dragReorderHand(s,seat,fromIdx,toIdx){
+ const hand=s.hands?.[seat];if(!hand)return -1;
+ if(fromIdx==null||toIdx==null||fromIdx<0||fromIdx>=hand.length||toIdx<0||toIdx>=hand.length)return -1;
+ const [card]=hand.splice(fromIdx,1);
+ hand.splice(toIdx,0,card);
+ return toIdx}
 // Reordenar a mão (v10): move a carta do índice idx d posições (-1/+1).
 // Retorna o novo índice ou -1 se não der para mover. A ordem vive no array
 // da mão no estado (Firebase), por isso sobrevive a compras, descartes,
@@ -201,9 +250,14 @@ async function openPlay(g){
  const m=GAME_META[g];
  if(g==='livre')return openCreate(g,'mp',null);
  const lvlBtns=Object.entries(AI_LEVELS).map(([v,l])=>`<button type="button" class="seg-btn${v===aiLevel(g)?' sel':''}" data-lvl="${v}">${l}</button>`).join('');
+ // Jogo da Onça: contra a IA, o jogador escolhe o lado antes de começar.
+ const aiBtn=g==='onca'
+  ?`<button type="button" class="mode-opt" data-a="play-ai" data-g="onca" data-side="onca"><span class="mode-emoji">🐆</span><span><b>Ser a Onça</b><small>Você é a onça: capture 5 cachorros. A IA comanda os cachorros.</small></span></button>
+  <button type="button" class="mode-opt" data-a="play-ai" data-g="onca" data-side="dog"><span class="mode-emoji">🐕</span><span><b>Ser os Cachorros</b><small>Você comanda os 14 cachorros: cerque a onça até ela não ter lance. A IA é a onça e começa.</small></span></button>`
+  :`<button type="button" class="mode-opt" data-a="play-ai" data-g="${esc(g)}"><span class="mode-emoji">🤖</span><span><b>Contra a IA</b><small>Você contra a IA NatalZou, em 3 níveis. O placar do duelo fica salvo neste aparelho.</small></span></button>`;
  const body=`<p>Como você quer jogar <b>${esc(m.nome)}</b>?</p>
  <div class="mode-pick">
-  ${g==='quiz'?'':`<button type="button" class="mode-opt" data-a="play-ai" data-g="${esc(g)}"><span class="mode-emoji">🤖</span><span><b>Contra a IA</b><small>Você contra a IA NatalZou, em 3 níveis. O placar do duelo fica salvo neste aparelho.</small></span></button>
+  ${g==='quiz'?'':`${aiBtn}
   <div class="dlg-field"><label>Nível da IA</label><div class="seg" id="playSeg">${lvlBtns}</div></div>`}
   <button type="button" class="mode-opt" data-a="play-mp" data-g="${esc(g)}"><span class="mode-emoji">👥</span><span><b>Abrir sala</b><small>Crie uma sala para jogar com a família e os amigos, na mesma sala ou à distância.</small></span></button>
   ${g==='quiz'?`<button type="button" class="mode-opt" data-a="play-solo" data-g="${esc(g)}"><span class="mode-emoji">🎄</span><span><b>Jogar sozinho</b><small>Responda as 8 perguntas no seu ritmo, sem sala.</small></span></button>`:''}
@@ -221,14 +275,19 @@ async function openCreate(g,mode,level){
 }
 // Contra a IA vai direto para o jogo, sem pedir nome de sala nem grupo:
 // a sala é criada sozinha, com nome padrão, e o jogo já começa.
-async function createAiRoom(g,level){
+// extra: opções do jogo (ex.: {side:'onca'|'dog'} no Jogo da Onça).
+async function createAiRoom(g,level,extra){
  const lv=level||aiLevel(g);const st=aiStats(g);st.level=lv;aiSaveStats(g,st);
- const s=initialState(g,'ai',lv);
+ const s=initialState(g,'ai',lv,undefined,extra);
  const players={[me.k]:me.name};
  seatList(s).forEach(seat=>{if(isAiKey(s[seat]))players[s[seat]]='🤖 IA NatalZou'});
  const ref=db.ref('rooms').push();
  await ref.set({g,name:GAME_META[g].nome+' contra a IA',host:me.k,status:'open',created:TS,grp:null,players,s,private:null,code:null});
- rid=ref.key;SEL=new Set();ORGANIZE=false;render();
+ rid=ref.key;SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;
+ // A IA pode começar (ex.: no Jogo da Onça, quando você é os cachorros,
+ // a onça — a IA — joga primeiro): rode o loop dela antes de mostrar a sala.
+ if(s.ai&&isAiSeat(s,s.turn)){aiLoop({g,s},s);await R().update({s})}
+ render();
  const n=seatList(s).length;
  toast(n>2?'Você + '+(n-1)+' IAs! Boa sorte. Nível '+AI_LEVELS[lv]+'.':'Boa sorte contra a IA! Nível '+AI_LEVELS[lv]+'.','ok')}
 let createCtx=null;
@@ -237,15 +296,16 @@ async function createFromDlg(g,mode,level){
  const nm=(nameEl?nameEl.value.trim():'')||GAME_META[g].nome;
  const priv=!!(privEl&&privEl.checked);
  const code=priv?genCode():'';
- // v10: sala multiplayer de jogo de cartas nasce em saguão (lobby): sem jogo
- // ainda, só os assentos. O anfitrião começa com 2, 3 ou 4 jogadores.
+ // v10: sala multiplayer nasce em saguão (lobby): sem jogo ainda, só os
+ // assentos. O anfitrião começa com 2, 3 ou 4 jogadores. Vale para jogos de
+ // cartas e de tabuleiro.
  let status='open',s=initialState(g,mode,level);
- if(mode==='mp'&&PLAYABLE.includes(g)){status='lobby';s={mode:'mp',p1:me.k,p2:null,p3:null,p4:null,ai:null,aiLevel:null}}
+ if(mode==='mp'&&SEAT_GAMES.includes(g)){status='lobby';s={mode:'mp',p1:me.k,p2:null,p3:null,p4:null,ai:null,aiLevel:null}}
  const players={[me.k]:me.name};if(mode==='ai')players.ia='🤖 IA NatalZou';
  if(g==='quiz'&&mode==='solo')s.solo=true;
  const ref=db.ref('rooms').push();
- await ref.set({g,name:nm.slice(0,30),host:me.k,status:status,created:TS,grp:grpEl?grpEl.value||null:null,players,private:priv||null,code:code||null});
- rid=ref.key;SEL=new Set();ORGANIZE=false;render();
+ await ref.set({g,name:nm.slice(0,30),host:me.k,status:status,created:TS,grp:grpEl?grpEl.value||null:null,players,s,private:priv||null,code:code||null});
+ rid=ref.key;SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;render();
  if(priv)toast('Sala privada criada! Código: '+code,'ok');
  else toast('Sala criada. Bom jogo!','ok')}
 function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=A[Math.floor(Math.random()*A.length)];return c}
@@ -259,10 +319,10 @@ async function openJoinCode(){
  if(!r.players?.[me.k]){
   const u={['players/'+me.k]:me.name};
   if(r.g==='velha'&&!r.s?.ai)u['s/o']=me.k;
-  else if(PLAYABLE.includes(r.g)){
-   if(r.status==='lobby'){const free=SEATS.find(x=>!r.s?.[x]);if(!free){toast('Essa sala já tem 4 jogadores.','err');return}u['s/'+free]=me.k}
-   else if(r.s?.hands){/* jogo já começou: entra só para assistir */}
-   else{const free=SEATS.find(x=>!r.s?.[x]);if(!free){toast('Essa sala já tem 4 jogadores.','err');return}u['s/'+free]=me.k}}
+  else if(SEAT_GAMES.includes(r.g)){
+   if(r.status==='lobby'){const free=SEATS.slice(0,maxSeats(r.g)).find(x=>!r.s?.[x]);if(!free){toast('Essa sala já está cheia.','err');return}u['s/'+free]=me.k}
+   else if(r.s?.hands||r.status==='open'){/* jogo já começou: entra só para assistir */}
+   else{const free=SEATS.slice(0,maxSeats(r.g)).find(x=>!r.s?.[x]);if(!free){toast('Essa sala já está cheia.','err');return}u['s/'+free]=me.k}}
   else u['s/pts/'+me.k]=0;
   await db.ref('rooms/'+id).update(u)}
  rid=id;render();toast('Você entrou na sala!','ok')}
@@ -272,13 +332,14 @@ async function restartRoom(){
  const r=rooms[rid];if(!r)return;
  if(!await confirmDlg('Reiniciar a partida?','Os pontos e o progresso serão zerados e o jogo será reembaralhado.','Reiniciar'))return;
  // Preserva os assentos (p1..p4, X/O) ao reiniciar — só o jogo é reembaralhado.
- const s=initialState(r.g,r.s?.mode||(r.s?.ai?'ai':'mp'),r.s?.aiLevel||aiLevel(r.g),PLAYABLE.includes(r.g)?seatList(r.s).map(x=>r.s[x]):undefined);
- if(PLAYABLE.includes(r.g)){s.turn='p1'}
+ // No Jogo da Onça, preserva também o lado escolhido (onça/cachorros).
+ const s=initialState(r.g,r.s?.mode||(r.s?.ai?'ai':'mp'),r.s?.aiLevel||aiLevel(r.g),SEAT_GAMES.includes(r.g)?seatList(r.s).map(x=>r.s[x]):undefined,r.g==='onca'?{side:r.s?.side}:undefined);
+ if(SEAT_GAMES.includes(r.g)&&r.g!=='onca'){s.turn='p1'} // na Onça, a vez é de quem é a onça
  if(r.g==='velha'){s.x=r.s.x||r.host;s.o=r.s.ai?'ia':(r.s.o||null)}
  if(r.g==='quiz'){s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0)}
  if(r.g==='livre'||GAMES[r.g][1]==='placar'){s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0)}
  // Mantém os jogadores e o modo; zera o placar do duelo local só se for IA? Não: mantém o histórico do duelo.
- SV.delete(rid);AI_DONE.delete(rid);SEL=new Set();ORGANIZE=false;
+ SV.delete(rid);AI_DONE.delete(rid);SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;
  await R().update({status:'open',winner:null,saved:null,s});toast('Partida reiniciada!','ok')}
 function homeV(){
  const n=new Date(),y=n.getFullYear(),d=t=>Math.max(0,Math.ceil((t-n)/864e5));
@@ -313,11 +374,12 @@ function aiCard(r){
  const st=aiStats(r.g),lvl=s.aiLevel||aiLevel(r.g),sug=aiSuggestion(r.g);
  return `<div class="card"><b>🤖 Contra a IA</b><span><label class="mut" for="ailevel">Nível:</label> <select id="ailevel" aria-label="Nível da IA">${Object.entries(AI_LEVELS).map(([v,l])=>`<option value="${v}"${v===lvl?' selected':''}>${l}</option>`).join('')}</select></span><small>Você ${st.wins||0} × ${st.losses||0} IA — ${st.draws||0} empate(s)${sug?'<br>💡 '+esc(sug):''}</small></div>`}
 function lobbyV(r){
- const s=r.s||{},n=seatList(s).length;
- const seats=SEATS.map(seat=>{const k=s[seat];
-  const role=seat==='p1'?'Anfitrião':(r.g==='truco'||r.g==='buraco')?(seat==='p3'?'Parceiro de p1 (dupla A)':seat==='p2'?'Dupla B':seat==='p4'?'Parceiro de p2 (dupla B)':''):'Jogador';
-  return `<div class="opp${k?'':' empty'}"><span class="opp-avatar">${k?esc((seatName(r,seat).replace('🤖 ','')||'?')[0]):'?'}</span><span class="opp-info"><b>${k?esc(seatName(r,seat)):'Assento livre'}</b><small>${role}</small></span></div>`}).join('');
- return `<div class="card"><b>🚪 Saguão — aguardando jogadores</b><small>Entre com o código ou pela lista de salas. O anfitrião pode começar com 2, 3 ou 4 jogadores; quem entrar depois do início assiste.</small></div><div class="opponents">${seats}</div><p class="mut">${n} jogador(es) na sala.${(r.g==='truco'||r.g==='buraco')?' Com 4 jogadores, o jogo é em duplas 2×2: p1+p3 contra p2+p4.':''}</p>`+(r.host===me.k?`<p><button data-a="start-game" ${n<2?'disabled':''}>▶️ Começar partida (${n} jogador${n>1?'es':''})</button></p>`:`<p class="mut">Aguardando o anfitrião começar a partida…</p>`)}
+ const s=r.s||{},n=seatList(s).length,ms=maxSeats(r.g);
+ const seats=SEATS.slice(0,ms).map(seat=>{const k=s[seat];
+  const role=seat==='p1'?'Anfitrião':(r.g==='truco'||r.g==='buraco')?(seat==='p3'?'Parceiro de p1 (dupla A)':seat==='p2'?'Dupla B':seat==='p4'?'Parceiro de p2 (dupla B)':''):(r.g==='onca'?'Cachorros 🐕':(r.g==='ludo'?'Jogador':'Jogador'));
+  const role1=r.g==='onca'&&seat==='p1'?'Anfitrião — Onça 🐆':role;
+  return `<div class="opp${k?'':' empty'}"><span class="opp-avatar">${k?esc((seatName(r,seat).replace('🤖 ','')||'?')[0]):'?'}</span><span class="opp-info"><b>${k?esc(seatName(r,seat)):'Assento livre'}</b><small>${role1}</small></span></div>`}).join('');
+ return `<div class="card"><b>🚪 Saguão — aguardando jogadores</b><small>Entre com o código ou pela lista de salas. O anfitrião pode começar com ${ms>2?'2, 3 ou 4':'2'} jogador${ms>2?'es':''}; quem entrar depois do início assiste.</small></div><div class="opponents">${seats}</div><p class="mut">${n} jogador(es) na sala.${(r.g==='truco'||r.g==='buraco')?' Com 4 jogadores, o jogo é em duplas 2×2: p1+p3 contra p2+p4.':''}${r.g==='onca'?' O anfitrião é a onça 🐆 e o outro jogador é os cachorros 🐕.':''}</p>`+(r.host===me.k?`<p><button data-a="start-game" ${n<2?'disabled':''}>▶️ Começar partida (${n} jogador${n>1?'es':''})</button></p>`:`<p class="mut">Aguardando o anfitrião começar a partida…</p>`)}
 function roomV(r){
  const P=r.players||{},s=r.s||{},kind=GAMES[r.g][1],done=r.status==='done';
  const isHost=r.host===me.k||me.role==='admin';
@@ -329,9 +391,10 @@ function roomV(r){
  else if(kind==='placar')h+=placarV(P,s,done);
  else if(kind==='quiz')h+=quizV(r,P,s,done);
  else if(kind==='velha')h+=velhaV(P,s,done);
+ else if(BOARD.includes(kind))h+=boardGameV(r);
  else h+=cardGameV(r);
  h+=`<p><button class="ghost" data-a="rules" data-g="${r.g==='velha'&&s.ai?'velha-ia':esc(r.g)}">📖 Regras</button>${isHost&&r.status!=='lobby'?` <button class="ghost" data-a="restart">↻ Reiniciar partida</button>`:''}</p>`;
- if(r.host===me.k&&!done){if(kind==='placar')h+=`<p><button class="ghost" data-a="addp">Adicionar jogador ou time</button> <button class="ghost" data-a="goal">Mudar meta</button></p>`;if(kind!=='velha'&&!PLAYABLE.includes(r.g))h+=`<p><button data-a="fin">Encerrar partida</button></p>`}
+ if(r.host===me.k&&!done){if(kind==='placar')h+=`<p><button class="ghost" data-a="addp">Adicionar jogador ou time</button> <button class="ghost" data-a="goal">Mudar meta</button></p>`;if(kind!=='velha'&&!SEAT_GAMES.includes(r.g))h+=`<p><button data-a="fin">Encerrar partida</button></p>`}
  return h;
 }
 function placarV(P,s,done){
@@ -360,6 +423,11 @@ function finishCard(r,s,winnerSeat){
  // winnerSeat: 'p1'..'p4' | 'empate' — converte para chave de usuário / 'ia*'.
  const w=winnerSeat==='empate'?'empate':seatKey(r,winnerSeat);
  return {status:'done',winner:w,s}}
+// Fim de partida (v11): marca phase e _winner no estado — é o que o
+// saveCard/applyAndSave usam para encerrar a sala. Sem isso, a vitória da
+// IA dentro do aiLoop não era registrada e a partida seguia para sempre
+// (a IA acumulava rodadas no Pife/Cacheta sem a sala nunca fechar).
+function matchEnd(s,winner){s.phase='over';s._winner=winner;return {over:true,winner}}
 
 // --- Baralhos e jogos de cartas ---
 const SUITS=['S','H','D','C'],SUIT_SYM={S:'♠',H:'♥',D:'♦',C:'♣'};
@@ -405,11 +473,12 @@ function unoPlayable(c,top,color){if(c==='W'||c==='W4')return true;return c[0]==
 // v10: seatsArg = chaves dos assentos ocupados, em ordem (p1..p4). Sem ele:
 // contra a IA, jogos livres têm você + 3 IAs; Truco/Buraco, você + 1 IA;
 // multiplayer sem lobby (salas antigas), 2 assentos (p2 pode estar vazio).
-function initialState(g,mode,level,seatsArg){
+function initialState(g,mode,level,seatsArg,extra){
  const ai=mode==='ai',lv=level||aiLevel(g);
  if(g==='livre'||GAMES[g][1]==='placar')return {goal:GAMES[g][2]||0,st:GAMES[g][3]||null,pts:{[me.k]:0}};
  if(g==='quiz'){const st={q:0,pts:{[me.k]:0},ans:null,asked:[]};quizDrawNext(st);return st}
  if(g==='velha')return {b:'---------',t:'X',x:me.k,o:ai?'ia':null,ai:ai||null,aiLevel:ai?lv:null};
+ if(BOARD.includes(g))return boardInitialState(g,mode,lv,seatsArg,extra);
  const free4=['uno','pife','cacheta','loveletter','domino'].includes(g);
  let seats=seatsArg;
  if(!seats){if(ai)seats=free4?[me.k,'ia2','ia3','ia4']:[me.k,'ia'];else seats=[me.k,null]}
@@ -429,9 +498,9 @@ function initialState(g,mode,level,seatsArg){
   const melds={};dealSeats.forEach(x=>{melds[x]=[]});
   return {...base,deck:d,discard:[d.pop()],hands,melds,drawn:false,reshuffles:0}}
  if(g==='pife'){const d=stdDeck(false);dealSeats.forEach(x=>{hands[x]=d.splice(0,9)});
-  return {...base,deck:d,discard:[d.pop()],hands,drawn:false}}
+  return {...base,deck:d,discard:[d.pop()],hands,drawn:false,reshuffles:0}}
  if(g==='cacheta'){const d=stdDeck(false);dealSeats.forEach(x=>{hands[x]=d.splice(0,11)});
-  return {...base,deck:d,discard:[d.pop()],hands,drawn:false}}
+  return {...base,deck:d,discard:[d.pop()],hands,drawn:false,reshuffles:0}}
  if(g==='loveletter'){const d=shuffle(['G','G','G','G','G','P','P','B','B','H','H','Pr','Pr','K','C','Prs']);
   const hidden=d.pop(); // regra padrão: 1 carta oculta fora do jogo
   dealSeats.forEach(x=>{hands[x]=[d.pop()]});hands.p1.push(d.pop()); // p1 já compra para começar
@@ -441,11 +510,245 @@ function initialState(g,mode,level,seatsArg){
   dealSeats.forEach(x=>{hands[x]=d.splice(0,7)});
   return {...base,deck:d,hands,board:[],ends:{l:null,r:null},passes:0}}
  return base}
+// --- Jogos de tabuleiro (v11) ---
+function boardInitialState(g,mode,lv,seatsArg,extra){
+ const ai=mode==='ai';
+ let seats=seatsArg;
+ if(!seats){if(ai)seats=g==='ludo'?[me.k,'ia2','ia3','ia4']:[me.k,'ia'];else seats=[me.k,null]}
+ seats=[seats[0]||me.k,seats[1]||null,seats[2]||null,seats[3]||null];
+ const occupied=seats.filter(Boolean);
+ const base={mode,ai:ai||null,aiLevel:ai?lv:null,turn:'p1',p1:seats[0],p2:seats[1],p3:seats[2],p4:seats[3],phase:'play',pts:{},log:'',dir:1};
+ occupied.forEach(x=>{base.pts[x]=0});
+ if(g==='damas'){const board=Array(64).fill(null);
+  for(let r=0;r<3;r++)for(let c=0;c<8;c++)if((r+c)%2===1)board[r*8+c]='b';
+  for(let r=5;r<8;r++)for(let c=0;c<8;c++)if((r+c)%2===1)board[r*8+c]='w';
+  return {...base,board,mid:null,caps:{p1:0,p2:0}}}
+ if(g==='onca'){const board=Array(31).fill(null);board[25]='J';
+  // Cachorros: duas primeiras fileiras (10) + 4 pontos externos da terceira (4) = 14.
+  [0,1,2,3,4,5,6,7,8,9,10,11,13,14].forEach(i=>{board[i]='D'});
+  const side=(extra&&extra.side)?{p1:extra.side,p2:extra.side==='onca'?'dog':'onca'}:{p1:'onca',p2:'dog'};
+  const turn=Object.keys(side).find(k=>side[k]==='onca');
+  return {...base,board,side,captured:0,mid:null,turn}}
+ if(g==='ludo'){const n=occupied.length,cols=n===2?[0,2]:n===3?[0,1,2]:[0,1,2,3];
+  const pawns={},colors={};
+  // As chaves são os assentos (p1..p4), como nas mãos dos jogos de cartas.
+  SEATS.slice(0,n).forEach((x,i)=>{pawns[x]=[-1,-1,-1,-1];colors[x]=cols[i]});
+  return {...base,pawns,colors,dice:null,ludoPhase:'roll',sixStreak:0}}
+ if(g==='lig4')return {...base,board:Array(42).fill(null)};
+ if(g==='naval'){const ships={},placed={},shots={};
+  SEATS.slice(0,occupied.length).forEach((x,i)=>{ships[x]=navalRandomShips();placed[x]=isAiKey(seats[i]);shots[x]={}});
+  return {...base,ships,placed,shots,phase:'place'}}
+ return base}
+// --- Damas (8x8, casas escuras; 'w'/'W' = p1, 'b'/'B' = p2) ---
+const DAMAS_DIRS=[[-1,-1],[-1,1],[1,-1],[1,1]];
+function damasPieceSeat(p){return p==='w'||p==='W'?'p1':(p==='b'||p==='B'?'p2':null)}
+function damasIsKing(p){return p==='W'||p==='B'}
+function damasOwnerPieces(board,seat){const want=seat==='p1'?['w','W']:['b','B'];const out=[];for(let i=0;i<64;i++)if(want.includes(board[i]))out.push(i);return out}
+function damasStepsFrom(board,pos){
+ const p=board[pos];if(!p)return [];
+ const r=Math.floor(pos/8),c=pos%8,king=damasIsKing(p),fwd=p==='w'?-1:1;
+ const inB=(rr,cc)=>rr>=0&&rr<8&&cc>=0&&cc<8;
+ const moves=[];
+ if(king){
+  for(const [dr,dc] of DAMAS_DIRS){
+   let rr=r+dr,cc=c+dc,seen=null;
+   while(inB(rr,cc)){
+    const q=board[rr*8+cc];
+    if(!q)moves.push({from:pos,to:rr*8+cc,caps:seen?[seen]:[]});
+    else if(damasPieceSeat(q)===damasPieceSeat(p))break;
+    else if(!seen)seen=rr*8+cc;
+    else break;
+    rr+=dr;cc+=dc}}}
+ else{
+  for(const [dr,dc] of DAMAS_DIRS){
+   const r1=r+dr,c1=c+dc,r2=r+2*dr,c2=c+2*dc;
+   if(!inB(r1,c1))continue;
+   const q=board[r1*8+c1];
+   if(!q&&dr===fwd)moves.push({from:pos,to:r1*8+c1,caps:[]});
+   else if(q&&damasPieceSeat(q)!==damasPieceSeat(p)&&inB(r2,c2)&&!board[r2*8+c2])moves.push({from:pos,to:r2*8+c2,caps:[r1*8+c1]})}}
+ return moves}
+// Lances de 1 passo; se houver captura, só capturas (captura obrigatória).
+function damasMoves(board,seat,onlyPos){
+ const positions=onlyPos!=null?[onlyPos]:damasOwnerPieces(board,seat);
+ let all=[];for(const pos of positions)all.push(...damasStepsFrom(board,pos));
+ const caps=all.filter(m=>m.caps.length);
+ return caps.length?caps:all}
+function damasApplyStep(s,seat,from,to){
+ const board=s.board,p=board[from];
+ const mv=damasStepsFrom(board,from).find(m=>m.to===to);
+ if(!mv)return {over:false,err:'Lance inválido.'};
+ const legal=damasMoves(board,seat);
+ if(!legal.some(m=>m.from===from&&m.to===to))return {over:false,err:'Captura obrigatória: você precisa capturar.'};
+ board[to]=p;board[from]=null;
+ mv.caps.forEach(c=>{board[c]=null;s.caps[seat]=(s.caps[seat]||0)+1});
+ const r=Math.floor(to/8);let promoted=false;
+ if(p==='w'&&r===0){board[to]='W';promoted=true}
+ if(p==='b'&&r===7){board[to]='B';promoted=true}
+ // Captura em sequência: a mesma peça continua se puder capturar de novo.
+ if(mv.caps.length&&!promoted){
+  const more=damasStepsFrom(board,to).filter(m=>m.caps.length);
+  if(more.length){s.mid={seat,pos:to};return {over:false,chain:true}}}
+ s.mid=null;
+ const opp=seat==='p1'?'p2':'p1';
+ if(!damasOwnerPieces(board,opp).length||!damasMoves(board,opp).length){return matchEnd(s,seat)}
+ s.turn=opp;
+ return {over:false}}
+// Cadeias completas de captura (para a IA): cada lance é {path:[...],caps:[...]}.
+function damasChains(board,seat){
+ const chains=[];
+ function explore(b,pos,path,caps){
+  const steps=damasStepsFrom(b,pos).filter(m=>m.caps.length);
+  if(!steps.length){if(caps.length)chains.push({path:[...path],caps:[...caps]});return}
+  for(const st of steps){
+   const nb=[...b],p=nb[pos];nb[st.to]=p;nb[pos]=null;st.caps.forEach(c=>{nb[c]=null});
+   const r=Math.floor(st.to/8);
+   if((p==='w'&&r===0)||(p==='b'&&r===7)){chains.push({path:[...path,st.to],caps:[...caps,...st.caps]});continue}
+   explore(nb,st.to,[...path,st.to],[...caps,...st.caps])}}
+ for(const pos of damasOwnerPieces(board,seat))explore(board,pos,[pos],[]);
+ if(chains.length)return chains;
+ const quiet=[];
+ for(const pos of damasOwnerPieces(board,seat))for(const m of damasStepsFrom(board,pos))if(!m.caps.length)quiet.push({path:[pos,m.to],caps:[]});
+ return quiet}
+function damasAiAction(s,seat,level){
+ const moves=damasChains(s.board,seat);
+ if(!moves.length)return null;
+ if(level==='facil')return rnd(moves);
+ function score(mv){
+  let sc=mv.caps.length*10;
+  const last=mv.path[mv.path.length-1],piece=s.board[mv.path[0]],r=Math.floor(last/8),r0=Math.floor(mv.path[0]/8);
+  if((piece==='w'&&r===0)||(piece==='b'&&r===7))sc+=6; // promoção
+  sc+=seat==='p1'?(r0-r)*0.5:(r-r0)*0.5; // avanço
+  if(level==='dificil'){ // não deixe a peça na mira do rival logo depois
+   const nb=[...s.board],p=nb[mv.path[0]];nb[mv.path[0]]=null;nb[last]=p;mv.caps.forEach(c=>{nb[c]=null});
+   const opp=seat==='p1'?'p2':'p1';
+   if(damasChains(nb,opp).some(m=>m.caps.length))sc-=8}
+  return sc}
+ const scored=moves.map(m=>({m,sc:score(m)})).sort((a,b)=>b.sc-a.sc);
+ if(level==='medio'&&scored.length>1&&Math.random()<0.15)return rnd(moves);
+ return scored[0].m}
+function damasApplyFull(s,seat,mv){
+ for(let i=1;i<mv.path.length;i++){
+  const res=damasApplyStep(s,seat,mv.path[i-1],mv.path[i]);
+  if(res.err)return res;
+  if(res.over)return res;
+  if(res.chain&&i===mv.path.length-1){ // cadeia acabou antes do previsto: encerra a vez
+   s.mid=null;const opp=seat==='p1'?'p2':'p1';
+   if(!damasOwnerPieces(s.board,opp).length){return matchEnd(s,seat)}
+   s.turn=opp;return {over:false}}}
+ return {over:false}}
 // Monte vazio: reembaralha o descarte mantendo a carta do topo (Pife/Cacheta/Buraco).
 function reshuffleDiscard(s){if(s.deck.length||!s.discard||s.discard.length<=1)return;const top=s.discard.pop();s.deck=shuffle(s.discard);s.discard=[top];s.reshuffles=(s.reshuffles||0)+1}
 // Monte vazio no UNO: baralho novo sem as cartas das mãos nem a da mesa.
 function unoReshuffle(s){if(s.deck.length)return;const used=[...Object.values(s.hands).flat(),s.top];const d=unoDeck();for(const c of used){const i=d.indexOf(c);if(i>=0)d.splice(i,1)}s.deck=shuffle(d)}
 function drawUno(s,seat,n){for(let i=0;i<(n||1);i++){if(!s.deck.length)unoReshuffle(s);if(s.deck.length)s.hands[seat].push(s.deck.pop())}}
+// --- Jogo da Onça (31 pontos: grade 5x5 + triângulo no topo) ---
+// Coordenadas: grade (r,c) r=0..4, c=0..4; triângulo: 25 ápice (-3,2),
+// 26 (-2,1), 27 (-2,3), 28 (-1,0), 29 (-1,2), 30 (-1,4).
+const ONCA_COORD=[];
+for(let i=0;i<25;i++)ONCA_COORD.push([Math.floor(i/5),i%5]);
+ONCA_COORD.push([-3,2],[-2,1],[-2,3],[-1,0],[-1,2],[-1,4]);
+const ONCA_ADJ=(()=>{
+ const adj={};for(let i=0;i<31;i++)adj[i]=[];
+ const add=(a,b)=>{if(!adj[a].includes(b))adj[a].push(b);if(!adj[b].includes(a))adj[b].push(a)};
+ for(let r=0;r<5;r++)for(let c=0;c<5;c++){const i=r*5+c;
+  for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+   if(!dr&&!dc)continue;const rr=r+dr,cc=c+dc;
+   if(rr>=0&&rr<5&&cc>=0&&cc<5)add(i,rr*5+cc)}}
+ add(25,26);add(25,27);add(26,27);
+ add(26,28);add(26,29);add(27,29);add(27,30);
+ add(28,29);add(29,30);
+ add(28,0);add(28,1);add(29,1);add(29,2);add(29,3);add(30,3);add(30,4);
+ return adj})();
+function oncaNodeAt(r,c){for(let i=0;i<31;i++){const [rr,cc]=ONCA_COORD[i];if(rr===r&&cc===c)return i}return -1}
+function oncaSteps(board,pos,side){
+ const moves=[];
+ const [r,c]=ONCA_COORD[pos];
+ for(const nb of ONCA_ADJ[pos])if(!board[nb])moves.push({from:pos,to:nb,caps:[]});
+ if(side==='onca'){
+  for(const nb of ONCA_ADJ[pos]){
+   if(board[nb]==='D'){
+    const [br,bc]=ONCA_COORD[nb],dr=br-r,dc=bc-c;
+    const land=oncaNodeAt(br+dr,bc+dc);
+    if(land>=0&&!board[land])moves.push({from:pos,to:land,caps:[nb]})}}}
+ return moves}
+function oncaMoves(board,side,onlyPos){
+ const want=side==='onca'?'J':'D';
+ const positions=onlyPos!=null?[onlyPos]:board.map((v,i)=>v===want?i:-1).filter(i=>i>=0);
+ let all=[];for(const pos of positions)all.push(...oncaSteps(board,pos,side));
+ return all}
+function oncaApply(s,seat,from,to){
+ const side=s.side[seat];
+ const mv=oncaSteps(s.board,from,side).find(m=>m.to===to);
+ if(!mv)return {over:false,err:'Lance inválido.'};
+ if(s.mid&&s.mid.pos!==from)return {over:false,err:'Continue capturando com a onça!'};
+ const piece=s.board[from];
+ s.board[to]=piece;s.board[from]=null;
+ mv.caps.forEach(c=>{s.board[c]=null;s.captured=(s.captured||0)+1});
+ if(side==='onca'&&s.captured>=5){return matchEnd(s,seat)}
+ if(mv.caps.length){
+  const more=oncaSteps(s.board,to,'onca').filter(m=>m.caps.length);
+  if(more.length){s.mid={seat,pos:to};return {over:false,chain:true}}}
+ s.mid=null;
+ if(side==='dog'){ // só depois do lance do cachorro se verifica se a onça ficou sem lance
+  const jagSeat=Object.keys(s.side).find(k=>s.side[k]==='onca');
+  const jagPos=s.board.indexOf('J');
+  if(!oncaMoves(s.board,'onca',jagPos).length){return matchEnd(s,seat)}}
+ s.turn=nextSeat(s,seat);
+ return {over:false}}
+function oncaJaguarChains(board,pos){
+ const chains=[];
+ function explore(b,p,path,caps){
+  const steps=oncaSteps(b,p,'onca').filter(m=>m.caps.length);
+  if(!steps.length){if(caps.length)chains.push({path:[...path],caps:[...caps]});return}
+  for(const st of steps){
+   const nb=[...b];nb[st.to]='J';nb[p]=null;st.caps.forEach(c=>{nb[c]=null});
+   explore(nb,st.to,[...path,st.to],[...caps,...st.caps])}}
+ explore(board,pos,[pos],[]);
+ return chains}
+function oncaAiAction(s,seat,level){
+ const side=s.side[seat];
+ if(side==='onca'){
+  const pos=s.board.indexOf('J');
+  const chains=oncaJaguarChains(s.board,pos);
+  if(chains.length){
+   chains.sort((a,b)=>b.caps.length-a.caps.length);
+   if(level==='facil'&&Math.random()<0.3)return {path:rnd(chains).path};
+   return {path:chains[0].path}}
+  const moves=oncaMoves(s.board,'onca',pos).filter(m=>!m.caps.length);
+  if(!moves.length)return null;
+  if(level==='facil'){const m=rnd(moves);return {path:[pos,m.to]}}
+  const scored=moves.map(m=>{
+   const nb=[...s.board];nb[m.to]='J';nb[pos]=null;
+   let sc=0,minD=99;
+   nb.forEach((v,i)=>{if(v==='D'){const [r1,c1]=ONCA_COORD[m.to],[r2,c2]=ONCA_COORD[i];minD=Math.min(minD,Math.abs(r1-r2)+Math.abs(c1-c2))}});
+   sc-=minD; // aproxima-se dos cachorros
+   sc+=oncaMoves(nb,'onca',m.to).length*0.5; // mantém saídas
+   sc-=ONCA_ADJ[m.to].filter(n=>nb[n]==='D').length*0.3; // evita cercar-se
+   return {m,sc}}).sort((a,b)=>b.sc-a.sc);
+  return {path:[pos,scored[0].m.to]}}
+ // Cachorros: fecham as saídas da onça.
+ const moves=oncaMoves(s.board,'dog');
+ if(!moves.length)return null;
+ if(level==='facil'){const m=rnd(moves);return {path:[m.from,m.to]}}
+ const scored=moves.map(m=>{
+  const nb=[...s.board];nb[m.to]='D';nb[m.from]=null;
+  const jagPos=nb.indexOf('J');
+  const jagMoves=oncaMoves(nb,'onca',jagPos);
+  const jagCaps=oncaJaguarChains(nb,jagPos).reduce((a,c)=>Math.max(a,c.caps.length),0);
+  let sc=0;
+  if(level==='dificil')sc-=jagCaps*10+jagMoves.length*2;
+  else sc-=jagMoves.length*3;
+  sc+=ONCA_ADJ[jagPos].filter(n=>nb[n]==='D').length*0.5; // cachorros junto à onça
+  return {m,sc}}).sort((a,b)=>b.sc-a.sc);
+ return {path:[scored[0].m.from,scored[0].m.to]}}
+function oncaApplyFull(s,seat,path){
+ for(let i=1;i<path.length;i++){
+  const res=oncaApply(s,seat,path[i-1],path[i]);
+  if(res.err)return res;
+  if(res.over)return res;
+  if(res.chain&&i===path.length-1){
+   s.mid=null;s.turn=nextSeat(s,seat);return {over:false}}}
+ return {over:false}}
 // --- Visão genérica dos jogos de cartas ---
 function scoreLine(r){const s=r.s,n=seatList(s).length;
  const teamGame=(r.g==='truco'||r.g==='buraco')&&n>2;
@@ -463,9 +766,23 @@ function hintFor(r){
  if(r.status==='done')return '';
  if(seatList(s).length<2&&!s.ai)return 'Aguardando mais jogadores entrarem na sala…';
  if(!my)return 'Você está assistindo esta partida.';
+ // Batalha Naval: o posicionamento não é por vez — cada um posiciona a frota.
+ if(r.g==='naval'&&s.phase==='place')return s.placed?.[my]?'Você já posicionou. Aguardando o outro jogador…':'Posicione sua frota: toque em Embaralhar, ou toque num navio e depois numa casa para movê-lo. Depois toque em Pronto.';
  if(!isTurn)return 'Vez de '+seatName(r,s.turn)+'… aguarde.';
  const g=r.g;
- if(g==='uno'){const playable=(s.hands[my]||[]).some(c=>unoPlayable(c,s.top,s.color));return playable?'Sua vez: toque numa carta levantada para jogar.':'Sem carta jogável — toque em Comprar carta.'}
+ if(g==='damas'){
+  if(s.mid)return 'Continue capturando com a mesma peça! Toque numa casa com brilho.';
+  const caps=damasMoves(s.board,my).some(m=>m.caps.length);
+  return caps?'⚠️ Captura obrigatória! Toque numa peça destacada e depois na casa de destino.':'Sua vez: toque numa peça e depois numa casa com brilho na diagonal.'}
+ if(g==='onca'){
+  if(s.mid)return 'A onça continua capturando! Toque numa casa com brilho.';
+  return s.side[my]==='onca'?'Você é a onça 🐆: toque na onça e depois num ponto vizinho — ou pule um cachorro para capturá-lo. Capture 5 para vencer.':'Você é os cachorros 🐕: toque num cachorro e depois num ponto vizinho vazio. Cerque a onça até ela não ter lance.'}
+ if(g==='ludo'){
+  if(s.ludoPhase==='roll')return 'Sua vez: toque em 🎲 Rolar o dado.';
+  return 'Você tirou '+s.dice+': toque num peão destacado para mover.'}
+ if(g==='lig4')return 'Sua vez: toque numa coluna (▼) para soltar o disco.';
+ if(g==='naval')return 'Sua vez: toque numa casa do tabuleiro inimigo para atirar.';
+ if(g==='uno'){if(s.drew){const dc=s.drewCard;return dc&&unoPlayable(dc,s.top,s.color)?'Você comprou '+esc(unoSym(dc))+' — toque nela para jogar, ou passe a vez.':'A carta comprada não é jogável — toque em Passar a vez.'}const playable=(s.hands[my]||[]).some(c=>unoPlayable(c,s.top,s.color));return playable?'Sua vez: toque numa carta levantada para jogar.':'Sem carta jogável — toque em Comprar carta.'}
  if(g==='truco')return s.trucoPending?'Truco pedido! Aguarde a resposta.':'Sua vez: toque numa carta para jogar a vaza.';
  if(g==='buraco')return !s.drawn?'Passo 1 de 3: compre do monte, do descarte ou do descarte todo (se a mão travar).':'Passo 2 de 3: selecione cartas e toque em Baixar jogo — ou selecione 1 carta e toque num jogo seu na mesa para aumentá-lo. Passo 3 de 3: toque numa carta e em Descartar.';
  if(g==='pife'||g==='cacheta')return !s.drawn?'Passo 1 de 3: compre do monte ou do descarte.':'Passo 2 de 3: toque numa carta e em Descartar. Se a mão fechar os jogos, você bate na hora!';
@@ -501,17 +818,25 @@ function loveCardHTML(c){const m=LL[c]||{n:c,v:'?'};
 function handHTML(r,seat,opts){
  opts=opts||{};const s=r.s,my=seatOf(r),hand=s.hands?.[seat]||[];
  if(seat!==my)return `<p class="mut">🃏 ${esc(seatName(r,seat))} tem ${hand.length} carta(s).</p>`;
+ // Jogo feito (v11): grupos adjacentes que formam jogo, passados pelo jogo
+ // de meld; carta comprada nesta vez (v11): só enquanto for a minha vez.
+ const groups=opts.meldGroups||null;
+ const fresh=(DRAWN&&DRAWN.rid===rid&&seat===my&&s.turn===my)?freshIdxs(hand):new Set();
  return `<div class="hand">${hand.map((c,i)=>{
   const sel=SEL.has(i)?' sel':'';
   const org=ORGANIZE&&!opts.love;
   if(org&&opts.uno)return `<button class="pcard uno-card uno-${c[0]==='W'?'W':c[0]}${sel}" data-a="sel-card" data-i="${i}" aria-label="Carta ${esc(unoSymText(c))} ${esc(UNO_COLOR_NAME[c[0]]||'coringa')}">${unoCardHTML(c)}</button>`;
   if(org&&opts.domino)return `<button class="domino${sel}" data-a="sel-card" data-i="${i}" aria-label="Pedra ${esc(c)}">${domTileHTML(c)}</button>`;
-  if(opts.uno){const playable=!opts.disabled&&unoPlayable(c,s.top,s.color);
+  if(opts.uno){const drewIdx=opts.drawnIdx!=null?opts.drawnIdx:-1;
+   const playable=!opts.disabled&&unoPlayable(c,s.top,s.color)&&(drewIdx<0||i===drewIdx);
    return `<button class="pcard uno-card uno-${c[0]==='W'?'W':c[0]}${playable?' playable':''}${!playable&&!opts.disabled?' dim':''}${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''} aria-label="Carta ${esc(unoSymText(c))} ${esc(UNO_COLOR_NAME[c[0]]||'coringa')}">${unoCardHTML(c)}</button>`}
   if(opts.domino){const fits=!opts.disabled&&domFits(s,c);
    return `<button class="domino${fits?' playable':''}${!fits&&!opts.disabled?' dim':''}${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''} aria-label="Pedra ${esc(c)}">${domTileHTML(c)}</button>`}
   if(opts.love)return `<button class="pcard love-card ${cardCls(c)}${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''}>${loveCardHTML(c)}</button>`;
-  return `<button class="pcard std-card ${cardCls(c)}${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''} aria-label="Carta ${esc(cardLabel(c))}">${stdCardHTML(c)}</button>`}).join('')}</div>`}
+  const inMeld=groups&&groups.idxs.has(i)?' in-meld':'';
+  const isFresh=fresh.has(i)?' fresh':'';
+  const badge=(groups&&groups.starts.has(i)?'<span class="meld-badge">✓ Jogo</span>':'')+(fresh.has(i)?'<span class="fresh-badge">Nova</span>':'');
+  return `<button class="pcard std-card ${cardCls(c)}${sel}${inMeld}${isFresh}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''} aria-label="Carta ${esc(cardLabel(c))}">${badge}${stdCardHTML(c)}</button>`}).join('')}</div>`}
 function cardGameV(r){
  const s=r.s||{};if(!s.hands)return '<p class="mut">Preparando o jogo…</p>';
  const parts=r.g==='uno'?unoV(r):r.g==='truco'?trucoV(r):(r.g==='buraco'||r.g==='pife'||r.g==='cacheta')?meldGameV(r):r.g==='loveletter'?loveV(r):dominoV(r);
@@ -521,16 +846,20 @@ function cardGameV(r){
 // --- UNO ---
 function unoV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
- const playable=isTurn?s.hands[my].map((c,i)=>unoPlayable(c,s.top,s.color)):[];
- const table=`<div class="table-area uno-table"><div class="uno-pile"><button class="pcard uno-card uno-back" data-a="uno-draw" ${isTurn?'':'disabled'} aria-label="Monte — comprar carta"><span class="uno-back-logo">UNO</span></button><span class="pcard uno-card uno-${s.top[0]==='W'?'W':s.top[0]} uno-top" aria-label="Carta da mesa">${unoCardHTML(s.top)}</span></div><p class="mut">Cor atual: <b>${{R:'🔴 Vermelho',G:'🟢 Verde',B:'🔵 Azul',Y:'🟡 Amarelo'}[s.color]||'—'}</b> · Monte: ${s.deck.length} cartas</p></div>`;
- const hand=`<p class="hand-label">Suas cartas — as levantadas podem ser jogadas.</p>`+handHTML(r,my,{uno:true,disabled:!isTurn})+`<p><button class="ghost" data-a="organize">${ORGANIZE?'✓ Concluir organização':'↔️ Organizar mão'}</button></p>`+moveBarHTML(r)+(isTurn?`<p>${playable.some(Boolean)?'':'<span class="mut">Sem carta jogável — compre uma carta.</span> '}<button data-a="uno-draw">🃏 Comprar carta</button></p>`:'');
+ // Depois de comprar (s.drew), só a carta comprada pode ser jogada — regra
+ // do UNO: você pode jogar a carta que acabou de comprar, se for jogável.
+ const drawnIdx=s.drew?(s.hands[my]||[]).lastIndexOf(s.drewCard):-1;
+ const playable=isTurn?s.hands[my].map((c,i)=>unoPlayable(c,s.top,s.color)&&(drawnIdx<0||i===drawnIdx)):[];
+ const table=`<div class="table-area uno-table"><div class="uno-pile"><button class="pcard uno-card uno-back" data-a="uno-draw" ${isTurn&&!s.drew?'':'disabled'} aria-label="Monte — comprar carta"><span class="uno-back-logo">UNO</span></button><span class="pcard uno-card uno-${s.top[0]==='W'?'W':s.top[0]} uno-top" aria-label="Carta da mesa">${unoCardHTML(s.top)}</span></div><p class="mut">Cor atual: <b>${{R:'🔴 Vermelho',G:'🟢 Verde',B:'🔵 Azul',Y:'🟡 Amarelo'}[s.color]||'—'}</b> · Monte: ${s.deck.length} cartas</p></div>`;
+ const hand=`<p class="hand-label">Suas cartas — as levantadas podem ser jogadas.</p>`+handHTML(r,my,{uno:true,disabled:!isTurn,drawnIdx})+`<p><button class="ghost" data-a="organize">${ORGANIZE?'✓ Concluir organização':'↔️ Organizar mão'}</button></p>`+moveBarHTML(r)+(isTurn?`<p>${s.drew?'<button class="gold" data-a="uno-pass">⏭️ Passar a vez</button>':(playable.some(Boolean)?'':'<span class="mut">Sem carta jogável — compre uma carta.</span> ')+'<button data-a="uno-draw">🃏 Comprar carta</button>'}</p>`:'');
  return {table,hand}}
 function unoApply(s,seat,idx,color){
  const hand=s.hands[seat],card=hand[idx];if(!card)return false;
+ s.drew=false;s.drewCard=null; // jogou (inclusive a carta comprada): limpa o destaque
  hand.splice(idx,1);s.top=card;s.color=color||unoColor(card)||s.color;
  if(!hand.length){ // venceu a rodada: soma as cartas de TODOS os adversários
   const pts=seatList(s).filter(x=>x!==seat).reduce((t,x)=>t+(s.hands[x]||[]).reduce((a,c)=>a+unoVal(c),0),0);s.pts[seat]=(s.pts[seat]||0)+pts;s.log='Rodada fechada! +'+pts+' pontos.';
-  if(s.pts[seat]>=500){s.phase='over';return {over:true,winner:seat}}
+  if(s.pts[seat]>=500){return matchEnd(s,seat)}
   Object.assign(s,nextRoundState('uno',s));s.log='Nova rodada!';return {over:false}}
  const nxt=nextSeat(s,seat);
  if(card.endsWith('+2')){drawUno(s,nxt,2);s.turn=nextSeat(s,nxt)}
@@ -610,7 +939,9 @@ function meldGameV(r){
   return `<p class="melds"><b>Jogos na mesa — ${esc(seatName(r,x))}:</b> ${body}</p>`}).join(''):'')+
  (g==='buraco'&&isTurn&&s.drawn?`<p class="mut">💡 Para aumentar um jogo seu: selecione 1 carta na mão e toque no jogo na mesa.</p>`:'')+
  `</div>`;
- const hand=`<p class="hand-label">${!s.drawn?'Toque numa carta do monte ou do descarte para comprar.':'Toque nas cartas para selecionar.'}</p><p class="mut">💡 Toque numa carta para selecionar; com 1 carta selecionada, use ← → para mover a carta e agrupar os seus jogos. A ordem fica guardada.</p>`+handHTML(r,my,{act:'sel-card',disabled:false})+moveBarHTML(r)+
+ const groups=meldGroups(s.hands[my]||[],g);
+ const meldNote=groups.starts.size?`<p class="meld-note">✨ Você já tem ${groups.starts.size} jogo(s) formado(s) na mão${g==='buraco'?' — selecione as cartas e toque em Baixar jogo.':' — descarte uma carta para bater!'}</p>`:'';
+ const hand=`<p class="hand-label">${!s.drawn?'Toque numa carta do monte ou do descarte para comprar.':'Toque nas cartas para selecionar.'}</p><p class="mut">💡 Toque numa carta para selecionar; <b>segure e arraste</b> uma carta para movê-la (ou use ← → com 1 carta selecionada). A ordem fica guardada.</p>${meldNote}`+handHTML(r,my,{act:'sel-card',disabled:false,meldGroups:groups})+moveBarHTML(r)+
  (isTurn?`<p>${!s.drawn?`<button data-a="meld-draw" data-src="deck">🃏 Comprar do monte</button> <button data-a="meld-draw" data-src="discard">Comprar do descarte</button>${g==='buraco'&&s.discard.length>=2?` <button data-a="meld-draw" data-src="pile">🗑️ Comprar o descarte todo (${s.discard.length})</button>`:''}`:''}</p>`:'')+
  (isTurn&&s.drawn?`<p>${g==='buraco'?`<button data-a="meld-down">Baixar jogo selecionado</button> `:''}<button data-a="meld-discard">Descartar selecionada</button></p><p class="mut">${g==='buraco'?'Baixe jogos com 3 ou mais cartas (trinca ou sequência do mesmo naipe). Se sua mão esvaziar, você bate.':`Para bater, descarte uma carta e deixe a mão formando ${g==='pife'?'3 jogos de 3 cartas':'jogos de 3 ou 4 cartas'} — a batida acontece na hora.`}</p>`:'');
  return {table,hand}}
@@ -638,6 +969,12 @@ function meldAiAction(s,seat,level,g){
    if(s.discard.length>=5&&level!=='facil')return {type:'draw',src:'pile'};
    if(s.discard.length>=3&&level==='facil'&&Math.random()<0.25)return {type:'draw',src:'pile'};
   }
+  // Pife/Cacheta (v11): médio/difícil pega o descarte quando ele completa
+  // um jogo com 2 cartas da mão; senão, compra do monte. Fácil é aleatório.
+  if((g==='pife'||g==='cacheta')&&level!=='facil'){
+   const top=s.discard[s.discard.length-1];
+   if(top&&meldCompletesWith(s.hands[seat],top))return {type:'draw',src:'discard'};
+   return {type:'draw',src:'deck'}}
   return {type:'draw',src:Math.random()<0.7?'deck':'discard'}}
  const hand=s.hands[seat];
  if(g==='buraco'){
@@ -657,7 +994,10 @@ function meldAiAction(s,seat,level,g){
   // os jogos. A IA procura um descarte que deixe a mão fechando os jogos.
   if(level!=='facil'){for(let i=0;i<hand.length;i++){const rest=hand.filter((_,j)=>j!==i);if(canPartition(rest,allowed))return {type:'discard',idx:i}}}
   else if(Math.random()<0.3){for(let i=0;i<hand.length;i++){const rest=hand.filter((_,j)=>j!==i);if(canPartition(rest,allowed))return {type:'discard',idx:i}}}
-  let idx=0;if(level!=='facil'){idx=hand.map((c,i)=>({i,v:buracoVal(c)})).sort((a,b)=>a.v-b.v)[0].i}
+  // Descartar a carta menos útil para os jogos (v11): descartar a de menor
+  // valor destruía sequências e a IA nunca fechava a mão — o monte
+  // reembaralhava para sempre sem ninguém bater.
+  let idx=0;if(level!=='facil'){idx=meldBestDiscard(hand)}
   return {type:'discard',idx}}
  return {type:'discard',idx:0}}
 // Limite de reembaralhamentos do monte no Buraco (segurança contra rodada infinita):
@@ -670,8 +1010,13 @@ function buracoDeckEnd(s){ // monte esgotado sem batida: contam-se os jogos meno
  if(nA>0)addPts(s,teamSeats(s,'A')[0],nA,'buraco');
  if(nB>0)addPts(s,teamSeats(s,'B')[0],nB,'buraco');
  s.log='Monte esgotado sem batida: contam-se os jogos baixados menos as cartas na mão.';
- if(teamPts(s,'A')>=500||teamPts(s,'B')>=500)return {over:true,winner:teamPts(s,'A')>=teamPts(s,'B')?teamSeats(s,'A')[0]:teamSeats(s,'B')[0]};
+ if(teamPts(s,'A')>=500||teamPts(s,'B')>=500)return matchEnd(s,teamPts(s,'A')>=teamPts(s,'B')?teamSeats(s,'A')[0]:teamSeats(s,'B')[0]);
  Object.assign(s,nextRoundState('buraco',s));return {over:false}}
+// Monte esgotado sem batida no Pife/Cacheta (v11): a rodada termina sem
+// pontos e começa outra — segurança contra rodada infinita.
+function meldDeckEnd(s,g){
+ s.log='Monte esgotado sem batida — rodada sem pontos.';
+ Object.assign(s,nextRoundState(g,s));s.reshuffles=0;return {over:false}}
 function meldApply(s,seat,act,g){
  const hand=s.hands[seat];
  const oppTeamSum=()=>seatList(s).filter(x=>teamOf(x)!==teamOf(seat)).reduce((t,x)=>t+(s.hands[x]||[]).reduce((a,c)=>a+buracoVal(c),0),0);
@@ -681,6 +1026,9 @@ function meldApply(s,seat,act,g){
   reshuffleDiscard(s);
   // Segurança: monte reembaralhado demais sem batida — a rodada termina contando os jogos.
   if(g==='buraco'&&(s.reshuffles||0)>=buracoReshuffleCap(s))return buracoDeckEnd(s);
+  // Pife/Cacheta (v11): mesmo teto — sem ele, uma rodada sem batida
+  // reembaralhava o monte para sempre.
+  if((g==='pife'||g==='cacheta')&&(s.reshuffles||0)>=buracoReshuffleCap(s))return meldDeckEnd(s,g);
   if(act.src==='discard'&&s.discard.length)hand.push(s.discard.pop());
   else if(s.deck.length)hand.push(s.deck.pop());
   else if(g==='buraco'&&s.discard.length<=1)return buracoDeckEnd(s); // nada para comprar
@@ -692,7 +1040,7 @@ function meldApply(s,seat,act,g){
   s.melds[seat].push(cards);s.hands[seat]=hand.filter((_,i)=>!act.idxs.includes(i));
   if(!s.hands[seat].length){ // bateu
    const pts=100+oppTeamSum();addPts(s,seat,pts,'buraco');s.log='Bateu! +'+pts+' pontos.';
-   if(teamPts(s,teamOf(seat))>=500)return {over:true,winner:seat};
+   if(teamPts(s,teamOf(seat))>=500)return matchEnd(s,seat);
    Object.assign(s,nextRoundState('buraco',s));return {over:false}}
   return {over:false}}
  if(act.type==='add'){
@@ -704,7 +1052,7 @@ function meldApply(s,seat,act,g){
   meld.push(card);s.hands[seat]=hand.filter((_,i)=>i!==act.idx);
   if(!s.hands[seat].length){ // bateu ao esvaziar a mão aumentando o jogo
    const pts=100+oppTeamSum();addPts(s,seat,pts,'buraco');s.log='Bateu! +'+pts+' pontos.';
-   if(teamPts(s,teamOf(seat))>=500)return {over:true,winner:seat};
+   if(teamPts(s,teamOf(seat))>=500)return matchEnd(s,seat);
    Object.assign(s,nextRoundState('buraco',s));return {over:false}}
   return {over:false}}
  if(act.type==='discard'){
@@ -714,17 +1062,17 @@ function meldApply(s,seat,act,g){
    const allowed=g==='pife'?[3]:[3,4];
    if(canPartition(hand,allowed)){
     s.pts[seat]=(s.pts[seat]||0)+1;s.log='Bateu! A mão fechou os jogos. +1 rodada.';
-    if(s.pts[seat]>=3)return {over:true,winner:seat};
+    if(s.pts[seat]>=3)return matchEnd(s,seat);
     Object.assign(s,nextRoundState(g,s));return {over:false}}}
   if(!hand.length&&g==='buraco'){const pts=100+oppTeamSum();addPts(s,seat,pts,'buraco');
-   if(teamPts(s,teamOf(seat))>=500)return {over:true,winner:seat};
+   if(teamPts(s,teamOf(seat))>=500)return matchEnd(s,seat);
    Object.assign(s,nextRoundState('buraco',s));return {over:false}}
   s.turn=nextSeat(s,seat);return {over:false}}
  if(act.type==='knock'){
   const allowed=g==='pife'?[3]:[3,4];
   if(!canPartition(hand,allowed))return {over:false,err:'Sua mão ainda não forma os jogos para bater.'};
   s.pts[seat]=(s.pts[seat]||0)+1;s.log='Bateu! +1 rodada.';
-  if(s.pts[seat]>=3)return {over:true,winner:seat};
+  if(s.pts[seat]>=3)return matchEnd(s,seat);
   Object.assign(s,nextRoundState(g,s));return {over:false}}
  return {over:false}}
 // --- Love Letter ---
@@ -739,7 +1087,7 @@ function loveV(r){
  return {table,hand}}
 function loveEndRound(s,winnerSeat,reason){
  s.pts[winnerSeat]=(s.pts[winnerSeat]||0)+1;s.log=reason;
- if(s.pts[winnerSeat]>=4)return {over:true,winner:winnerSeat};
+ if(s.pts[winnerSeat]>=4)return matchEnd(s,winnerSeat);
  Object.assign(s,nextRoundState('loveletter',s));return {over:false}}
 function loveEndTie(s,reason){ // empate na carta maior: rodada sem pontos
  s.log=reason;Object.assign(s,nextRoundState('loveletter',s));return {over:false}}
@@ -804,7 +1152,7 @@ function domPlay(s,seat,tile,side){
  else{s.board.push(tile);s.ends={l:tile.split('-')[0]*1,r:tile.split('-')[1]*1}}
  hand.splice(idx,1);s.passes=0;
  if(!hand.length){const pts=seatList(s).filter(x=>x!==seat).reduce((t,x)=>t+(s.hands[x]||[]).reduce((a,y)=>a+domPips(y),0),0);s.pts[seat]=(s.pts[seat]||0)+pts;s.log='Bateu! +'+pts+' pontos.';
-  if(s.pts[seat]>=100)return {over:true,winner:seat};
+  if(s.pts[seat]>=100)return matchEnd(s,seat);
   Object.assign(s,nextRoundState('domino',s));return {over:false}}
  s.turn=nextSeat(s,seat);return {over:false}}
 function domPass(s,seat){
@@ -818,7 +1166,7 @@ function domPass(s,seat){
   const winner=winners[0].seat;
   const pts=totals.filter(t=>t.seat!==winner).reduce((a,t)=>a+t.pts,0)-winners[0].pts; // diferença: total dos demais menos o seu
   s.pts[winner]=(s.pts[winner]||0)+pts;s.log='Jogo fechado! Menos pontos venceu: +'+pts+'.';
-  if(s.pts[winner]>=100)return {over:true,winner};
+  if(s.pts[winner]>=100)return matchEnd(s,winner);
   Object.assign(s,nextRoundState('domino',s));return {over:false}}
  s.turn=nextSeat(s,seat);return {over:false}}
 function dominoV(r){
@@ -838,6 +1186,192 @@ function domAiAction(s,seat,level){
  let side='r';if(!s.board.length)side='r';
  else if(a===s.ends.l||b===s.ends.l)side='l';else side='r';
  return {type:'play',tile,side}}
+// --- Ludo (tabuleiro 15x15; caminho de 52 casas + reta final de 5) ---
+// Caminho no sentido horário, começando na saída do vermelho (6,1).
+const LUDO_TRACK=[[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]];
+const LUDO_SAFE=new Set([0,8,13,21,26,34,39,47]);
+const LUDO_START=[0,13,26,39];
+const LUDO_COLORS=['#e23b3b','#1f9d55','#f2c14e','#2b6cb0'];
+const LUDO_COLOR_NAMES=['Vermelho','Verde','Amarelo','Azul'];
+const LUDO_HOME_COL={0:[[7,1],[7,2],[7,3],[7,4],[7,5]],1:[[1,7],[2,7],[3,7],[4,7],[5,7]],2:[[7,13],[7,12],[7,11],[7,10],[7,9]],3:[[13,7],[12,7],[11,7],[10,7],[9,7]]};
+const LUDO_BASE={0:[0,5,0,5],1:[0,5,9,14],2:[9,14,0,5],3:[9,14,9,14]};
+const LUDO_BASE_SLOTS={0:[[1,1],[1,4],[4,1],[4,4]],1:[[1,10],[1,13],[4,10],[4,13]],2:[[10,1],[10,4],[13,1],[13,4]],3:[[10,10],[10,13],[13,10],[13,13]]};
+// Passos do peão: -1 na base, 0..50 no caminho, 51..55 na reta final, 56 em casa.
+function ludoPawnCell(s,seat,idx){
+ const steps=s.pawns[seat][idx];if(steps<0)return null;if(steps===56)return 'home';
+ const col=s.colors[seat];
+ if(steps<=50)return LUDO_TRACK[(LUDO_START[col]+steps)%52];
+ return LUDO_HOME_COL[col][steps-51]}
+function ludoCellInfo(r,c){
+ for(const col of [0,1,2,3]){const [r0,r1,c0,c1]=LUDO_BASE[col];
+  if(r>=r0&&r<=r1&&c>=c0&&c<=c1)return {type:'base',color:col}}
+ if(r>=6&&r<=8&&c>=6&&c<=8)return {type:'center'};
+ const ti=LUDO_TRACK.findIndex(([rr,cc])=>rr===r&&cc===c);
+ if(ti>=0)return {type:'track',trackIdx:ti};
+ for(const col of [0,1,2,3]){const hi=LUDO_HOME_COL[col].findIndex(([rr,cc])=>rr===r&&cc===c);
+  if(hi>=0)return {type:'home',color:col,homeIdx:hi}}
+ return {type:'empty'}}
+function ludoLegalMoves(s,seat){
+ const dice=s.dice;if(!dice)return [];
+ const out=[],col=s.colors[seat];
+ s.pawns[seat].forEach((steps,pi)=>{
+  if(steps===-1){if(dice===6)out.push({pawn:pi,from:-1,to:0,capture:false,home:false});return}
+  if(steps===56)return;
+  const ns=steps+dice;if(ns>56)return;
+  let capture=false;
+  if(ns<=50){const ti=(LUDO_START[col]+ns)%52;
+   if(!LUDO_SAFE.has(ti))for(const x of seatList(s)){if(x===seat)continue;
+    s.pawns[x].forEach(os=>{if(os>=0&&os<=50&&(LUDO_START[s.colors[x]]+os)%52===ti)capture=true})}}
+  out.push({pawn:pi,from:steps,to:ns,capture,home:ns===56})});
+ return out}
+function ludoRoll(s,seat){
+ const dice=1+Math.floor(Math.random()*6);
+ s.dice=dice;
+ if(dice===6){s.sixStreak=(s.sixStreak||0)+1;
+  if(s.sixStreak>=3){s.sixStreak=0;s.dice=null;s.ludoPhase='roll';s.turn=nextSeat(s,seat);s.log='🎲 Três 6 seguidos! A vez passa.';return {threeSix:true,dice}}}
+ else s.sixStreak=0;
+ s.ludoPhase='move';
+ return {threeSix:false,dice}}
+function ludoApplyMove(s,seat,pawn){
+ const mv=ludoLegalMoves(s,seat).find(m=>m.pawn===pawn);
+ if(!mv)return {over:false,err:'Esse peão não pode andar com o dado.'};
+ const col=s.colors[seat];
+ s.pawns[seat][pawn]=mv.to;
+ let extra=false;
+ if(mv.capture){
+  const ti=(LUDO_START[col]+mv.to)%52;
+  for(const x of seatList(s)){if(x===seat)continue;
+   s.pawns[x]=s.pawns[x].map(os=>(os>=0&&os<=50&&(LUDO_START[s.colors[x]]+os)%52===ti)?-1:os)}
+  s.log='Captura! O peão rival voltou para a base.';extra=true}
+ if(mv.home){s.log='Peão chegou em casa!';extra=true}
+ if(s.pawns[seat].every(v=>v===56)){return matchEnd(s,seat)}
+ if(s.dice===6)extra=true; // 6 dá outra jogada
+ if(extra){s.dice=null;s.ludoPhase='roll'}
+ else{s.dice=null;s.ludoPhase='roll';s.turn=nextSeat(s,seat)}
+ return {over:false}}
+function ludoBestMove(s,seat,moves,level){
+ function score(m){
+  let sc=0;
+  if(m.capture)sc+=50;
+  if(m.home)sc+=40;
+  if(m.from===-1)sc+=30;
+  if(m.to<=50){const col=s.colors[seat],ti=(LUDO_START[col]+m.to)%52;
+   if(LUDO_SAFE.has(ti))sc+=15;
+   else for(const x of seatList(s)){if(x===seat)continue;const oc=s.colors[x];
+    s.pawns[x].forEach(os=>{if(os>=0&&os<=50){const d=(ti-(LUDO_START[oc]+os)%52+52)%52;if(d>=1&&d<=6)sc-=12}})}}
+  sc+=m.to*0.2;
+  if(level==='dificil')sc+=Math.random()*2;
+  return sc}
+ const scored=moves.map(m=>({m,sc:score(m)})).sort((a,b)=>b.sc-a.sc);
+ return scored[0].m}
+function ludoAiTurn(s,seat,level){
+ let guard=0;
+ while(guard++<20){
+  const roll=ludoRoll(s,seat);
+  if(roll.threeSix)return {over:false};
+  const moves=ludoLegalMoves(s,seat);
+  if(!moves.length){s.dice=null;s.ludoPhase='roll';s.sixStreak=0;s.turn=nextSeat(s,seat);s.log='🎲 Sem lance possível com o dado. Vez passada.';return {over:false}}
+  const mv=level==='facil'?rnd(moves):ludoBestMove(s,seat,moves,level);
+  const res=ludoApplyMove(s,seat,mv.pawn);
+  if(res.over)return res;
+  if(s.turn!==seat)return {over:false}}
+ // Segurança: se a vez não passou, passa à força.
+ s.dice=null;s.ludoPhase='roll';s.turn=nextSeat(s,seat);
+ return {over:false}}
+// --- Lig 4 (6 linhas x 7 colunas) ---
+const LIG4_WINS=[];
+for(let r=0;r<6;r++)for(let c=0;c<7;c++){
+ if(c+3<7)LIG4_WINS.push([r*7+c,r*7+c+1,r*7+c+2,r*7+c+3]);
+ if(r+3<6)LIG4_WINS.push([r*7+c,(r+1)*7+c,(r+2)*7+c,(r+3)*7+c]);
+ if(r+3<6&&c+3<7)LIG4_WINS.push([r*7+c,(r+1)*7+c+1,(r+2)*7+c+2,(r+3)*7+c+3]);
+ if(r+3<6&&c-3>=0)LIG4_WINS.push([r*7+c,(r+1)*7+c-1,(r+2)*7+c-2,(r+3)*7+c-3])}
+function lig4Drop(board,col){for(let r=5;r>=0;r--)if(!board[r*7+col])return r*7+col;return -1}
+function lig4WinLine(board){for(const line of LIG4_WINS){const v=board[line[0]];if(v&&line.every(i=>board[i]===v))return line}return null}
+function lig4Winner(board){const l=lig4WinLine(board);return l?board[l[0]]:null}
+function lig4Apply(s,seat,col){
+ const idx=lig4Drop(s.board,col);if(idx<0)return {over:false,err:'Coluna cheia.'};
+ s.board[idx]=seat;
+ if(lig4Winner(s.board)){return matchEnd(s,seat)}
+ if(!s.board.includes(null)){return matchEnd(s,'empate')}
+ s.turn=seat==='p1'?'p2':'p1';
+ return {over:false}}
+function lig4Eval(board,me,opp){
+ let sc=0;
+ sc+=[3,10,17,24,31,38].filter(i=>board[i]===me).length*3;
+ for(const line of LIG4_WINS){
+  const cells=line.map(i=>board[i]);
+  const mine=cells.filter(v=>v===me).length,theirs=cells.filter(v=>v===opp).length;
+  if(mine>0&&theirs===0){if(mine===3)sc+=50;else if(mine===2)sc+=10;else sc+=1}
+  else if(theirs>0&&mine===0){if(theirs===3)sc-=50;else if(theirs===2)sc-=10;else sc-=1}}
+ return sc}
+function lig4Minimax(board,depth,maximizing,me,opp){
+ const w=lig4Winner(board);
+ if(w===me)return 1000+depth;if(w===opp)return -1000-depth;
+ if(depth===0||!board.includes(null))return lig4Eval(board,me,opp);
+ const cols=[0,1,2,3,4,5,6].filter(c=>lig4Drop(board,c)>=0);
+ if(maximizing){let best=-1e9;for(const c of cols){const b=[...board];b[lig4Drop(b,c)]=me;best=Math.max(best,lig4Minimax(b,depth-1,false,me,opp))}return best}
+ let best=1e9;for(const c of cols){const b=[...board];b[lig4Drop(b,c)]=opp;best=Math.min(best,lig4Minimax(b,depth-1,true,me,opp))}return best}
+function lig4AiAction(s,seat,level){
+ const cols=[0,1,2,3,4,5,6].filter(c=>lig4Drop(s.board,c)>=0);
+ if(!cols.length)return -1;
+ if(level==='facil')return rnd(cols);
+ const opp=seat==='p1'?'p2':'p1';
+ for(const c of cols){const b=[...s.board];b[lig4Drop(b,c)]=seat;if(lig4Winner(b)===seat)return c}
+ for(const c of cols){const b=[...s.board];b[lig4Drop(b,c)]=opp;if(lig4Winner(b)===opp)return c}
+ if(level==='medio'){const pref=[3,2,4,1,5,0,6];return pref.find(c=>cols.includes(c))}
+ let best=-1e9,bestCol=cols[0];
+ for(const c of cols){const b=[...s.board];b[lig4Drop(b,c)]=seat;const sc=lig4Minimax(b,4,false,seat,opp);if(sc>best){best=sc;bestCol=c}}
+ return bestCol}
+// --- Batalha Naval (10x10; navios 5, 4, 3, 3 e 2) ---
+const NAVAL_SHIPS=[{n:'Porta-aviões',len:5},{n:'Encouraçado',len:4},{n:'Cruzador',len:3},{n:'Submarino',len:3},{n:'Contratorpedeiro',len:2}];
+function navalShipCells(anchor,len,horizontal){
+ const cells=[],r=Math.floor(anchor/10),c=anchor%10;
+ for(let k=0;k<len;k++){const rr=horizontal?r:r+k,cc=horizontal?c+k:c;if(rr>9||cc>9)return null;cells.push(rr*10+cc)}
+ return cells}
+function navalCanPlace(ships,selfIdx,cells){
+ if(!cells)return false;
+ return !ships.some((s,i)=>i!==selfIdx&&s.cells.some(x=>cells.includes(x)))}
+function navalRandomShips(){
+ const ships=[];
+ for(const sh of NAVAL_SHIPS){
+  let placed=false,guard=0;
+  while(!placed&&guard++<500){
+   const horizontal=Math.random()<0.5,r=Math.floor(Math.random()*10),c=Math.floor(Math.random()*10);
+   const cells=navalShipCells(r*10+c,sh.len,horizontal);
+   if(!navalCanPlace(ships,-1,cells))continue;
+   ships.push({name:sh.n,len:sh.len,cells,horizontal});placed=true}
+  if(!placed)return navalRandomShips()}
+ return ships}
+function navalShipAt(ships,idx){return ships.findIndex(s=>s.cells.includes(idx))}
+function navalAfloat(s,seat){
+ const opp=seat==='p1'?'p2':'p1',shots=s.shots[opp]||{};
+ return (s.ships[seat]||[]).filter(sh=>!sh.cells.every(c=>shots[c]==='hit'||shots[c]==='sunk')).length}
+function navalApplyShot(s,seat,idx){
+ const opp=seat==='p1'?'p2':'p1';
+ if(s.shots[seat][idx])return {over:false,err:'Você já atirou aí.'};
+ const si=navalShipAt(s.ships[opp],idx);
+ if(si<0){s.shots[seat][idx]='miss';s.log='💧 Água!'}
+ else{
+  const ship=s.ships[opp][si];
+  s.shots[seat][idx]='hit';
+  if(ship.cells.every(c=>s.shots[seat][c]==='hit'||s.shots[seat][c]==='sunk')){
+   ship.cells.forEach(c=>{s.shots[seat][c]='sunk'});
+   s.log='💥 Afundou o '+ship.name+' do rival!'}
+  else s.log='🎯 Acertou um navio!';
+  if((s.ships[opp]||[]).every(sh=>sh.cells.every(c=>s.shots[seat][c]==='hit'||s.shots[seat][c]==='sunk'))){return matchEnd(s,seat)}}
+ s.turn=opp;
+ return {over:false}}
+function navalAiAction(s,seat){
+ const shots=s.shots[seat],level=s.aiLevel||'medio';
+ const unresolved=Object.keys(shots).filter(k=>shots[k]==='hit').map(Number);
+ const targets=[];
+ for(const h of unresolved){
+  const r=Math.floor(h/10),c=h%10;
+  [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(([rr,cc])=>{
+   if(rr>=0&&rr<10&&cc>=0&&cc<10){const idx=rr*10+cc;if(!shots[idx]&&!targets.includes(idx))targets.push(idx)}})}
+ if(targets.length&&(level!=='facil'||Math.random()<0.5))return rnd(targets);
+ const free=[];for(let i=0;i<100;i++)if(!shots[i])free.push(i);
+ return rnd(free)}
 // --- Loop da IA (v10): roda a vez de cada IA em sequência até voltar a vez
 // de um humano. Guarda de iterações contra loop infinito.
 function aiLoop(r,s){
@@ -845,7 +1379,14 @@ function aiLoop(r,s){
  while(s.ai&&isAiSeat(s,s.turn)&&s.phase!=='over'&&!s._winner&&guard++<1000){
   const seat=s.turn,level=s.aiLevel||'medio',g=r.g;let res={over:false};
   if(g==='uno'){const act=unoAiAction(s,seat,level);
-   if(act.type==='draw'){drawUno(s,seat,1);s.turn=nextSeat(s,seat)}
+   if(act.type==='draw'){drawUno(s,seat,1);
+    // Regra do UNO: a IA também pode jogar a carta que acabou de comprar.
+    const drawn=s.hands[seat][s.hands[seat].length-1];
+    if(drawn&&unoPlayable(drawn,s.top,s.color)){
+     let color=null;
+     if(drawn==='W'||drawn==='W4'){const counts={};s.hands[seat].forEach(c=>{if(c[0]!=='W')counts[c[0]]=(counts[c[0]]||0)+1});color=(Object.entries(counts).sort((a,b)=>b[1]-a[1])[0]||['R'])[0]}
+     res=unoApply(s,seat,s.hands[seat].length-1,color)}
+    else s.turn=nextSeat(s,seat)}
    else res=unoApply(s,seat,act.idx,act.color)}
   else if(g==='truco'){const act=trucoAiAction(s,seat,level);
    const card=s.hands[seat].splice(act.idx,1)[0];s.table[seat]=card;s.turn=nextSeat(s,seat);trucoResolveRound(s);
@@ -854,6 +1395,17 @@ function aiLoop(r,s){
   else if(g==='loveletter'){const act=loveAiAction(s,seat,level);res=lovePlay(s,seat,act.idx,act.guess)}
   else if(g==='domino'){const act=domAiAction(s,seat,level);
    if(act.type==='pass')res=domPass(s,seat);else res=domPlay(s,seat,act.tile,act.side)}
+  else if(g==='damas'){const mv=damasAiAction(s,seat,level);
+   if(!mv){res=matchEnd(s,seat==='p1'?'p2':'p1')}
+   else res=damasApplyFull(s,seat,mv)}
+  else if(g==='onca'){const act=oncaAiAction(s,seat,level);
+   if(!act){res=matchEnd(s,seat==='p1'?'p2':'p1')}
+   else res=oncaApplyFull(s,seat,act.path)}
+  else if(g==='ludo'){res=ludoAiTurn(s,seat,level)}
+  else if(g==='lig4'){const col=lig4AiAction(s,seat,level);
+   if(col<0){res=matchEnd(s,'empate')}
+   else res=lig4Apply(s,seat,col)}
+  else if(g==='naval'){const idx=navalAiAction(s,seat);res=navalApplyShot(s,seat,idx)}
   else break;
   if(res.over)break;
   if(s.phase==='over')break}
@@ -877,7 +1429,152 @@ async function afterHumanCard(r,s,res){
  if(s.phase==='over'){await saveCard(r,s);return}
  if(s.ai&&isAiSeat(s,s.turn)){aiLoop(r,s);await saveCard(r,s);return}
  await R().update({s})}
+// --- Visão dos jogos de tabuleiro (v11) ---
+function boardScoreLine(r){
+ const s=r.s,n=seatList(s).length;
+ const chips=seatList(s).map(x=>{
+  let info='';
+  if(r.g==='damas')info=`${damasOwnerPieces(s.board,x).length} peças · ${s.caps?.[x]||0} capturas`;
+  else if(r.g==='onca')info=s.side[x]==='onca'?`🐆 Onça · capturou ${s.captured||0}/5`:`🐕 ${14-(s.captured||0)} cachorros`;
+  else if(r.g==='ludo')info=`${(s.pawns[x]||[]).filter(v=>v===56).length}/4 em casa`;
+  else if(r.g==='lig4')info=`${(s.board||[]).filter(v=>v===x).length} discos`;
+  else if(r.g==='naval')info=`${navalAfloat(s,x)} navios`;
+  return `<b>${esc(seatName(r,x))}: ${info}</b>`}).join('');
+ return `<div class="score-line">${chips}<span class="mut">${s.ai?('Contra a IA · '+AI_LEVELS[s.aiLevel||'medio']+(n>2?' · você + '+(n-1)+' IAs':'')):'Sala com '+n+' jogador(es)'}</span></div>`}
+function boardOpponents(r){
+ const s=r.s,my=seatOf(r),others=seatList(s).filter(x=>x!==my);
+ if(!others.length)return '';
+ return `<div class="opponents">${others.map(seat=>{const isTurn=s.turn===seat;const name=seatName(r,seat);
+  let info='';
+  if(r.g==='damas')info=`${damasOwnerPieces(s.board,seat).length} peças`;
+  else if(r.g==='onca')info=s.side[seat]==='onca'?'🐆 Onça':'🐕 Cachorros';
+  else if(r.g==='ludo')info=`${(s.pawns[seat]||[]).filter(v=>v===56).length}/4 em casa`;
+  else if(r.g==='lig4')info=`${(s.board||[]).filter(v=>v===seat).length} discos`;
+  else if(r.g==='naval')info=`${navalAfloat(s,seat)} navios`;
+  return `<div class="opp${isTurn?' turn':''}"><span class="opp-avatar">${esc((name.replace('🤖 ','')||'?')[0])}</span><span class="opp-info"><b>${esc(name)}</b><small>${info}</small></span>${isTurn?'<span class="opp-turn">● vez</span>':''}</div>`}).join('')}</div>`}
+function boardGameV(r){
+ const s=r.s||{};
+ const parts=r.g==='damas'?damasV(r):r.g==='onca'?oncaV(r):r.g==='ludo'?ludoV(r):r.g==='lig4'?lig4V(r):navalV(r);
+ let h=`<div class="game-layout"><div class="game-col">${boardScoreLine(r)+turnBanner(r)+boardOpponents(r)+parts.table}</div><div class="game-col">${parts.hand}</div></div>`;
+ if(s.log)h+=`<p class="mut">📝 ${esc(s.log)}</p>`;
+ return h}
+function damasV(r){
+ const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
+ const legal=isTurn?damasMoves(s.board,my,s.mid?s.mid.pos:undefined):[];
+ const dests=new Set(legal.map(m=>m.to)),froms=new Set(legal.map(m=>m.from));
+ const oppSeat=my==='p1'?'p2':'p1';
+ const table=`<div class="table-area"><div class="board-grid damas-board">${s.board.map((p,i)=>{
+  const rr=Math.floor(i/8),cc=i%8,dark=(rr+cc)%2===1;
+  const cls=['dm-cell',dark?'dark':'light',BSEL===i?'sel':'',dests.has(i)?'dest':'',froms.has(i)?'can':''].filter(Boolean).join(' ');
+  const piece=p?`<span class="dm-piece ${p==='w'||p==='W'?'w':'b'}">${(p==='W'||p==='B')?'👑':''}</span>`:'';
+  return `<button class="${cls}" data-a="damas-cell" data-i="${i}" ${(!isTurn||!dark)?'disabled':''} aria-label="Casa ${rr+1},${cc+1}">${piece}</button>`}).join('')}</div>
+  <p class="mut">Suas peças: ${my?damasOwnerPieces(s.board,my).length:'—'} · Peças do rival: ${my?damasOwnerPieces(s.board,oppSeat).length:'—'} · Capturas: você ${s.caps?.[my]||0} × ${s.caps?.[oppSeat]||0} rival</p></div>`;
+ const hand=`<p class="hand-label">${s.mid?'Continue capturando com a mesma peça!':(isTurn?'Toque numa peça com brilho e depois numa casa com brilho.':'Aguarde sua vez.')}</p><p class="mut">Captura é obrigatória — para frente e para trás. Capturas em sequência continuam no mesmo lance. Ao chegar na última fileira, a peça vira dama 👑 e anda qualquer distância na diagonal. Você joga com as peças claras (embaixo); o rival, com as escuras.</p>`;
+ return {table,hand}}
+function oncaV(r){
+ const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
+ const side=my?s.side[my]:null;
+ const legal=isTurn?oncaMoves(s.board,side,s.mid?s.mid.pos:undefined):[];
+ const dests=new Set(legal.map(m=>m.to)),froms=new Set(legal.map(m=>m.from));
+ const posOf={25:[0,2],26:[1,1],27:[1,3],28:[2,0],29:[2,2],30:[2,4]};
+ for(let i=0;i<25;i++)posOf[i]=[3+Math.floor(i/5),i%5];
+ const grid=Array(40).fill(null);
+ for(const [node,[rr,cc]] of Object.entries(posOf))grid[rr*5+cc]=+node;
+ const table=`<div class="table-area"><div class="board-grid onca-board">${grid.map(node=>{
+  if(node===null)return '<span class="onca-empty"></span>';
+  const p=s.board[node];
+  const cls=['onca-cell',BSEL===node?'sel':'',dests.has(node)?'dest':'',froms.has(node)?'can':''].filter(Boolean).join(' ');
+  const piece=p==='J'?'<span class="onca-piece jag">🐆</span>':p==='D'?'<span class="onca-piece dog">🐕</span>':'';
+  return `<button class="${cls}" data-a="onca-cell" data-i="${node}" ${!isTurn?'disabled':''} aria-label="Ponto ${node+1}">${piece}</button>`}).join('')}</div>
+  <p class="mut">Onça capturou ${s.captured||0} de 5 cachorros · Cachorros restantes: ${14-(s.captured||0)} · ${side==='onca'?'Você é a onça 🐆':side==='dog'?'Você é os cachorros 🐕':''}</p></div>`;
+ const hand=`<p class="hand-label">${s.mid?'A onça continua capturando!':(isTurn?'Toque numa peça com brilho e depois num ponto com brilho.':'Aguarde sua vez.')}</p><p class="mut">A onça anda 1 ponto e captura pulando sobre um cachorro para um ponto vazio logo atrás — pode encadear capturas. Os cachorros andam 1 ponto e não capturam: o objetivo é cercar a onça até ela não ter lance.</p>`;
+ return {table,hand}}
+function ludoV(r){
+ const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
+ const moves=isTurn&&s.ludoPhase==='move'?ludoLegalMoves(s,my):[];
+ const movable=new Set(moves.map(m=>m.pawn));
+ const pawnsAt={},baseSlotOf={};
+ for(const x of seatList(s)){
+  (s.pawns[x]||[]).forEach((steps,pi)=>{
+   if(steps===-1){const slot=LUDO_BASE_SLOTS[s.colors[x]][pi];baseSlotOf[slot.join(',')]={seat:x,pi}}
+   else if(steps!==56){const cell=ludoPawnCell(s,x,pi);if(cell)(pawnsAt[cell.join(',')]=pawnsAt[cell.join(',')]||[]).push({seat:x,pi})}})}
+ const homeCount={};seatList(s).forEach(x=>{homeCount[x]=(s.pawns[x]||[]).filter(v=>v===56).length});
+ let cellsHtml='';
+ for(let rr=0;rr<15;rr++)for(let cc=0;cc<15;cc++){
+  const info=ludoCellInfo(rr,cc),key=rr+','+cc;
+  if(info.type==='base'){
+   const slot=baseSlotOf[key];
+   const inner=slot?`<span class="ld-pawn" style="background:${LUDO_COLORS[s.colors[slot.seat]]}">${slot.pi+1}</span>`:'';
+   cellsHtml+=`<span class="ld-cell ld-base ld-c${info.color}">${inner}</span>`;
+  }else if(info.type==='center'){
+   const inner=Object.entries(homeCount).map(([x,n])=>n?`<span class="ld-pawn sm" style="background:${LUDO_COLORS[s.colors[x]]}">${n}</span>`:'').join('');
+   cellsHtml+=`<span class="ld-cell ld-center">${inner||'🏠'}</span>`;
+  }else if(info.type==='track'){
+   const ps=pawnsAt[key]||[],safe=LUDO_SAFE.has(info.trackIdx);
+   const inner=ps.map(p=>`<span class="ld-pawn${movable.has(p.pi)&&p.seat===my?' mv':''}" style="background:${LUDO_COLORS[s.colors[p.seat]]}">${p.pi+1}</span>`).join('');
+   cellsHtml+=`<button class="ld-cell ld-track${safe?' safe':''}" data-a="ludo-cell" data-r="${rr}" data-c="${cc}" ${(!isTurn||s.ludoPhase!=='move')?'disabled':''}>${safe&&!ps.length?'⭐':''}${inner}</button>`;
+  }else if(info.type==='home'){
+   const ps=pawnsAt[key]||[];
+   const inner=ps.map(p=>`<span class="ld-pawn${movable.has(p.pi)&&p.seat===my?' mv':''}" style="background:${LUDO_COLORS[s.colors[p.seat]]}">${p.pi+1}</span>`).join('');
+   cellsHtml+=`<button class="ld-cell ld-home ld-c${info.color}" data-a="ludo-cell" data-r="${rr}" data-c="${cc}" ${(!isTurn||s.ludoPhase!=='move')?'disabled':''}>${inner}</button>`;
+  }else cellsHtml+=`<span class="ld-cell ld-empty"></span>`}
+ const diceFace=['','⚀','⚁','⚂','⚃','⚄','⚅'];
+ const table=`<div class="table-area"><div class="board-grid ludo-board">${cellsHtml}</div>
+ <p class="mut">Dado: ${s.dice?diceFace[s.dice]:'—'} · Peões em casa: ${seatList(s).map(x=>esc(seatName(r,x))+' '+homeCount[x]+'/4').join(' · ')}</p></div>`;
+ const pawnBtns=my?(s.pawns[my]||[]).map((steps,pi)=>{
+  const can=movable.has(pi);
+  const label=steps===-1?`Peão ${pi+1} — na base`:steps===56?`Peão ${pi+1} — em casa ✓`:steps<=50?`Peão ${pi+1} — casa ${steps}`:`Peão ${pi+1} — reta final`;
+  return `<button data-a="ludo-pawn" data-p="${pi}" ${can?'':'disabled'}>${label}</button>`}).join(''):'';
+ const hand=`<p class="hand-label">${isTurn?(s.ludoPhase==='roll'?'Sua vez: role o dado.':'Você tirou '+s.dice+' — toque num peão para mover.'):'Aguarde sua vez.'}</p>
+ <p><button class="gold" data-a="ludo-roll" ${isTurn&&s.ludoPhase==='roll'?'':'disabled'}>🎲 Rolar o dado</button></p>
+ ${s.dice?`<p class="dice-big">${diceFace[s.dice]}</p>`:''}
+ <div class="pawn-btns">${pawnBtns}</div>
+ <p class="mut">Precisa de 6 para sair da base. Cair na casa do rival (fora das ⭐) manda o peão dele de volta. 6, captura ou chegada em casa dão outra jogada. Três 6 seguidos passam a vez.</p>`;
+ return {table,hand}}
+function lig4V(r){
+ const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
+ const winLine=lig4WinLine(s.board),winSet=new Set(winLine||[]);
+ const table=`<div class="table-area"><div class="lig4-cols">${[0,1,2,3,4,5,6].map(c=>`<button class="lig4-colbtn" data-a="lig4-col" data-c="${c}" ${isTurn?'':'disabled'}>▼</button>`).join('')}</div>
+ <div class="board-grid lig4-board">${s.board.map((v,i)=>{
+  const cls=v?`lig4-disc ${v==='p1'?'red':'yellow'}${winSet.has(i)?' win':''}`:'lig4-disc empty';
+  return `<span class="${cls}"></span>`}).join('')}</div>
+ <p class="mut">${esc(seatName(r,'p1'))} 🔴 × 🟡 ${esc(seatName(r,'p2'))}</p></div>`;
+ const hand=`<p class="hand-label">${isTurn?'Sua vez: toque numa coluna (▼) para soltar o disco.':'Aguarde sua vez.'}</p><p class="mut">Vence quem alinhar 4 discos — na horizontal, na vertical ou na diagonal. Os discos caem na casa mais baixa livre da coluna.</p>`;
+ return {table,hand}}
+function navalV(r){
+ const s=r.s,my=seatOf(r);
+ const opp=my?seatList(s).find(x=>x!==my):null;
+ if(s.phase==='place'){
+  const myShips=my?s.ships[my]:[];
+  const table=`<div class="table-area"><p><b>Seu tabuleiro — posicione a frota</b></p><div class="board-grid naval-board">${Array.from({length:100},(_,i)=>{
+   const si=my?navalShipAt(myShips,i):-1;
+   const cls=['nv-cell',si>=0?'ship':'',NAVSEL===si&&si>=0?'sel':''].filter(Boolean).join(' ');
+   return `<button class="${cls}" data-a="naval-own" data-i="${i}" ${my?'':'disabled'}>${si>=0?'🚢':''}</button>`}).join('')}</div>
+  <p class="mut">${myShips.map(sh=>`${sh.name} (${sh.len})`).join(' · ')}</p></div>`;
+  const hand=`<p class="hand-label">${s.placed?.[my]?'Você já posicionou. Aguardando o outro jogador…':'Toque em Embaralhar, ou toque num navio e depois numa casa vazia para movê-lo.'}</p>
+  <p><button data-a="naval-shuffle" ${my&&!s.placed[my]?'':'disabled'}>🔀 Embaralhar navios</button> <button data-a="naval-rotate" ${my&&!s.placed[my]&&NAVSEL!=null?'':'disabled'}>↻ Girar navio</button></p>
+  <p><button class="gold" data-a="naval-ready" ${my&&!s.placed[my]?'':'disabled'}>✅ Pronto para a batalha</button></p>
+  <p class="mut">Navios: Porta-aviões (5), Encouraçado (4), Cruzador (3), Submarino (3), Contratorpedeiro (2). ${seatList(s).map(x=>esc(seatName(r,x))+': '+(s.placed[x]?'pronto ✅':'posicionando…')).join(' · ')}</p>`;
+  return {table,hand}}
+ const myShots=my?s.shots[my]:{};
+ const oppShots=opp?s.shots[opp]:{};
+ const enemyBoard=`<div class="table-area"><p><b>🎯 Tabuleiro inimigo — toque para atirar</b> <span class="mut">Navios do rival: ${opp!=null?navalAfloat(s,opp):'—'} restantes</span></p><div class="board-grid naval-board">${Array.from({length:100},(_,i)=>{
+  const mk=myShots[i];
+  const cls=['nv-cell',mk==='miss'?'miss':mk==='hit'?'hit':mk==='sunk'?'sunk':''].filter(Boolean).join(' ');
+  const mark=mk==='miss'?'💧':mk==='hit'?'🎯':mk==='sunk'?'💥':'';
+  return `<button class="${cls}" data-a="naval-cell" data-i="${i}" ${my&&s.turn===my&&r.status!=='done'&&!mk?'':'disabled'}>${mark}</button>`}).join('')}</div></div>`;
+ const ownBoard=`<div class="table-area"><p><b>🚢 Seu tabuleiro</b> <span class="mut">Seus navios: ${my!=null?navalAfloat(s,my):'—'} restantes</span></p><div class="board-grid naval-board">${Array.from({length:100},(_,i)=>{
+  const si=my?navalShipAt(s.ships[my],i):-1;
+  const mk=oppShots[i];
+  const cls=['nv-cell',si>=0?'ship':'',mk==='miss'?'miss':mk==='hit'?'hit':mk==='sunk'?'sunk':''].filter(Boolean).join(' ');
+  const mark=mk==='miss'?'💧':mk==='hit'?'🎯':mk==='sunk'?'💥':(si>=0?'🚢':'');
+  return `<span class="${cls}">${mark}</span>`}).join('')}</div></div>`;
+ const hand=`<p class="hand-label">${my&&s.turn===my?'Sua vez: toque numa casa do tabuleiro inimigo para atirar.':'Aguarde sua vez.'}</p><p class="mut">💧 água · 🎯 acerto · 💥 navio afundado. Depois de um acerto, a IA procura ao redor do acerto — proteja seus navios!</p>`;
+ return {table:enemyBoard+ownBoard,hand}}
 document.addEventListener('click',async e=>{
+ // Fim de um arraste de carta (v11): o clique que chega logo depois do
+ // pointerup não pode selecionar/jogar a carta onde o dedo parou.
+ if(suppressClick){suppressClick=false;return}
  const dlgBtn=e.target.closest('[data-dlg]');
  if(dlgBtn){closeDlg(dlgBtn.dataset.dlg);return}
  const lvlBtn=e.target.closest('[data-lvl]');
@@ -886,10 +1583,10 @@ document.addEventListener('click',async e=>{
  const a=el.dataset.a,k=el.dataset.k,i=+el.dataset.i,id=el.dataset.id,r=rooms[rid];
  try{switch(a){
   case'submit':return enter(amode==='reg');case'sw':return setMode(amode==='reg'?'login':'reg');case'out':return out();
-  case'tab':tab=el.dataset.t;rid=null;SEL=new Set();ORGANIZE=false;return render();
-  case'back':rid=null;SEL=new Set();ORGANIZE=false;return render();
+  case'tab':tab=el.dataset.t;rid=null;SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;return render();
+  case'back':rid=null;SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;return render();
   case'play':return openPlay(el.dataset.g);
-  case'play-ai':{const g=el.dataset.g,lv=playLevel();closeDlg(null);return createAiRoom(g,lv)}
+  case'play-ai':{const g=el.dataset.g,lv=playLevel();closeDlg(null);return createAiRoom(g,lv,el.dataset.side?{side:el.dataset.side}:undefined)}
   case'play-mp':{const g=el.dataset.g;closeDlg(null);return openCreate(g,'mp',null)}
   case'play-solo':{const g=el.dataset.g;closeDlg(null);const s=initialState(g,'solo',null);const ref=db.ref('rooms').push();await ref.set({g,name:GAME_META[g].nome+' solo de '+me.name,host:me.k,status:'open',created:TS,grp:null,players:{[me.k]:me.name},s});rid=ref.key;SEL=new Set();ORGANIZE=false;render();return}
   case'join-code':return openJoinCode();
@@ -903,17 +1600,17 @@ document.addEventListener('click',async e=>{
     if(x.g==='velha'&&Object.keys(P).length>=2){toast('Sala cheia (2 jogadores).','err');return}
     const u={['players/'+me.k]:me.name};
     if(x.g==='velha')u['s/o']=me.k;
-    else if(PLAYABLE.includes(x.g)){
-     if(x.status==='lobby'){const free=SEATS.find(y=>!x.s?.[y]);if(!free){toast('Essa sala já tem 4 jogadores.','err');return}u['s/'+free]=me.k}
-     else if(x.s?.hands){/* jogo já começou: entra só para assistir */}
-     else{const free=SEATS.find(y=>!x.s?.[y]);if(!free){toast('Essa sala já tem 4 jogadores.','err');return}u['s/'+free]=me.k}}
+    else if(SEAT_GAMES.includes(x.g)){
+     if(x.status==='lobby'){const free=SEATS.slice(0,maxSeats(x.g)).find(y=>!x.s?.[y]);if(!free){toast('Essa sala já está cheia.','err');return}u['s/'+free]=me.k}
+     else if(x.s?.hands||x.status==='open'){/* jogo já começou: entra só para assistir */}
+     else{const free=SEATS.slice(0,maxSeats(x.g)).find(y=>!x.s?.[y]);if(!free){toast('Essa sala já está cheia.','err');return}u['s/'+free]=me.k}}
     else u['s/pts/'+me.k]=0;
     await db.ref('rooms/'+id).update(u)}
    rid=id;SEL=new Set();ORGANIZE=false;return render()}
   case'start-game':{if(!r||r.host!==me.k)return;const seats=seatList(r.s);
    if(seats.length<2){toast('Espere pelo menos 2 jogadores para começar.','err');return}
    const s=initialState(r.g,'mp',null,seats.map(x=>r.s[x]));
-   await R().update({status:'open',s});SEL=new Set();ORGANIZE=false;render();toast('Partida começou! Boa sorte a todos.','ok');return}
+   await R().update({status:'open',s});SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;render();toast('Partida começou! Boa sorte a todos.','ok');return}
   case'del':{if(await confirmDlg('Apagar esta sala?','A sala será apagada para todos. Essa ação não pode ser desfeita.','Apagar')){await db.ref('rooms/'+id).remove();toast('Sala apagada.','ok')}return}
   case'pt':return R().child('s/pts/'+k).transaction(v=>(v||0)+ +el.dataset.d);
   case'cu':{const v=await inputDlg('Outro valor','Pontos a somar (use − para tirar)',{type:'number',placeholder:'Ex.: 25 ou -10',ok:'Somar'});const d=parseInt(v);if(!isNaN(d))return R().child('s/pts/'+k).transaction(x=>(x||0)+d);return}
@@ -943,8 +1640,17 @@ document.addEventListener('click',async e=>{
    const idx=[...SEL][0];const ni=moveHandCard(s,my,idx,+el.dataset.d);
    if(ni<0){toast('A carta já está na ponta da mão.','err');return}
    SEL=new Set([ni]);await R().update({s});return}
-  case'uno-draw':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my)return;
-   drawUno(s,my,1);s.turn=nextSeat(s,my);await afterHumanCard(r,s);return}
+  case'uno-draw':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my||s.drew)return;
+   // Regra do UNO: ao comprar, a vez NÃO passa na hora — você pode jogar a
+   // carta comprada se ela for jogável; senão, toque em Passar a vez.
+   const before=(s.hands[my]||[]).length;
+   drawUno(s,my,1);
+   const after=(s.hands[my]||[]).length;
+   if(after>before){s.drew=true;s.drewCard=s.hands[my][after-1]}
+   else{s.drew=false;s.drewCard=null;s.turn=nextSeat(s,my)} // monte vazio sem carta: passa
+   await afterHumanCard(r,s);return}
+  case'uno-pass':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my||!s.drew)return;
+   s.drew=false;s.drewCard=null;s.turn=nextSeat(s,my);await afterHumanCard(r,s);return}
   case'play-card':{
    if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(!my||s.turn!==my){toast('Ainda não é a sua vez.','err');return}
    if(r.g==='uno'){const card=s.hands[my][i];
@@ -975,7 +1681,12 @@ document.addEventListener('click',async e=>{
    if(teamPts(s,teamOf(by))>=12){await R().update(finishCard(r,s,by));return}
    Object.assign(s,nextRoundState('truco',s));await R().update({s});return}
   case'meld-draw':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my||s.drawn)return;
-   const res=meldApply(s,my,{type:'draw',src:el.dataset.src},r.g);SEL=new Set();ORGANIZE=false;await afterHumanCard(r,s,res);return}
+   const beforeLen=(s.hands[my]||[]).length;
+   const res=meldApply(s,my,{type:'draw',src:el.dataset.src},r.g);
+   // Carta comprada (v11): destaca até o fim da vez; some quando a vez
+   // passar (o render só mostra com s.turn===my) ou a carta sair da mão.
+   DRAWN=s.drawn?{rid,seat:my,cards:(s.hands[my]||[]).slice(beforeLen)}:null;
+   SEL=new Set();ORGANIZE=false;await afterHumanCard(r,s,res);return}
   case'meld-add':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my||!s.drawn)return;
    const idxs=[...SEL];if(idxs.length!==1){toast('Selecione 1 carta na mão para aumentar o jogo.','err');return}
    const res=meldApply(s,my,{type:'add',idx:idxs[0],meldIdx:+el.dataset.m},r.g);if(res.err){toast(res.err,'err');return}SEL=new Set();await afterHumanCard(r,s,res);return}
@@ -989,8 +1700,161 @@ document.addEventListener('click',async e=>{
    const res=meldApply(s,my,{type:'knock'},r.g);if(res.err){toast(res.err,'err');return}SEL=new Set();ORGANIZE=false;await afterHumanCard(r,s,res);return}
   case'dom-pass':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my)return;
    const res=domPass(s,my);await afterHumanCard(r,s,res);return}
+  // --- Jogos de tabuleiro (v11) ---
+  case'damas-cell':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
+   if(!my||s.turn!==my){toast('Ainda não é a sua vez.','err');return}
+   const pos=+el.dataset.i;
+   if(s.mid){
+    if(pos===s.mid.pos){BSEL=null;render();return}
+    const res=damasApplyStep(s,my,s.mid.pos,pos);
+    if(res.err){toast(res.err,'err');return}
+    BSEL=null;await afterHumanCard(r,s,res);return}
+   if(BSEL!=null&&BSEL!==pos){
+    const legal=damasMoves(s.board,my).filter(m=>m.from===BSEL);
+    if(legal.some(m=>m.to===pos)){
+     const res=damasApplyStep(s,my,BSEL,pos);
+     if(res.err){toast(res.err,'err');return}
+     BSEL=null;await afterHumanCard(r,s,res);return}}
+   if(damasPieceSeat(s.board[pos])===my){BSEL=pos;render();return}
+   BSEL=null;render();return}
+  case'onca-cell':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
+   if(!my||s.turn!==my){toast('Ainda não é a sua vez.','err');return}
+   const pos=+el.dataset.i,side=s.side[my];
+   if(s.mid){
+    if(pos===s.mid.pos){BSEL=null;render();return}
+    const res=oncaApply(s,my,s.mid.pos,pos);
+    if(res.err){toast(res.err,'err');return}
+    BSEL=null;await afterHumanCard(r,s,res);return}
+   if(BSEL!=null&&BSEL!==pos){
+    const legal=oncaMoves(s.board,side,BSEL);
+    if(legal.some(m=>m.to===pos)){
+     const res=oncaApply(s,my,BSEL,pos);
+     if(res.err){toast(res.err,'err');return}
+     BSEL=null;await afterHumanCard(r,s,res);return}}
+   const piece=s.board[pos];
+   if((side==='onca'&&piece==='J')||(side==='dog'&&piece==='D')){BSEL=pos;render();return}
+   BSEL=null;render();return}
+  case'ludo-roll':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
+   if(!my||s.turn!==my||s.ludoPhase!=='roll'){toast('Ainda não é a sua vez.','err');return}
+   const roll=ludoRoll(s,my);
+   if(roll.threeSix){await R().update({s});return} // três 6: a vez já passou
+   if(!ludoLegalMoves(s,my).length){s.dice=null;s.ludoPhase='roll';s.sixStreak=0;s.turn=nextSeat(s,my);s.log='🎲 Sem lance possível com o dado. Vez passada.'}
+   await R().update({s});return}
+  case'ludo-pawn':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
+   if(!my||s.turn!==my||s.ludoPhase!=='move'){toast('Role o dado primeiro.','err');return}
+   const res=ludoApplyMove(s,my,+el.dataset.p);
+   if(res.err){toast(res.err,'err');return}
+   await afterHumanCard(r,s,res);return}
+  case'ludo-cell':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
+   if(!my||s.turn!==my||s.ludoPhase!=='move')return;
+   const rr=+el.dataset.r,cc=+el.dataset.c;
+   const hit=ludoLegalMoves(s,my).find(m=>{const cell=ludoPawnCell(s,my,m.pawn);return cell&&cell!=='home'&&cell[0]===rr&&cell[1]===cc});
+   if(!hit)return;
+   const res=ludoApplyMove(s,my,hit.pawn);
+   if(res.err){toast(res.err,'err');return}
+   await afterHumanCard(r,s,res);return}
+  case'lig4-col':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
+   if(!my||s.turn!==my){toast('Ainda não é a sua vez.','err');return}
+   const res=lig4Apply(s,my,+el.dataset.c);
+   if(res.err){toast(res.err,'err');return}
+   await afterHumanCard(r,s,res);return}
+  case'naval-shuffle':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
+   if(!my||s.phase!=='place'||s.placed[my])return;
+   s.ships[my]=navalRandomShips();NAVSEL=null;await R().update({s});return}
+  case'naval-rotate':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
+   if(!my||s.phase!=='place'||s.placed[my]||NAVSEL==null)return;
+   const ship=s.ships[my][NAVSEL],cells=navalShipCells(ship.cells[0],ship.len,!ship.horizontal);
+   if(!navalCanPlace(s.ships[my],NAVSEL,cells)){toast('Não cabe girar o navio aí.','err');return}
+   ship.cells=cells;ship.horizontal=!ship.horizontal;await R().update({s});return}
+  case'naval-own':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
+   if(!my||s.phase!=='place'||s.placed[my])return;
+   const idx=+el.dataset.i,si=navalShipAt(s.ships[my],idx);
+   if(NAVSEL!=null&&si<0){ // move o navio selecionado para cá (mesma direção)
+    const ship=s.ships[my][NAVSEL],cells=navalShipCells(idx,ship.len,ship.horizontal);
+    if(!navalCanPlace(s.ships[my],NAVSEL,cells)){toast('O navio não cabe aí.','err');return}
+    ship.cells=cells;NAVSEL=null;await R().update({s});return}
+   if(si>=0){NAVSEL=si;render();return}
+   NAVSEL=null;render();return}
+  case'naval-ready':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
+   if(!my||s.phase!=='place'||s.placed[my])return;
+   s.placed[my]=true;
+   if(seatList(s).every(x=>s.placed[x])){s.phase='play';s.log='Batalha começou! '+seatName(r,'p1')+' atira primeiro.'}
+   await R().update({s});toast(s.phase==='play'?'Batalha começou! Boa sorte.':'Pronto! Aguardando o outro jogador posicionar.','ok');return}
+  case'naval-cell':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
+   if(!my||s.turn!==my||s.phase!=='play'){toast('Ainda não é a sua vez.','err');return}
+   const res=navalApplyShot(s,my,+el.dataset.i);
+   if(res.err){toast(res.err,'err');return}
+   await afterHumanCard(r,s,res);return}
  }}catch(x){toast(x?.message||'Não foi possível concluir. Tente de novo.','err')}
 });
+// --- Arrastar a carta para reordenar a mão (v11) ---
+// Gesto: toque normal continua selecionando a carta; para arrastar, SEGURE
+// a carta ~0,3s sem mover (ela "levanta": cresce e ganha sombra) e depois
+// arraste na horizontal até a posição desejada — uma barra dourada marca
+// onde ela vai entrar. Funciona com o dedo (touch) e com o mouse. As setas
+// ← → continuam existindo como alternativa. Vale nos jogos de meld
+// (Pife, Cacheta, Buraco) e, com "Organizar mão" ligado, em UNO e Dominó.
+// A reordenação persiste no estado da sala, como as setas já faziam.
+function dragEnabled(){
+ const r=rooms[rid];if(!r||r.status==='done')return false;
+ if(['buraco','pife','cacheta'].includes(r.g))return true;
+ return ORGANIZE&&(r.g==='uno'||r.g==='domino')}
+document.addEventListener('pointerdown',e=>{
+ if(DRAG||!dragEnabled())return;
+ const el=e.target.closest?e.target.closest('.hand .pcard, .hand .domino'):null;
+ if(!el||el.disabled)return;
+ const idx=+el.dataset.i;if(isNaN(idx))return;
+ DRAG={idx,el,startX:e.clientX,startY:e.clientY,active:false,target:idx};
+ DRAG.timer=setTimeout(()=>{
+  if(!DRAG||!DRAG.el.isConnected)return;
+  DRAG.active=true;DRAG.el.classList.add('dragging');DRAG.el.style.touchAction='none';
+  try{if(navigator.vibrate)navigator.vibrate(15)}catch(_){}
+ },320)});
+document.addEventListener('pointermove',e=>{
+ if(!DRAG)return;
+ const dx=e.clientX-DRAG.startX,dy=e.clientY-DRAG.startY;
+ if(!DRAG.active){
+  // Moveu antes de segurar: era rolagem da mão ou toque normal, não arraste.
+  if(Math.abs(dx)>10||Math.abs(dy)>10){clearTimeout(DRAG.timer);DRAG=null}
+  return}
+ if(e.cancelable)e.preventDefault();
+ const handEl=DRAG.el.parentElement;if(!handEl)return;
+ DRAG.el.style.transform=`translate(${dx}px, ${dy*0.35}px) scale(1.07)`;
+ const kids=[...handEl.querySelectorAll('.pcard, .domino')].filter(k=>k!==DRAG.el);
+ let target=0;
+ kids.forEach(k=>{const r=k.getBoundingClientRect();if(e.clientX>r.left+r.width/2)target++});
+ DRAG.target=target;
+ kids.forEach((k,i)=>k.classList.toggle('drop-hint',i===target));
+},{passive:false});
+async function dragEnd(){
+ if(!DRAG)return;
+ clearTimeout(DRAG.timer);
+ const d=DRAG;DRAG=null;
+ if(!d.active)return; // toque normal: o clique segue normalmente
+ suppressClick=true;
+ // Segurança: se por algum motivo o clique não chegar, a trava se solta
+ // sozinha para não engolir o próximo toque.
+ setTimeout(()=>{suppressClick=false},300);
+ if(d.el.isConnected){
+  d.el.classList.remove('dragging');d.el.style.transform='';d.el.style.touchAction='';
+  const handEl=d.el.parentElement;
+  if(handEl)handEl.querySelectorAll('.drop-hint').forEach(k=>k.classList.remove('drop-hint'))}
+ if(d.target===d.idx)return;
+ const r=rooms[rid];if(!r)return;
+ const s=clone(r.s),my=seatOf(r);if(!my)return;
+ const ni=dragReorderHand(s,my,d.idx,d.target);
+ if(ni<0)return;
+ if(SEL.has(d.idx)){SEL.delete(d.idx);SEL.add(ni)}
+ await R().update({s});
+}
+document.addEventListener('pointerup',dragEnd);
+document.addEventListener('pointercancel',()=>{
+ if(!DRAG)return;
+ clearTimeout(DRAG.timer);
+ if(DRAG.el.isConnected){DRAG.el.classList.remove('dragging');DRAG.el.style.transform='';DRAG.el.style.touchAction=''}
+ DRAG=null});
+document.addEventListener('contextmenu',e=>{
+ if(dragEnabled()&&e.target.closest&&e.target.closest('.hand .pcard, .hand .domino'))e.preventDefault()});
 document.addEventListener('change',async e=>{
  if(e.target&&e.target.id==='ailevel'&&rid&&rooms[rid]){
   const v=e.target.value;const s=aiStats(rooms[rid].g);s.level=v;aiSaveStats(rooms[rid].g,s);
@@ -1016,5 +1880,38 @@ document.addEventListener('click',async e=>{
  const el=e.target.closest('#installBtn');if(!el||!deferredInstall)return;
  deferredInstall['prompt']();try{await deferredInstall.userChoice}catch(x){}deferredInstall=null;updateInstallUI();
 });
-if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+// --- Atualização automática do PWA (v11) ---
+// O usuário não precisa mais limpar dados para ver uma atualização: o app
+// procura um service worker novo de tempos em tempos (e quando volta ao foco),
+// avisa quando há versão nova e recarrega uma vez sozinho quando o service
+// worker novo assume o controle (controllerchange).
+let swUpdateShown=false,swReloading=false,swHadController=false;
+function swAskUpdate(reg){
+ if(swUpdateShown||!reg||!reg.waiting)return;swUpdateShown=true;
+ showDlg('Nova versão disponível','<p>Uma atualização do NatalZou! já foi baixada. Atualizar agora?</p>',[{v:'update',label:'🔄 Atualizar agora'},{v:'later',label:'Depois',cls:'ghost'}]).then(v=>{
+  if(v==='update'){if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'})}
+  else swUpdateShown=false; // fechou sem atualizar: pode avisar de novo na próxima checagem
+ }).catch(()=>{swUpdateShown=false});
+}
+if('serviceWorker' in navigator){
+ swHadController=!!navigator.serviceWorker.controller;
+ window.addEventListener('load',()=>{
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+   const check=()=>{try{const p=reg.update();if(p&&p.catch)p.catch(()=>{})}catch(x){}};
+   setInterval(check,30*60*1000);
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+   if(reg.waiting)swAskUpdate(reg);
+   reg.addEventListener('updatefound',()=>{
+    const nw=reg.installing;if(!nw)return;
+    nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller)swAskUpdate(reg)});
+   });
+  }).catch(()=>{});
+ });
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  // A primeira instalação (ainda não havia controller) não recarrega; só as
+  // trocas de versão recarregam — uma única vez.
+  if(!swHadController){swHadController=true;return}
+  if(swReloading)return;swReloading=true;location.reload();
+ });
+}
 updateInstallUI();

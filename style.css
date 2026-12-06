@@ -83,6 +83,15 @@ dialog p{margin:.6em 0}
 .pcard{min-width:62px;min-height:88px;padding:0;border-radius:12px;background:#fff;color:var(--ink);border:2px solid #d8e2da;font-size:1.05rem;font-weight:700;box-shadow:0 3px 8px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;overflow:hidden}
 .pcard small{font-size:.75rem;font-weight:600}
 .pcard.sel{border-color:var(--gold);background:#fff8e1;transform:translateY(-8px)}
+/* --- Arrastar a carta / jogo feito / carta comprada (v11) --- */
+.hand .pcard,.hand .domino{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.pcard.dragging,.domino.dragging{position:relative;z-index:5;box-shadow:0 14px 28px rgba(0,0,0,.5);cursor:grabbing;opacity:.96}
+.pcard.drop-hint,.domino.drop-hint{box-shadow:-5px 0 0 var(--gold),0 3px 8px rgba(0,0,0,.25)}
+.pcard.in-meld{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(242,193,78,.55)}
+.meld-badge{position:absolute;top:2px;right:4px;background:var(--gold);color:var(--ink);font-size:.58rem;font-weight:700;border-radius:999px;padding:1px 6px;z-index:2;line-height:1.4;pointer-events:none}
+.meld-note{background:rgba(242,193,78,.18);border:1px solid var(--gold);border-radius:12px;padding:8px 12px;margin:8px 0;font-weight:600}
+.pcard.fresh{border-color:#4ade80;box-shadow:0 0 0 2px #4ade80,0 0 14px rgba(74,222,128,.55)}
+.fresh-badge{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);background:#1f9d55;color:#fff;font-size:.58rem;font-weight:700;border-radius:999px;padding:1px 6px;z-index:2;line-height:1.4;pointer-events:none}
 .pcard.red{color:#b3243b}.pcard.black{color:#123524}
 .pcard.mini{min-width:44px;min-height:62px;font-size:.85rem;pointer-events:none;vertical-align:middle}
 .pcard:disabled{opacity:.55}
@@ -193,3 +202,65 @@ input,select{ min-height:48px }
 /* buraco: jogos na mesa clicáveis para aumentar (v10) */
 .meld-chip{display:inline-block;margin:2px 4px 2px 0;padding:8px 10px;min-height:48px;border-radius:10px;border:1px solid var(--gold);background:rgba(255,248,230,.12);color:inherit;font:inherit;cursor:pointer}
 button.meld-chip:active{transform:scale(.97)}
+/* --- jogos de tabuleiro (v11) --- */
+.board-grid{display:grid;gap:4px;margin:10px 0}
+.board-grid button{min-height:0;padding:0}
+/* Damas 8x8 */
+.damas-board{grid-template-columns:repeat(8,1fr);max-width:min(100%,420px)}
+.dm-cell{aspect-ratio:1;border-radius:6px;background:#f1e6c8;border:0;box-shadow:none;display:flex;align-items:center;justify-content:center}
+.dm-cell.dark{background:#6b4a2b}
+.dm-cell.dest{background:#f2c14e;box-shadow:inset 0 0 0 3px #fff}
+.dm-cell.sel{box-shadow:inset 0 0 0 3px var(--gold),0 0 0 2px var(--gold)}
+.dm-cell:disabled{opacity:1}
+.dm-piece{width:78%;height:78%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem;box-shadow:0 2px 5px rgba(0,0,0,.45)}
+.dm-piece.w{background:radial-gradient(circle at 35% 30%,#fff,#d8cfc0);color:#123524}
+.dm-piece.b{background:radial-gradient(circle at 35% 30%,#4a4a4a,#161616);color:#fff}
+.dm-cell.can .dm-piece{box-shadow:0 0 0 3px var(--gold),0 2px 5px rgba(0,0,0,.45)}
+/* Jogo da Onça: 8 linhas x 5 colunas (triângulo + grade 5x5) */
+.onca-board{grid-template-columns:repeat(5,1fr);max-width:min(100%,380px);gap:6px}
+.onca-empty{background:transparent}
+.onca-cell{aspect-ratio:1;border-radius:50%;background:#e8dcc0;border:2px solid #6b4a2b;box-shadow:none;display:flex;align-items:center;justify-content:center;font-size:1.5rem}
+.onca-cell.dest{background:var(--gold);box-shadow:0 0 0 3px #fff}
+.onca-cell.sel{box-shadow:0 0 0 3px var(--gold),0 0 0 5px #fff}
+.onca-cell:disabled{opacity:1}
+.onca-cell.can{box-shadow:0 0 0 3px var(--gold)}
+.onca-piece{line-height:1}
+/* Ludo 15x15 */
+.ludo-board{grid-template-columns:repeat(15,1fr);gap:1px;max-width:min(100%,420px)}
+.ld-cell{aspect-ratio:1;min-width:0;border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:.55rem;padding:0;border:0;box-shadow:none;overflow:hidden}
+.ld-cell:disabled{opacity:1}
+.ld-empty{background:transparent}
+.ld-track{background:#fff;color:#123524}
+.ld-track.safe{background:#fff8e1}
+.ld-base{border-radius:4px}
+.ld-c0{background:#e23b3b}.ld-c1{background:#1f9d55}.ld-c2{background:#f2c14e}.ld-c3{background:#2b6cb0}
+.ld-home{opacity:.85}
+.ld-center{background:linear-gradient(135deg,#f2c14e,#e8b23a);border-radius:4px;flex-wrap:wrap;gap:1px}
+.ld-pawn{width:80%;height:80%;min-width:14px;min-height:14px;border-radius:50%;color:#fff;font-size:.6rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(0,0,0,.35)}
+.ld-pawn.sm{width:14px;height:14px;min-width:14px;min-height:14px}
+.ld-pawn.mv{box-shadow:0 0 0 2px var(--gold)}
+.dice-big{font-size:3rem;margin:4px 0;text-align:center}
+.pawn-btns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.pawn-btns button{flex:1 1 45%}
+/* Lig 4 */
+.lig4-cols{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:min(100%,420px);margin:10px 0 0}
+.lig4-colbtn{min-height:48px;background:var(--pine2);color:var(--gold);font-size:1.2rem}
+.lig4-board{grid-template-columns:repeat(7,1fr);max-width:min(100%,420px);background:#123524;border-radius:12px;padding:8px}
+.lig4-disc{aspect-ratio:1;border-radius:50%;background:#0a2418;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
+.lig4-disc.red{background:radial-gradient(circle at 35% 30%,#ff6b81,#b3243b)}
+.lig4-disc.yellow{background:radial-gradient(circle at 35% 30%,#ffe98a,#f2c14e)}
+.lig4-disc.win{box-shadow:0 0 0 3px var(--gold),inset 0 2px 6px rgba(0,0,0,.4)}
+/* Batalha Naval 10x10 */
+.naval-board{grid-template-columns:repeat(10,1fr);max-width:min(100%,420px);gap:3px}
+.nv-cell{aspect-ratio:1;border-radius:4px;background:#bfe3f2;color:#123524;font-size:.85rem;border:0;box-shadow:none;display:flex;align-items:center;justify-content:center}
+.nv-cell.ship{background:#2b6cb0;color:#fff}
+.nv-cell.miss{background:#7fb8d4}
+.nv-cell.hit{background:#e2703a;color:#fff}
+.nv-cell.sunk{background:#b3243b;color:#fff}
+.nv-cell.sel{box-shadow:0 0 0 3px var(--gold)}
+.nv-cell:disabled{opacity:1;cursor:default}
+@media(orientation:landscape) and (max-height:600px){
+ .damas-board,.onca-board,.lig4-board,.naval-board{max-width:300px}
+ .ludo-board{max-width:340px}
+ .dm-piece{font-size:1rem}
+}
