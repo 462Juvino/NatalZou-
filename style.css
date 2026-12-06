@@ -38,3 +38,22 @@ nav button{flex:1;max-width:220px;padding:8px 4px;font-size:.92rem}
 #msg.err{background:#5a1420;border-color:#ff6b81}#msg.ok{background:#1f5a3a;border-color:#7ee2a8}
 .chk{display:flex;gap:8px;align-items:center;color:#cfe3d6}.chk input{min-height:0;width:20px;height:20px;accent-color:var(--gold)}
 #auth .mut{font-size:.85rem}
+
+/* v6 — portfólio de jogos em cards */
+.games-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:8px 0 16px}
+.game-card{border-radius:18px;padding:16px;color:var(--snow);display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.game-card h3{margin:0;font-size:1.25rem;color:#fff}
+.game-card p{margin:0;color:#eef5ef}
+.game-emoji{font-size:3rem;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+.game-tags{display:flex;gap:6px;flex-wrap:wrap}
+.game-tags span{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 10px;font-size:.85rem}
+.game-actions{display:flex;gap:8px;margin-top:auto}
+.game-actions button{flex:1}
+.game-actions button.ghost{border-color:#fff;color:#fff}
+/* v6 — modal de regras */
+#rulesDlg{max-width:520px;width:calc(100% - 32px);border:0;border-radius:18px;padding:20px;background:var(--pine2);color:var(--snow);font:400 17px/1.5 Fredoka,system-ui,sans-serif}
+#rulesDlg::backdrop{background:rgba(0,0,0,.6)}
+#rulesDlg h2{margin-top:0;color:var(--gold)}
+#rulesDlg p{margin:.6em 0}
+#ailevel{background:var(--snow);color:var(--ink)}
+@media(max-width:559px){.games-grid{grid-template-columns:1fr 1fr}.game-emoji{font-size:2.4rem}}
