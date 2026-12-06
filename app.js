@@ -19,7 +19,7 @@ const GAME_META={
  cacheta:{emoji:'🃏',grad:'linear-gradient(135deg,#2a6b4a,#123524)',nome:'Cacheta',desc:'11 cartas, compre e descarte até formar os jogos e bater.',tipo:'Jogável',jog:'2 a 4 jogadores'},
  uno:{emoji:'🎴',grad:'linear-gradient(135deg,#b3243b,#f2c14e)',nome:'UNO',desc:'Descarte as cartas, use +2, pular, inverter e coringa. Zere a mão!',tipo:'Jogável',jog:'2 a 4 jogadores'},
  loveletter:{emoji:'💌',grad:'linear-gradient(135deg,#c94f7c,#7a1626)',nome:'Love Letter',desc:'Blefe na corte com 16 cartas. Elimine os rivais ou fique com a carta maior.',tipo:'Jogável',jog:'2 a 4 jogadores'},
- domino:{emoji:'🁣',grad:'linear-gradient(135deg,#f7f9f7,#b9d3c4)',nome:'Dominó',desc:'Encaixe as pedras nas pontas e bata. Some os pontos dos rivais até 100.',tipo:'Jogável',jog:'2 a 4 jogadores'},
+ domino:{emoji:'🁣',grad:'linear-gradient(135deg,#f7f9f7,#b9d3c4)',nome:'Dominó',desc:'O trem vai se montando na mesa: encaixe as pedras nas pontas e bata. Some os pontos dos rivais até 100.',tipo:'Jogável',jog:'2 a 4 jogadores'},
  livre:{emoji:'🔢',grad:'linear-gradient(135deg,#1c4a34,#2a6b4a)',nome:'Placar livre',desc:'Qualquer jogo, qualquer pontuação. Você define os pontos.',tipo:'Placar',jog:'2 ou mais'},
  quiz:{emoji:'🎄',grad:'linear-gradient(135deg,#123524,#b3243b)',nome:'Quiz de Natal',desc:'Banco com mais de 600 perguntas de Natal, sem repetir. Cada acerto vale 10 pontos.',tipo:'Jogável',jog:'1 ou mais'},
  velha:{emoji:'⭕',grad:'linear-gradient(135deg,#f2c14e,#123524)',nome:'Jogo da Velha',desc:'Três em linha para vencer. Jogue com um amigo ou contra a IA, em 3 níveis.',tipo:'Jogo com IA',jog:'1 ou 2 jogadores'},
@@ -36,14 +36,14 @@ const RULES={
  cacheta:{t:'Cacheta — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> vencer 3 rodadas. Ganha a rodada quem bater primeiro.</p><p><b>Como joga:</b> cada um recebe 11 cartas. A vez gira entre todos os jogadores. Na sua vez, compre do monte ou do descarte e descarte 1 carta.</p><p><b>Bater:</b> a batida é automática no descarte: se, depois de descartar, sua mão puder ser dividida em jogos (trincas ou sequências de 3 ou 4 cartas), você bate na hora.</p><p><b>Monte vazio:</b> o descarte é reembaralhado (mantendo a carta do topo) e vira o novo monte.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
  uno:{t:'UNO — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> descartar todas as cartas da mão. Some os pontos das cartas de TODOS os adversários e chegue a 500.</p><p><b>Como joga:</b> jogue uma carta da mesma cor, do mesmo número/símbolo da carta da mesa, ou um coringa. Sem carta jogável, compre 1 carta: se a carta comprada for jogável, você pode jogá-la na hora; senão, toque em “Passar a vez”. A vez gira entre todos os jogadores.</p><p><b>Ações:</b> +2 (o próximo jogador compra 2 e perde a vez), Pular (o próximo jogador perde a vez), Inverter (muda o sentido da vez; com 2 jogadores, você joga de novo), Coringa (escolha a cor) e +4 (o próximo jogador compra 4 e perde a vez).</p><p><b>Monte vazio:</b> um baralho novo é embaralhado com as cartas que não estão nas mãos nem na mesa.</p><p><b>Pontos:</b> números valem o número, ações 20, coringas 50.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
  loveletter:{t:'Love Letter — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> vencer 4 rodadas. Vence a rodada quem for o último jogador vivo ou tiver a carta maior quando o monte acabar.</p><p><b>Como joga:</b> cada um tem 1 carta (1 carta fica oculta fora do jogo). Na sua vez, compre 1 e jogue 1, seguindo o efeito. O alvo dos efeitos é sempre o próximo jogador vivo: Guarda (1) adivinha a carta dele, Padre (2) vê a mão dele, Barão (3) compara as cartas, Aia (4) protege você até sua próxima vez, Príncipe (5) faz ele descartar e comprar outra, Rei (6) troca as mãos, Condessa (7) sem efeito, Princesa (8) — se você a jogar ou descartar, está fora.</p><p><b>Eliminação:</b> quem é eliminado pula a vez até a próxima rodada.</p><p><b>Fichas:</b> 1 por rodada vencida. Quem fizer 4, vence a partida.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
- domino:{t:'Dominó — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> somar 100 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 7 pedras (com 4 jogadores são as 28 pedras do jogo, sem monte). Encaixe uma pedra em uma das pontas, com o mesmo número. Sem pedra, passe a vez.</p><p><b>Bater:</b> quem descartar todas as pedras vence a rodada e soma os pontos das pedras de todos os demais.</p><p><b>Fechou:</b> se todos passarem em sequência, vence quem tiver menos pontos na mão e soma a diferença entre o total dos demais e o seu. Empate no menor total: rodada sem pontos.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
+ domino:{t:'Dominó — regras (clássico, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> somar 100 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 7 pedras (com 4 jogadores são as 28 pedras do jogo, sem monte). O trem vai se montando na mesa: cada pedra jogada tem que encaixar numa das duas pontas abertas, com o mesmo número — a pedra entra com o valor que encaixa virado para dentro e a outra ponta fica aberta. A carroça (pedra dupla, ex.: 5-5) fica atravessada no trem, como no dominó de verdade. As duas pontas abertas estão marcadas em dourado na mesa.</p><p><b>Bater:</b> quem descartar todas as pedras vence a rodada e soma os pontos das pedras de todos os demais.</p><p><b>Fechou:</b> se todos passarem em sequência, vence quem tiver menos pontos na mão e soma a diferença entre o total dos demais e o seu. Empate no menor total: rodada sem pontos.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
  livre:{t:'Placar livre — regras',b:'<p><b>Objetivo:</b> você decide! Vale para qualquer jogo de mesa, cartas ou brincadeira.</p><p><b>Como usa:</b> crie a sala, adicione os jogadores ou times e some os pontos com os botões +10, +50, +100 e +500 (ou “Outro valor”).</p><p><b>Meta:</b> o host pode definir uma meta de pontos em “Mudar meta”.</p>'},
  quiz:{t:'Quiz de Natal — regras',b:'<p><b>Objetivo:</b> acertar o maior número de perguntas. Cada acerto vale 10 pontos.</p><p><b>Como joga:</b> as perguntas são sorteadas de um banco com mais de 600 perguntas de Natal — tradições, Papai Noel, ceia, músicas, filmes, história e curiosidades. Cada jogador responde uma vez por pergunta.</p><p><b>Sem repetir:</b> nenhuma pergunta se repete dentro da mesma sala até o banco acabar; aí o baralho é embaralhado de novo.</p><p><b>Próxima pergunta:</b> o host avança com “Próxima pergunta”. O host encerra quando quiser com “Encerrar partida” e o maior placar vence.</p><p><b>Sozinho:</b> dá para jogar sozinho, no seu ritmo.</p>'},
  velha:{t:'Jogo da Velha — regras',b:'<p><b>Objetivo:</b> fazer 3 em linha: na horizontal, na vertical ou na diagonal.</p><p><b>Como joga:</b> X começa. Cada jogador marca uma casa vazia por vez, alternando.</p><p><b>Empate:</b> se o tabuleiro encher sem ninguém completar a linha, deu velha (empate).</p><p><b>Contra a IA:</b> você é o X e a IA é o O. Escolha o nível: Fácil, Médio ou Difícil.</p>'},
- damas:{t:'Damas — regras (simplificado)',b:'<p><b>Objetivo:</b> capturar todas as peças do rival ou deixá-lo sem lance.</p><p><b>Como joga:</b> tabuleiro 8×8, 12 peças para cada lado, nas casas escuras. As peças andam 1 casa na diagonal, para frente. Toque numa peça destacada e depois numa casa com brilho.</p><p><b>Captura obrigatória:</b> se houver captura, você é obrigado a capturar — pulando por cima da peça rival para a casa vazia logo atrás, para frente <b>ou para trás</b>. Capturas em sequência continuam no mesmo lance: depois de capturar, a mesma peça tem que continuar se puder capturar de novo.</p><p><b>Dama:</b> ao chegar na última fileira, a peça vira dama 👑 e passa a andar e capturar a qualquer distância na diagonal. A promoção encerra o lance (a dama não continua capturando no mesmo lance).</p><p><b>Contra a IA:</b> Fácil joga aleatório; Médio prefere capturas longas e promoção; Difícil evita deixar peça na mira do rival.</p>'},
- onca:{t:'Jogo da Onça — regras (simplificado)',b:'<p><b>Objetivo:</b> jogo tradicional brasileiro, assimétrico: 1 onça contra 14 cachorros.</p><p><b>Tabuleiro:</b> 31 pontos — uma grade 5×5 com um triângulo no topo. A onça começa no vértice do triângulo (a toca); os cachorros começam nas duas primeiras fileiras e nos 4 pontos externos da terceira.</p><p><b>A onça:</b> anda 1 ponto por vez pelas linhas e captura pulando sobre um cachorro para um ponto vazio logo atrás (pode encadear capturas). Vence ao capturar <b>5 cachorros</b>. A onça começa jogando.</p><p><b>Os cachorros:</b> andam 1 ponto por vez pelas linhas e <b>não capturam</b>. Vencem ao cercar a onça até ela não ter nenhum lance legal.</p><p><b>Escolha o lado:</b> contra a IA, você escolhe ser a Onça ou os Cachorros. Em sala, o anfitrião (p1) é a onça e o outro jogador é os cachorros.</p><p><b>Contra a IA:</b> a onça da IA prefere as capturas mais longas; os cachorros da IA tentam fechar as saídas da onça.</p>'},
- ludo:{t:'Ludo — regras (simplificado)',b:'<p><b>Objetivo:</b> levar os 4 peões da sua cor até o centro do tabuleiro. Quem levar os 4 primeiro vence.</p><p><b>Como joga:</b> toque em “Rolar o dado” e depois num peão destacado para mover. Os peões andam no sentido horário pelo caminho.</p><p><b>Sair da base:</b> só com 6 no dado. Cada peão precisa de um 6 para sair.</p><p><b>Captura:</b> cair na casa de um peão rival (fora das casas ⭐ seguras) manda o peão dele de volta para a base.</p><p><b>Casas seguras ⭐:</b> as casas de saída de cada cor e as 4 estrelas — nelas ninguém é capturado.</p><p><b>Jogada extra:</b> tirar 6, capturar um peão ou levar um peão para casa dá direito a rolar o dado de novo. Mas três 6 seguidos passam a vez!</p><p><b>Chegada exata:</b> para entrar no centro, o dado precisa ser exato — se sobrar, o peão não anda.</p><p><b>Contra a IA:</b> você + 3 IAs (4 jogadores). Em sala, de 2 a 4 jogadores.</p>'},
- lig4:{t:'Lig 4 — regras',b:'<p><b>Objetivo:</b> alinhar 4 discos seus — na horizontal, na vertical ou na diagonal.</p><p><b>Como joga:</b> toque numa coluna (▼) para soltar o disco; ele cai na casa mais baixa livre da coluna.</p><p><b>Empate:</b> se o tabuleiro encher sem ninguém alinhar 4, deu empate.</p><p><b>Contra a IA:</b> Fácil joga aleatório; Médio ganha quando pode e bloqueia a sua vitória; Difícil enxerga jogadas futuras e monta armadilhas.</p>'},
+ damas:{t:'Damas — regras (simplificado)',b:'<p><b>Objetivo:</b> capturar todas as peças do rival ou deixá-lo sem lance.</p><p><b>Como joga:</b> tabuleiro 8×8, 12 peças para cada lado, nas casas escuras. As peças andam 1 casa na diagonal, para frente. Toque numa peça com anel dourado e depois numa casa verde ● — só as casas verdes são destinos possíveis; as casas sem marca estão vazias.</p><p><b>Captura obrigatória:</b> se houver captura, você é obrigado a capturar — pulando por cima da peça rival para a casa vazia logo atrás, para frente <b>ou para trás</b>. Capturas em sequência continuam no mesmo lance: depois de capturar, a mesma peça tem que continuar se puder capturar de novo.</p><p><b>Dama:</b> ao chegar na última fileira, a peça vira dama 👑 e passa a andar e capturar a qualquer distância na diagonal. A promoção encerra o lance (a dama não continua capturando no mesmo lance).</p><p><b>Empate:</b> se a mesma posição se repetir 3 vezes ou passarem 60 lances sem nenhuma captura, a partida empata.</p><p><b>Contra a IA:</b> Fácil joga aleatório; Médio prefere capturas longas e promoção; Difícil evita deixar peça na mira do rival.</p>'},
+ onca:{t:'Jogo da Onça — regras (simplificado)',b:'<p><b>Objetivo:</b> jogo tradicional brasileiro, assimétrico: 1 onça contra 14 cachorros.</p><p><b>Tabuleiro:</b> 31 pontos — uma grade 5×5 com um triângulo no topo. A onça começa no vértice do triângulo (a toca); os cachorros começam nas duas primeiras fileiras e nos 4 pontos externos da terceira.</p><p><b>A onça:</b> anda 1 ponto por vez pelas linhas e captura pulando sobre um cachorro para um ponto vazio logo atrás (pode encadear capturas). Vence ao capturar <b>5 cachorros</b>. A onça começa jogando.</p><p><b>Os cachorros:</b> andam 1 ponto por vez pelas linhas e <b>não capturam</b>. Vencem ao cercar a onça até ela não ter nenhum lance legal.</p><p><b>Escolha o lado:</b> contra a IA, você escolhe ser a Onça ou os Cachorros. Em sala, o anfitrião (p1) é a onça e o outro jogador é os cachorros.</p><p><b>Empate:</b> se a mesma posição se repetir 3 vezes ou passarem 60 lances sem nenhuma captura, a partida empata.</p><p><b>Contra a IA:</b> a onça da IA prefere as capturas mais longas; os cachorros da IA tentam fechar as saídas da onça.</p>'},
+ ludo:{t:'Ludo — regras (simplificado)',b:'<p><b>Objetivo:</b> levar os 4 peões da sua cor até o centro do tabuleiro. Quem levar os 4 primeiro vence.</p><p><b>Como joga:</b> toque em “Rolar o dado” e depois num peão com anel dourado para mover — a casa verde ● mostra onde ele vai parar. Os peões andam no sentido horário pelo caminho.</p><p><b>Sair da base:</b> só com 6 no dado. Cada peão precisa de um 6 para sair.</p><p><b>Captura:</b> cair na casa de um peão rival (fora das casas ⭐ seguras) manda o peão dele de volta para a base.</p><p><b>Casas seguras ⭐:</b> as casas de saída de cada cor e as 4 estrelas — nelas ninguém é capturado.</p><p><b>Jogada extra:</b> tirar 6, capturar um peão ou levar um peão para casa dá direito a rolar o dado de novo. Mas três 6 seguidos passam a vez!</p><p><b>Chegada exata:</b> para entrar no centro, o dado precisa ser exato — se sobrar, o peão não anda.</p><p><b>Contra a IA:</b> você + 3 IAs (4 jogadores). Em sala, de 2 a 4 jogadores.</p>'},
+ lig4:{t:'Lig 4 — regras',b:'<p><b>Objetivo:</b> alinhar 4 discos seus — na horizontal, na vertical ou na diagonal.</p><p><b>Como joga:</b> toque numa coluna (▼) para soltar o disco; ele cai na casa mais baixa livre da coluna — o ponto verde mostra onde ele vai parar.</p><p><b>Empate:</b> se o tabuleiro encher sem ninguém alinhar 4, deu empate.</p><p><b>Contra a IA:</b> Fácil joga aleatório; Médio ganha quando pode e bloqueia a sua vitória; Difícil enxerga jogadas futuras e monta armadilhas.</p>'},
  naval:{t:'Batalha Naval — regras (simplificado)',b:'<p><b>Objetivo:</b> afundar todos os navios do rival antes que ele afunde os seus.</p><p><b>Frota:</b> Porta-aviões (5), Encouraçado (4), Cruzador (3), Submarino (3) e Contratorpedeiro (2).</p><p><b>Posicionamento:</b> os navios já nascem posicionados. Toque em “Embaralhar navios” para sortear de novo; para mover um navio, toque nele e depois numa casa vazia (ele mantém a direção); “Girar navio” troca a direção do navio selecionado. Quando estiver pronto, toque em “Pronto para a batalha” — a partida só começa quando os dois posicionarem.</p><p><b>Tiros:</b> na sua vez, toque numa casa do tabuleiro inimigo: 💧 água, 🎯 acerto, 💥 navio afundado. Os tiros alternam entre os jogadores.</p><p><b>Contra a IA:</b> a IA posiciona a frota aleatoriamente e atira no modo caça: depois de um acerto, ela procura ao redor do acerto.</p><p><b>Privacidade:</b> cada jogador só vê os próprios navios e os tiros no tabuleiro do rival.</p>'},
  reversi:{t:'Reversi — regras',b:'<p><b>Objetivo:</b> terminar a partida com mais discos da sua cor no tabuleiro.</p><p><b>Como joga:</b> tabuleiro 8×8. Você joga com as pretas ⚫ e começa; o rival joga com as brancas ⚪. No centro já há 4 discos: 2 pretos e 2 brancos na diagonal.</p><p><b>A jogada:</b> na sua vez, toque num ponto ● — só valem as casas com ponto. Você coloca um disco numa casa vazia de modo a “sanduichar” discos do rival em linha (na horizontal, na vertical ou na diagonal): todos os discos sanduichados entre o seu disco novo e outro disco seu viram da sua cor.</p><p><b>Passar a vez:</b> se você não tiver nenhuma casa com ponto, não tem jogada — toque em “Passar a vez” e o rival joga de novo. Se nenhum dos dois tiver jogada, a partida termina na hora.</p><p><b>Fim de jogo:</b> quando o tabuleiro encher ou ninguém tiver jogada, vence quem tiver mais discos. Empate se os dois tiverem o mesmo número.</p><p><b>Dica:</b> os cantos são as casas mais fortes do jogo — um disco no canto nunca mais vira. Já as casas vizinhas aos cantos são perigosas: elas ajudam o rival a tomar o canto.</p><p><b>Contra a IA:</b> Fácil joga aleatório; Médio prefere cantos e bordas e captura mais discos; Difícil avalia a posição do tabuleiro (cantos valem muito, casas vizinhas aos cantos valem pouco) e pensa 1 lance à frente.</p>'},
  'velha-ia':{t:'Jogo da Velha contra a IA — regras',b:'<p><b>Objetivo:</b> fazer 3 em linha antes da IA. Você é o X e começa; a IA é o O.</p><p><b>Fácil:</b> a IA joga em casas aleatórias. Bom para começar e para as crianças.</p><p><b>Médio:</b> a IA ganha quando pode e bloqueia a sua vitória. Quando não há lance óbvio, prefere o centro e os cantos.</p><p><b>Difícil:</b> a IA joga perfeito (minimax) e nunca perde — no máximo você empata. Desafio para quem já domina o jogo.</p><p><b>Adaptação:</b> com 2 vitórias seguidas, o app sugere subir de nível; com 2 derrotas seguidas, sugere descer. O placar do duelo (você × IA) fica salvo neste aparelho.</p>'}};
@@ -118,6 +118,12 @@ const AI_DONE=new Set();let SEL=new Set(),pendingPlay=null,ORGANIZE=false;
 // Seleção de casa nos tabuleiros (Damas/Onça) e de navio na Batalha Naval:
 // só existe neste aparelho, como a seleção de cartas (SEL).
 let BSEL=null,NAVSEL=null;
+// Animação de movimento nos tabuleiros (v14): fila de jogadas aplicadas
+// localmente (sua, da IA ou do adversário, via diff do tabuleiro). É SÓ
+// deste aparelho — nunca entra no estado do Firebase (o save passa por
+// stateUpdate com o estado puro) e serve para o fantasma deslizar da casa
+// de origem até a de destino na renderização seguinte.
+let MOVE_QUEUE=[];
 // Arrastar carta (v11): estado do arraste em curso e da carta comprada nesta vez.
 let DRAG=null,DRAWN=null,suppressClick=false;
 // Grupos de cartas adjacentes que formam um jogo válido (v11): varre a mão
@@ -311,11 +317,21 @@ function normalizeState(g,s){
    if(!s.ends||typeof s.ends!=='object')s.ends={l:-1,r:-1};
    if(s.ends.l==null)s.ends.l=-1;if(s.ends.r==null)s.ends.r=-1;
    if(s.passes==null)s.passes=0;
+   // v14: salas antigas guardavam o trem em ordem de jogo (sem
+   // orientação). Reconstrói a ordem espacial na leitura; salas novas já
+   // gravam o trem orientado (s.domV===2).
+   if(s.board.length>1&&s.domV!==2){
+    const rebuilt=domChain(s.board,s.ends.l,s.ends.r);
+    if(rebuilt)s.board=rebuilt;
+    s.domV=2;
+   }
    break;
   case 'damas':
    s.board=toArr(s.board,64,'-');
    if(!s.caps||typeof s.caps!=='object')s.caps={};
    seatList(s).forEach(x=>{if(s.caps[x]==null)s.caps[x]=0});
+   if(!Array.isArray(s.hist))s.hist=arrFrom(s.hist);
+   if(s.quiet==null)s.quiet=0;
    // Um mid obsoleto (a peça em cadeia já saiu da casa, ex.: sala antiga
    // salva antes da correção do update) trava o jogo sem lance — descarta.
    if(s.mid){const pc=s.board[s.mid.pos];const ok=s.mid.seat==='p1'?(pc==='w'||pc==='W'):(pc==='b'||pc==='B');if(!ok)delete s.mid}
@@ -325,6 +341,7 @@ function normalizeState(g,s){
    if(s.captured==null)s.captured=0;
    if(!s.side||typeof s.side!=='object')s.side={p1:'onca',p2:'dog'};
    if(!Array.isArray(s.hist))s.hist=arrFrom(s.hist);
+   if(s.quiet==null)s.quiet=0;
    // O mid só vale para a cadeia de capturas da onça ('J').
    if(s.mid&&s.board[s.mid.pos]!=='J')delete s.mid;
    break;
@@ -392,6 +409,10 @@ function render(){
  try{html=rid?roomV(rooms[rid]):tab==='rank'?rankV():tab==='me'?meV():tab==='adm'&&me.role==='admin'?admV():homeV()}
  catch(e){html=`<button class="ghost" data-a="back">Voltar aos jogos</button><h2>Ops, algo deu errado ao abrir esta sala</h2><p class="mut">A sala pode estar com dados de uma versão antiga. Volte aos jogos, apague a sala e crie outra — ou toque em Reiniciar dentro dela.</p><p class="mut">Detalhe: ${esc(e?.message||'erro')}</p>`}
  $('#view').innerHTML=html;
+ // Animação de movimento do tabuleiro (v14): desliza a peça que andou
+ // desde o render anterior. Roda depois do innerHTML, sobre o tabuleiro
+ // já desenhado; não mexe no estado nem no save.
+ if(rid&&rooms[rid])playBoardAnim(rooms[rid]);
  // Se a sala aberta é contra a IA e a vez é dela, ela joga sozinha. É a rede
  // de segurança para salas que nasceram (ou ficaram) com a vez da IA — ex.:
  // Onça com você de cachorros, depois de um reinício. Só roda uma vez por
@@ -683,7 +704,7 @@ function initialState(g,mode,level,seatsArg,extra){
   return {...base,deck:d,hidden,hands,discards,prot,alive}}
  if(g==='domino'){const tiles=[];for(let a=0;a<=6;a++)for(let b=a;b<=6;b++)tiles.push(a+'-'+b);const d=shuffle(tiles);
   dealSeats.forEach(x=>{hands[x]=d.splice(0,7)});
-  return {...base,deck:d,hands,board:[],ends:{l:-1,r:-1},passes:0}}
+  return {...base,deck:d,hands,board:[],ends:{l:-1,r:-1},passes:0,domV:2}}
  return base}
 // --- Jogos de tabuleiro (v11) ---
 function boardInitialState(g,mode,lv,seatsArg,extra){
@@ -697,13 +718,13 @@ function boardInitialState(g,mode,lv,seatsArg,extra){
  if(g==='damas'){const board=Array(64).fill('-');
   for(let r=0;r<3;r++)for(let c=0;c<8;c++)if((r+c)%2===1)board[r*8+c]='b';
   for(let r=5;r<8;r++)for(let c=0;c<8;c++)if((r+c)%2===1)board[r*8+c]='w';
-  return {...base,board,caps:{p1:0,p2:0}}}
+  return {...base,board,caps:{p1:0,p2:0},hist:[board.join('')],quiet:0}}
  if(g==='onca'){const board=Array(31).fill('-');board[25]='J';
   // Cachorros: duas primeiras fileiras (10) + 4 pontos externos da terceira (4) = 14.
   [0,1,2,3,4,5,6,7,8,9,10,11,13,14].forEach(i=>{board[i]='D'});
   const side=(extra&&extra.side)?{p1:extra.side,p2:extra.side==='onca'?'dog':'onca'}:{p1:'onca',p2:'dog'};
   const turn=Object.keys(side).find(k=>side[k]==='onca');
-  return {...base,board,side,captured:0,turn,hist:[board.join('')]}}
+  return {...base,board,side,captured:0,turn,hist:[board.join('')],quiet:0}}
  if(g==='ludo'){const n=occupied.length,cols=n===2?[0,2]:n===3?[0,1,2]:[0,1,2,3];
   const pawns={},colors={};
   // As chaves são os assentos (p1..p4), como nas mãos dos jogos de cartas.
@@ -753,6 +774,17 @@ function damasMoves(board,seat,onlyPos){
  let all=[];for(const pos of positions)all.push(...damasStepsFrom(board,pos));
  const caps=all.filter(m=>m.caps.length);
  return caps.length?caps:all}
+// Empate por repetição e por falta de progresso (v14): a mesma posição
+// pela 3ª vez ou 60 lances sem captura = empate. Sem isso, peças que só
+// andam para frente e para trás (ex.: duas damas) fazem a partida durar
+// para sempre. Chamado sempre que a vez passa para o outro jogador.
+function damasDrawCheck(s){
+ if(!Array.isArray(s.hist))s.hist=[];
+ const key=s.board.join('');
+ s.hist.push(key);if(s.hist.length>60)s.hist=s.hist.slice(-60);
+ if(s.hist.filter(h=>h===key).length>=3)return matchEnd(s,'empate');
+ if((s.quiet||0)>=60)return matchEnd(s,'empate');
+ return null}
 function damasApplyStep(s,seat,from,to){
  const board=s.board,p=board[from];
  const mv=damasStepsFrom(board,from).find(m=>m.to===to);
@@ -760,7 +792,10 @@ function damasApplyStep(s,seat,from,to){
  const legal=damasMoves(board,seat);
  if(!legal.some(m=>m.from===from&&m.to===to))return {over:false,err:'Captura obrigatória: você precisa capturar.'};
  board[to]=p;board[from]='-';
+ // v14: registra a jogada para a animação de deslize (só neste aparelho).
+ noteMoveAnim({game:'damas',path:[from,to],caps:mv.caps.slice(),piece:p});
  mv.caps.forEach(c=>{board[c]='-';s.caps[seat]=(s.caps[seat]||0)+1});
+ if(mv.caps.length)s.quiet=0;else s.quiet=(s.quiet||0)+1;
  const r=Math.floor(to/8);let promoted=false;
  if(p==='w'&&r===0){board[to]='W';promoted=true}
  if(p==='b'&&r===7){board[to]='B';promoted=true}
@@ -772,6 +807,8 @@ function damasApplyStep(s,seat,from,to){
  const opp=seat==='p1'?'p2':'p1';
  if(!damasOwnerPieces(board,opp).length||!damasMoves(board,opp).length){return matchEnd(s,seat)}
  s.turn=opp;
+ const draw=damasDrawCheck(s);
+ if(draw)return draw;
  return {over:false}}
 // Cadeias completas de captura (para a IA): cada lance é {path:[...],caps:[...]}.
 function damasChains(board,seat){
@@ -814,7 +851,10 @@ function damasApplyFull(s,seat,mv){
   if(res.chain&&i===mv.path.length-1){ // cadeia acabou antes do previsto: encerra a vez
    delete s.mid;const opp=seat==='p1'?'p2':'p1';
    if(!damasOwnerPieces(s.board,opp).length){return matchEnd(s,seat)}
-   s.turn=opp;return {over:false}}}
+   s.turn=opp;
+   const draw=damasDrawCheck(s);
+   if(draw)return draw;
+   return {over:false}}}
  return {over:false}}
 // Monte vazio: reembaralha o descarte mantendo a carta do topo (Pife/Cacheta/Buraco).
 function reshuffleDiscard(s){if(s.deck.length||!s.discard||s.discard.length<=1)return;const top=s.discard.pop();s.deck=shuffle(s.discard);s.discard=[top];s.reshuffles=(s.reshuffles||0)+1}
@@ -863,6 +903,8 @@ function oncaApply(s,seat,from,to){
  if(s.mid&&s.mid.pos!==from)return {over:false,err:'Continue capturando com a onça!'};
  const piece=s.board[from];
  s.board[to]=piece;s.board[from]='-';
+ // v14: registra a jogada para a animação de deslize (só neste aparelho).
+ noteMoveAnim({game:'onca',path:[from,to],caps:mv.caps.slice(),piece});
  mv.caps.forEach(c=>{s.board[c]='-';s.captured=(s.captured||0)+1});
  if(side==='onca'&&s.captured>=5){return matchEnd(s,seat)}
  if(mv.caps.length){
@@ -876,10 +918,15 @@ function oncaApply(s,seat,from,to){
  // Repetição: a mesma posição pela 3ª vez = empate. Sem isso, onça e
  // cachorros podem oscilar para frente e para trás para sempre e o jogo
  // nunca termina (travamento relatado na v11).
+ // v14: sem captura em 60 lances também empata (regra dos 50 lances do
+ // xadrez) — a repetição sozinha demorava milhares de lances com jogo
+ // aleatório, porque o tabuleiro da onça tem muitas posições diferentes.
+ if(mv.caps.length)s.quiet=0;else s.quiet=(s.quiet||0)+1;
  if(!Array.isArray(s.hist))s.hist=arrFrom(s.hist);
  const _key=s.board.join('');
  s.hist.push(_key);if(s.hist.length>60)s.hist=s.hist.slice(-60);
  if(s.hist.filter(h=>h===_key).length>=3)return matchEnd(s,'empate');
+ if(s.quiet>=60)return matchEnd(s,'empate');
  s.turn=nextSeat(s,seat);
  return {over:false}}
 function oncaJaguarChains(board,pos){
@@ -959,11 +1006,12 @@ function hintFor(r){
  const g=r.g;
  if(g==='damas'){
   if(s.mid)return 'Continue capturando com a mesma peça! Toque numa casa com brilho.';
-  const caps=damasMoves(s.board,my).some(m=>m.caps.length);
-  return caps?'⚠️ Captura obrigatória! Toque numa peça destacada e depois na casa de destino.':'Sua vez: toque numa peça e depois numa casa com brilho na diagonal.'}
+  const mv=damasMoves(s.board,my),caps=mv.filter(m=>m.caps.length).length;
+  return caps?'⚠️ Captura obrigatória! Você tem '+mv.length+' lance(s), '+caps+' captura(s) — toque numa peça com anel dourado e depois na casa verde ●.':'Sua vez: você tem '+mv.length+' lance(s) possível(is) — toque numa peça com anel dourado e depois numa casa verde ●.'}
  if(g==='onca'){
   if(s.mid)return 'A onça continua capturando! Toque numa casa com brilho.';
-  return s.side[my]==='onca'?'Você é a onça 🐆: toque na onça e depois num ponto vizinho — ou pule um cachorro para capturá-lo. Capture 5 para vencer.':'Você é os cachorros 🐕: toque num cachorro e depois num ponto vizinho vazio. Cerque a onça até ela não ter lance.'}
+  const mv=oncaMoves(s.board,s.side[my]);
+  return s.side[my]==='onca'?`Você é a onça 🐆: você tem ${mv.length} lance(s) — toque na onça e depois num ponto verde ●, ou pule um cachorro para capturá-lo. Capture 5 para vencer.`:`Você é os cachorros 🐕: você tem ${mv.length} lance(s) — toque num cachorro e depois num ponto verde ●. Cerque a onça até ela não ter lance.`}
  if(g==='ludo'){
   if(s.ludoPhase==='roll')return 'Sua vez: toque em 🎲 Rolar o dado.';
   return 'Você tirou '+s.dice+': toque num peão destacado para mover.'}
@@ -1348,13 +1396,26 @@ function loveAiAction(s,seat,level){
 // --- Dominó ---
 function domPips(t){const [a,b]=t.split('-').map(Number);return a+b}
 function domFits(s,tile){if(!s.board.length)return true;const [a,b]=tile.split('-').map(Number);return a===s.ends.l||b===s.ends.l||a===s.ends.r||b===s.ends.r}
+// Regra clássica (v14): o trem fica guardado em ORDEM ESPACIAL, cada pedra
+// orientada "esquerda-direita" (a = valor da esquerda, b = valor da
+// direita). Jogar na esquerda usa unshift, na direita push — antes, tudo
+// ia para o fim do array (ordem de jogo) e o trem na mesa não era o trem
+// de verdade. As pontas abertas são os valores externos do trem.
 function domPlay(s,seat,tile,side){
  const hand=s.hands[seat],idx=hand.indexOf(tile);if(idx<0)return {over:false,err:'Pedra inválida.'};
- if(s.board.length){const [a,b]=tile.split('-').map(Number);
-  if(side==='l'){if(a!==s.ends.l&&b!==s.ends.l)return {over:false,err:'Essa pedra não encaixa na esquerda.'};s.ends.l=a===s.ends.l?b:a}
-  else{if(a!==s.ends.r&&b!==s.ends.r)return {over:false,err:'Essa pedra não encaixa na direita.'};s.ends.r=a===s.ends.r?b:a}
-  s.board.push(tile)}
- else{s.board.push(tile);s.ends={l:tile.split('-')[0]*1,r:tile.split('-')[1]*1}}
+ const [a,b]=tile.split('-').map(Number);
+ if(!s.board.length){s.board.push(tile);s.ends={l:a,r:b}}
+ else if(side==='l'){
+  if(a!==s.ends.l&&b!==s.ends.l)return {over:false,err:'Essa pedra não encaixa na esquerda.'};
+  // A pedra entra com o valor que encaixa virado para dentro (direita).
+  if(a===s.ends.l){s.board.unshift(b+'-'+a);s.ends.l=b}
+  else{s.board.unshift(a+'-'+b);s.ends.l=a}
+ }else{
+  if(a!==s.ends.r&&b!==s.ends.r)return {over:false,err:'Essa pedra não encaixa na direita.'};
+  // A pedra entra com o valor que encaixa virado para dentro (esquerda).
+  if(a===s.ends.r){s.board.push(a+'-'+b);s.ends.r=b}
+  else{s.board.push(b+'-'+a);s.ends.r=a}
+ }
  hand.splice(idx,1);s.passes=0;
  if(!hand.length){const pts=seatList(s).filter(x=>x!==seat).reduce((t,x)=>t+(s.hands[x]||[]).reduce((a,y)=>a+domPips(y),0),0);s.pts[seat]=(s.pts[seat]||0)+pts;s.log='Bateu! +'+pts+' pontos.';
   if(s.pts[seat]>=100)return matchEnd(s,seat);
@@ -1374,11 +1435,58 @@ function domPass(s,seat){
   if(s.pts[winner]>=100)return matchEnd(s,winner);
   Object.assign(s,nextRoundState('domino',s));return {over:false}}
  s.turn=nextSeat(s,seat);return {over:false}}
+// Reconstrói o trem (ordem espacial, orientado esq→dir) a partir de pedras
+// em ordem de jogo e das pontas conhecidas — é o que as salas antigas
+// precisam, porque antes o trem era guardado na ordem em que as pedras
+// foram jogadas. Busca em profundidade: tenta cada pedra que contém a
+// ponta esquerda como primeira e estende para a direita, sempre com o
+// valor que encaixa virado para dentro. Devolve null se não fechar.
+function domChain(tiles,l,r){
+ if(!tiles.length)return [];
+ const vals=tiles.map(t=>t.split('-').map(Number));
+ const used=new Array(tiles.length).fill(false);
+ function dfs(chain,leftEnd,rightEnd){
+  if(chain.length===tiles.length)return rightEnd===r?chain:null;
+  for(let i=0;i<tiles.length;i++){
+   if(used[i])continue;
+   const [a,b]=vals[i];
+   if(a===rightEnd){used[i]=true;const res=dfs([...chain,a+'-'+b],leftEnd,b);used[i]=false;if(res)return res}
+   else if(b===rightEnd){used[i]=true;const res=dfs([...chain,b+'-'+a],leftEnd,a);used[i]=false;if(res)return res}
+  }
+  return null;
+ }
+ for(let i=0;i<tiles.length;i++){
+  const [a,b]=vals[i];
+  if(a===l||b===l){
+   used[i]=true;
+   const first=a===l?a+'-'+b:b+'-'+a;
+   const res=dfs([first],l,a===l?b:a);
+   used[i]=false;
+   if(res)return res;
+  }
+ }
+ return null;
+}
+// O trem montado visualmente (v14): pedras na horizontal, ligadas em
+// sequência, com as duas pontas abertas marcadas. A carroça (pedra dupla)
+// fica atravessada, como no dominó de verdade.
+function domTrainHTML(board,ends){
+ if(!board.length)return '';
+ const tiles=board.map((t,i)=>{
+  const [a,b]=t.split('-').map(Number);
+  const isDouble=a===b;
+  const badge=i===0?'<span class="dom-end-badge">◀ ponta '+ends.l+'</span>':i===board.length-1?'<span class="dom-end-badge">ponta '+ends.r+' ▶</span>':'';
+  const inner='<span class="dom-half">'+pipsHTML(a)+'</span><span class="dom-mid"></span><span class="dom-half">'+pipsHTML(b)+'</span>';
+  return '<span class="dom-train-tile">'+badge+'<span class="domino train'+(isDouble?' cross':'')+'">'+inner+'</span></span>';
+ }).join('<span class="dom-link"></span>');
+ return '<div class="dom-train">'+tiles+'</div>';
+}
 function dominoV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
  const playable=isTurn?s.hands[my].filter(t=>domFits(s,t)):[];
- const table=`<div class="table-area"><p><b>Mesa:</b></p><div class="domino-row">${s.board.length?s.board.map(t=>`<span class="domino" style="pointer-events:none">${domTileHTML(t)}</span>`).join(''):'<span class="mut">Mesa vazia — jogue qualquer pedra.</span>'}</div><p class="mut">Pontas: ${s.ends.l<0?'—':s.ends.l} · ${s.ends.r<0?'—':s.ends.r} · Monte: ${s.deck.length} pedras · Passes seguidos: ${s.passes||0} de ${seatList(s).length}</p></div>`;
- const hand=`<p class="hand-label">Suas pedras — toque numa pedra que encaixe nas pontas.</p>`+handHTML(r,my,{domino:true,disabled:!isTurn})+`<p><button class="ghost" data-a="organize">${ORGANIZE?'✓ Concluir organização':'↔️ Organizar mão'}</button></p>`+moveBarHTML(r)+(isTurn?`<p>${playable.length?`<span class="mut">${playable.length} pedra(s) jogável(is) — as levantadas encaixam.</span>`:`<span class="mut">Sem pedra para jogar.</span> <button data-a="dom-pass">Passar a vez</button>`}</p>`:'');
+ const counts=seatList(s).map(x=>esc(seatName(r,x))+': <b>'+(s.hands[x]||[]).length+'</b> pedra(s)').join(' · ');
+ const table=`<div class="table-area"><p><b>Mesa — o trem de pedras:</b></p>${s.board.length?domTrainHTML(s.board,s.ends):'<span class="mut">Mesa vazia — jogue qualquer pedra para começar o trem.</span>'}<p class="mut">Pontas abertas: <b>◀ ${s.ends.l<0?'—':s.ends.l}</b> · <b>${s.ends.r<0?'—':s.ends.r} ▶</b> · ${counts} · Monte: ${s.deck.length} pedras · Passes seguidos: ${s.passes||0} de ${seatList(s).length}</p></div>`;
+ const hand=`<p class="hand-label">Suas pedras — toque numa pedra que encaixe nas pontas${s.board.length?` (só valem pedras com ${s.ends.l} ou ${s.ends.r})`:''}.</p>`+handHTML(r,my,{domino:true,disabled:!isTurn})+`<p><button class="ghost" data-a="organize">${ORGANIZE?'✓ Concluir organização':'↔️ Organizar mão'}</button></p>`+moveBarHTML(r)+(isTurn?`<p>${playable.length?`<span class="mut">${playable.length} pedra(s) jogável(is) — as levantadas encaixam.</span>`:`<span class="mut">Sem pedra para jogar.</span> <button data-a="dom-pass">Passar a vez</button>`}</p>`:'');
  return {table,hand}}
 function domAiAction(s,seat,level){
  const hand=s.hands[seat],play=hand.filter(t=>domFits(s,t));
@@ -1437,10 +1545,24 @@ function ludoRoll(s,seat){
  else s.sixStreak=0;
  s.ludoPhase='move';
  return {threeSix:false,dice}}
+// Casa do tabuleiro para um número de passos de um peão (v14): -1 é a base,
+// 56 é o centro, 0..50 o caminho e 51..55 a reta final. Usado pela animação
+// de deslize (o caminho casa a casa) e pelo destaque de destino.
+function ludoCellForSteps(s,seat,steps,pi){
+ if(steps==null)return null;
+ if(steps<0)return LUDO_BASE_SLOTS[s.colors[seat]][pi];
+ if(steps===56)return [7,7];
+ const col=s.colors[seat];
+ if(steps<=50)return LUDO_TRACK[(LUDO_START[col]+steps)%52];
+ return LUDO_HOME_COL[col][steps-51]}
 function ludoApplyMove(s,seat,pawn){
  const mv=ludoLegalMoves(s,seat).find(m=>m.pawn===pawn);
  if(!mv)return {over:false,err:'Esse peão não pode andar com o dado.'};
  const col=s.colors[seat];
+ // v14: caminho do peão, casa a casa, para a animação de deslize (só local).
+ {const path=[ludoCellForSteps(s,seat,mv.from,pawn)];
+  for(let st=mv.from+1;st<=mv.to;st++)path.push(ludoCellForSteps(s,seat,st,pawn));
+  noteMoveAnim({game:'ludo',path,caps:[],piece:seat,pi:pawn})}
  s.pawns[seat][pawn]=mv.to;
  let extra=false;
  if(mv.capture){
@@ -1495,6 +1617,8 @@ function lig4WinLine(board){for(const line of LIG4_WINS){const v=board[line[0]];
 function lig4Winner(board){const l=lig4WinLine(board);return l?board[l[0]]:null}
 function lig4Apply(s,seat,col){
  const idx=lig4Drop(s.board,col);if(idx<0)return {over:false,err:'Coluna cheia.'};
+ // v14: o disco cai do alto da coluna — registra para a animação (só local).
+ noteMoveAnim({game:'lig4',path:[{col,above:true},idx],piece:seat,col});
  s.board[idx]=seat;
  if(lig4Winner(s.board)){return matchEnd(s,seat)}
  if(!s.board.includes('-')){return matchEnd(s,'empate')}
@@ -1746,6 +1870,213 @@ async function afterHumanCard(r,s,res){
  if(s.phase==='over'){await saveCard(r,s);return}
  if(s.ai&&isAiSeat(s,s.turn)){aiLoop(r,s);await saveCard(r,s);return}
  await R().update(stateUpdate({s}))}
+// --- Animação de movimento nos tabuleiros (v14) ---
+// O app redesenha o tabuleiro inteiro a cada render (innerHTML), então uma
+// transição CSS na peça não funcionaria: a peça é um elemento novo a cada
+// vez. A animação usa um "fantasma": um elemento clonado que desliza da
+// casa de origem até a de destino sobre o tabuleiro já renderizado, e some.
+// A origem e o destino são descobertos por DIFERENÇA entre o tabuleiro
+// anterior (guardado só neste aparelho, em PREV_ANIM, fora do Firebase) e
+// o atual — funciona para jogada sua, da IA e do adversário em sala, sem
+// tocar no fluxo de save. Quando a jogada foi aplicada aqui (o caminho
+// exato é conhecido, ex.: saltos em cadeia de Damas ou o caminho do peão
+// no Ludo), o registro da fila MOVE_QUEUE dá o caminho casa a casa; senão
+// o fantasma desliza em linha reta da origem ao destino. As peças
+// capturadas somem com um fade na casa onde estavam. Reversi já tem o
+// "pop" de virada e Naval é tiro, não peça — os dois ficam de fora.
+// Posição dos 31 pontos da Onça no grid 8×5 (também usada pelo render).
+const ONCA_POS=(()=>{const p={};for(let i=0;i<25;i++)p[i]=[3+Math.floor(i/5),i%5];p[25]=[0,2];p[26]=[1,1];p[27]=[1,3];p[28]=[2,0];p[29]=[2,2];p[30]=[2,4];return p})();
+let PREV_ANIM=null; // {rid,g,board,pawns,colors} — só local, nunca vai ao Firebase
+function noteMoveAnim(rec){
+ const now=Date.now();
+ // Limpa registros velhos (a animação já tocou ou a sala mudou).
+ MOVE_QUEUE=MOVE_QUEUE.filter(q=>now-q.ts<10000);
+ const last=MOVE_QUEUE[MOVE_QUEUE.length-1];
+ // Cadeia de capturas (Damas/Onça): o mesmo lance continua na casa onde o
+ // anterior terminou — emenda o caminho em vez de criar outro registro.
+ if(last&&last.game===rec.game&&(rec.game==='damas'||rec.game==='onca')
+    &&last.path[last.path.length-1]===rec.path[0]&&now-last.ts<8000){
+  last.path.push(rec.path[1]);last.caps.push(...(rec.caps||[]));last.ts=now;return}
+ MOVE_QUEUE.push({...rec,ts:now});
+ if(MOVE_QUEUE.length>12)MOVE_QUEUE=MOVE_QUEUE.slice(-12)}
+// Diferença entre dois tabuleiros (arrays do mesmo tamanho): devolve os
+// lances {from,to} e as casas que esvaziaram sem virar destino (capturas).
+// null quando não dá para animar: muitas mudanças de uma vez (nova rodada)
+// ou peças que trocaram no lugar (viradas do Reversi). eq compara o valor
+// da peça que saiu com o da que chegou — em Damas, 'w' e 'W' são a mesma
+// peça promovida no caminho, então o teste usa o lado da peça.
+function boardMoveDiff(prev,next,eq){
+ eq=eq||((a,b)=>a===b);
+ if(!Array.isArray(prev)||!Array.isArray(next)||prev.length!==next.length)return null;
+ const emptied=[],filled=[];
+ for(let i=0;i<prev.length;i++){
+  const a=prev[i],b=next[i];
+  if(a===b)continue;
+  if(a!=='-'&&b==='-')emptied.push({i,v:a});
+  else if(a==='-'&&b!=='-')filled.push({i,v:b});
+  else return null;
+ }
+ if(!filled.length||filled.length>2)return null;
+ const used=new Set(),moves=[];
+ for(const f of filled){
+  const e=emptied.find(x=>!used.has(x.i)&&eq(x.v,f.v));
+  if(e){used.add(e.i);moves.push({from:e.i,to:f.i})}
+  else moves.push({from:null,to:f.i}); // sem origem (ex.: disco do Lig 4 caindo)
+ }
+ const removed=emptied.filter(x=>!used.has(x.i)).map(x=>x.i);
+ return {moves,removed}}
+// Diferença entre os peões do Ludo (passos por assento): devolve os peões
+// que andaram {seat,pi,from,to} (casas [r,c]) e as casas de peões
+// capturados (voltaram para a base). null sem o estado anterior.
+function ludoMoveDiff(prevPawns,nextPawns,colors){
+ if(!prevPawns||!nextPawns||!colors)return null;
+ const moves=[],removed=[];
+ const cellOf=(pawns,seat,pi)=>{
+  const st=pawns[seat]&&pawns[seat][pi];
+  if(st==null)return null;
+  if(st<0)return {base:true,seat,pi};
+  if(st===56)return [7,7];
+  const col=colors[seat];
+  if(st<=50)return LUDO_TRACK[(LUDO_START[col]+st)%52];
+  return LUDO_HOME_COL[col][st-51]};
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ for(const seat of Object.keys(nextPawns)){
+  for(let pi=0;pi<4;pi++){
+   const a=cellOf(prevPawns,seat,pi),b=cellOf(nextPawns,seat,pi);
+   if(same(a,b))continue;
+   if(a&&b&&!a.base&&!b.base)moves.push({seat,pi,from:a,to:b});
+   else if(a&&a.base&&b&&!b.base)moves.push({seat,pi,from:LUDO_BASE_SLOTS[colors[seat]][pi],to:b});
+   else if(a&&!a.base&&b&&b.base)removed.push(a); // capturado: voltou para a base
+   else if(a&&!a.base&&!b)removed.push(a);
+   else if(!a&&b)moves.push({seat,pi,from:null,to:b});
+  }}
+ return {moves,removed}}
+function animSnap(r){
+ return {rid,g:r.g,
+  board:Array.isArray(r.s.board)?[...r.s.board]:null,
+  pawns:r.s.pawns?clone(r.s.pawns):null,
+  colors:r.s.colors?{...r.s.colors}:null}}
+function animReduced(){try{return typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
+function animCellEl(boardEl,g,cell){
+ if(!boardEl||!boardEl.children||cell==null)return null;
+ if(g==='ludo'){const c=cell;return boardEl.children[c[0]*15+c[1]]||null}
+ if(g==='onca'){const pos=ONCA_POS[cell];if(!pos)return null;return boardEl.children[pos[0]*5+pos[1]]||null}
+ return boardEl.children[cell]||null}
+function animRect(boardEl,el){
+ const br=boardEl.getBoundingClientRect(),r=el.getBoundingClientRect();
+ return {left:r.left-br.left,top:r.top-br.top,width:r.width,height:r.height}}
+function animPlace(boardEl,pieceHTML,rect,extraCls){
+ const g=document.createElement('div');
+ g.className='anim-ghost'+(extraCls?' '+extraCls:'');
+ g.innerHTML=pieceHTML;
+ g.style.left=rect.left+'px';g.style.top=rect.top+'px';
+ g.style.width=rect.width+'px';g.style.height=rect.height+'px';
+ boardEl.appendChild(g);
+ return g}
+// Desliza o fantasma pelas casas do caminho (uma por vez) e some no fim.
+function animSlide(boardEl,pieceHTML,rects,stepMs,done){
+ if(!rects.length){done&&done();return}
+ const g=animPlace(boardEl,pieceHTML,rects[0]);
+ let i=0;
+ const step=()=>{
+  i++;
+  if(i>=rects.length){setTimeout(()=>{try{g.remove()}catch(e){}done&&done()},80);return}
+  g.style.transition=`left ${stepMs}ms ease, top ${stepMs}ms ease`;
+  g.style.left=rects[i].left+'px';g.style.top=rects[i].top+'px';
+  setTimeout(step,stepMs+40)};
+ setTimeout(step,40)}
+function animFadeOut(boardEl,pieceHTML,rect){
+ const g=animPlace(boardEl,pieceHTML,rect,'anim-cap');
+ setTimeout(()=>{try{g.remove()}catch(e){}},620)}
+function animPieceHTML(g,s,mv,prevBoard){
+ if(g==='damas'){
+  const v=(s.board&&s.board[mv.to])||(prevBoard&&prevBoard[mv.from])||'w';
+  const seat=damasPieceSeat(v)||'p1';
+  return `<span class="dm-piece ${seat==='p1'?'w':'b'}">${damasIsKing(v)?'👑':''}</span>`}
+ if(g==='onca'){
+  const v=(s.board&&s.board[mv.to])||(prevBoard&&prevBoard[mv.from])||'J';
+  return `<span class="onca-piece">${v==='J'?'🐆':'🐕'}</span>`}
+ if(g==='ludo'){
+  const col=s.colors[mv.seat];
+  return `<span class="ld-pawn" style="background:${LUDO_COLORS[col]}">${mv.pi+1}</span>`}
+ if(g==='lig4'){
+  const seat=s.board&&s.board[mv.to];
+  return `<span class="lig4-disc ${seat==='p1'?'red':'yellow'}"></span>`}
+ return ''}
+// Toca a animação da jogada nova depois de um render: compara o tabuleiro
+// anterior com o atual, desliza cada peça que andou (primeiro a sua, depois
+// a da IA, quando as duas vieram no mesmo save) e some com as capturadas.
+// Nunca quebra o render: qualquer problema aqui é engolido em silêncio.
+function playBoardAnim(r){
+ try{
+  if(!r||!r.s||!BOARD.includes(r.g))return;
+  if(r.g==='reversi'||r.g==='naval')return;
+  if(typeof document==='undefined')return;
+  const cur=animSnap(r),prev=PREV_ANIM;PREV_ANIM=cur;
+  if(!prev||prev.rid!==rid||prev.g!==r.g)return; // primeira vez ou outra sala
+  if(animReduced())return;
+  let diff=null;
+  if(r.g==='ludo')diff=ludoMoveDiff(prev.pawns,cur.pawns,cur.colors);
+  else{
+   const eq=r.g==='damas'?(a,b)=>a===b||damasPieceSeat(a)===damasPieceSeat(b):(a,b)=>a===b;
+   diff=boardMoveDiff(prev.board,cur.board,eq);
+  }
+  if(!diff||(!diff.moves.length&&!diff.removed.length))return;
+  const boardEl=document.querySelector('.damas-board, .onca-board, .ludo-board, .lig4-board');
+  if(!boardEl||typeof boardEl.getBoundingClientRect!=='function'||!boardEl.children||!boardEl.children.length)return;
+  const now=Date.now();
+  MOVE_QUEUE=MOVE_QUEUE.filter(q=>now-q.ts<10000);
+  // Casas capturadas: a peça some com fade onde estava.
+  for(const cell of diff.removed){
+   const el=animCellEl(boardEl,r.g,cell);
+   if(!el)continue;
+   const v=prev.board?prev.board[cell]:null;
+   const html=r.g==='onca'?`<span class="onca-piece">${v==='J'?'🐆':'🐕'}</span>`
+    :`<span class="dm-piece ${damasPieceSeat(v)==='p1'?'w':'b'}">${damasIsKing(v)?'👑':''}</span>`;
+   animFadeOut(boardEl,html,animRect(boardEl,el));
+  }
+  // Jogadas, uma depois da outra: a sua e depois a da IA.
+  const jobs=diff.moves.map(mv=>{
+   let q=null;
+   if(r.g==='ludo')q=MOVE_QUEUE.find(x=>x.game==='ludo'&&x.seat===mv.seat&&x.pi===mv.pi);
+   else q=MOVE_QUEUE.find(x=>x.game===r.g&&x.path&&x.path.length>=2&&x.path[0]===mv.from&&x.path[x.path.length-1]===mv.to);
+   if(q)MOVE_QUEUE.splice(MOVE_QUEUE.indexOf(q),1);
+   return {mv,q};
+  });
+  let chain=Promise.resolve();
+  for(const {mv,q} of jobs){
+   chain=chain.then(()=>new Promise(res=>{
+    try{
+     const pieceHTML=animPieceHTML(r.g,r.s,mv,prev.board);
+     if(!pieceHTML){res();return}
+     const rects=[];
+     if(r.g==='lig4'){
+      // O disco cai do alto da coluna até a casa.
+      const col=mv.to%7,topEl=boardEl.children[col];
+      const landEl=animCellEl(boardEl,r.g,mv.to);
+      if(!landEl){res();return}
+      const land=animRect(boardEl,landEl);
+      const top=topEl?animRect(boardEl,topEl):land;
+      rects.push({left:land.left,top:-land.height-6,width:land.width,height:land.height});
+      rects.push(land);
+      animSlide(boardEl,pieceHTML,rects,380,res);return;
+     }
+     let cells=null;
+     if(q&&q.path&&q.path.length>=2)cells=q.path;
+     else if(mv.from!=null)cells=[mv.from,mv.to];
+     else cells=[mv.to];
+     for(const cell of cells){
+      const el=animCellEl(boardEl,r.g,cell);
+      if(!el){rects.length=0;break}
+      rects.push(animRect(boardEl,el));
+     }
+     if(rects.length<2){res();return}
+     animSlide(boardEl,pieceHTML,rects,cells.length>2?260:420,res);
+    }catch(e){res()}
+   }));
+  }
+ }catch(e){}
+}
 // --- Visão dos jogos de tabuleiro (v11) ---
 function boardScoreLine(r){
  const s=r.s,n=seatList(s).length;
@@ -1779,39 +2110,59 @@ function boardGameV(r){
  return h}
 function damasV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
- const legal=isTurn?damasMoves(s.board,my,s.mid?s.mid.pos:undefined):[];
+ // v14: quando uma peça está selecionada, só os destinos DELA brilham —
+ // antes, os destinos de todas as peças brilhavam juntos e ninguém sabia
+ // para onde a peça escolhida podia ir.
+ const allMoves=isTurn?damasMoves(s.board,my,s.mid?s.mid.pos:undefined):[];
+ const legal=isTurn&&BSEL!=null&&!s.mid?damasMoves(s.board,my,BSEL):allMoves;
  const dests=new Set(legal.map(m=>m.to)),froms=new Set(legal.map(m=>m.from));
+ const nCaps=allMoves.filter(m=>m.caps.length).length;
  const oppSeat=my==='p1'?'p2':'p1';
  const table=`<div class="table-area"><div class="board-grid damas-board">${s.board.map((p,i)=>{
   const rr=Math.floor(i/8),cc=i%8,dark=(rr+cc)%2===1;
-  const cls=['dm-cell',dark?'dark':'light',BSEL===i?'sel':'',dests.has(i)?'dest':'',froms.has(i)?'can':''].filter(Boolean).join(' ');
-  const piece=p?`<span class="dm-piece ${p==='w'||p==='W'?'w':'b'}">${(p==='W'||p==='B')?'👑':''}</span>`:'';
-  return `<button class="${cls}" data-a="damas-cell" data-i="${i}" ${(!isTurn||!dark)?'disabled':''} aria-label="Casa ${rr+1},${cc+1}">${piece}</button>`}).join('')}</div>
+  const isDest=dests.has(i);
+  const cls=['dm-cell',dark?'dark':'light',BSEL===i?'sel':'',isDest?'dest':'',froms.has(i)?'can':''].filter(Boolean).join(' ');
+  // v14: o bug que deixava o tabuleiro "esquisito" — `p?` é verdadeiro
+  // para '-' (casa vazia), então TODAS as casas mostravam uma peça preta
+  // e não dava para saber o que era vazio, peça ou destino. Agora só há
+  // peça quando a casa tem peça de verdade.
+  const piece=p&&p!=='-'?`<span class="dm-piece ${p==='w'||p==='W'?'w':'b'}">${(p==='W'||p==='B')?'👑':''}</span>`:'';
+  const dot=isDest&&(!p||p==='-')?'<span class="dm-dot"></span>':'';
+  return `<button class="${cls}" data-a="damas-cell" data-i="${i}" ${(!isTurn||!dark)?'disabled':''} aria-label="Casa ${rr+1},${cc+1}${isDest?' — destino possível':p&&p!=='-'?' — peça':''}">${piece}${dot}</button>`}).join('')}</div>
+  <p class="board-legend"><span class="lg-dot"></span> casa verde = para onde você pode ir &nbsp;·&nbsp; <span class="lg-ring"></span> anel dourado = peça que pode mover &nbsp;·&nbsp; casa sem marca = vazia</p>
   <p class="mut">Suas peças: ${my?damasOwnerPieces(s.board,my).length:'—'} · Peças do rival: ${my?damasOwnerPieces(s.board,oppSeat).length:'—'} · Capturas: você ${s.caps?.[my]||0} × ${s.caps?.[oppSeat]||0} rival</p></div>`;
- const hand=`<p class="hand-label">${s.mid?'Continue capturando com a mesma peça!':(isTurn?'Toque numa peça com brilho e depois numa casa com brilho.':'Aguarde sua vez.')}</p><p class="mut">Captura é obrigatória — para frente e para trás. Capturas em sequência continuam no mesmo lance. Ao chegar na última fileira, a peça vira dama 👑 e anda qualquer distância na diagonal. Você joga com as peças claras (embaixo); o rival, com as escuras.</p>`;
+ const hand=`<p class="hand-label">${s.mid?'Continue capturando com a mesma peça!':(isTurn?`Sua vez: você tem ${allMoves.length} lance(s)${nCaps?` — ${nCaps} captura(s) obrigatória(s)`:''}. Toque numa peça com anel dourado e depois numa casa verde ●.`:'Aguarde sua vez.')}</p><p class="mut">Captura é obrigatória — para frente e para trás. Capturas em sequência continuam no mesmo lance. Ao chegar na última fileira, a peça vira dama 👑 e anda qualquer distância na diagonal. Você joga com as peças claras (embaixo); o rival, com as escuras.</p>`;
  return {table,hand}}
 function oncaV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
  const side=my?s.side[my]:null;
- const legal=isTurn?oncaMoves(s.board,side,s.mid?s.mid.pos:undefined):[];
+ // v14: como nas Damas, com uma peça selecionada só os destinos dela
+ // brilham — e todo destino vazio ganha um ponto verde bem visível.
+ const allMoves=isTurn?oncaMoves(s.board,side,s.mid?s.mid.pos:undefined):[];
+ const legal=isTurn&&BSEL!=null&&!s.mid?oncaMoves(s.board,side,BSEL):allMoves;
  const dests=new Set(legal.map(m=>m.to)),froms=new Set(legal.map(m=>m.from));
- const posOf={25:[0,2],26:[1,1],27:[1,3],28:[2,0],29:[2,2],30:[2,4]};
- for(let i=0;i<25;i++)posOf[i]=[3+Math.floor(i/5),i%5];
+ const posOf=ONCA_POS;
  const grid=Array(40).fill(null);
  for(const [node,[rr,cc]] of Object.entries(posOf))grid[rr*5+cc]=+node;
  const table=`<div class="table-area"><div class="board-grid onca-board">${grid.map(node=>{
   if(node===null)return '<span class="onca-empty"></span>';
   const p=s.board[node];
-  const cls=['onca-cell',BSEL===node?'sel':'',dests.has(node)?'dest':'',froms.has(node)?'can':''].filter(Boolean).join(' ');
+  const isDest=dests.has(node);
+  const cls=['onca-cell',BSEL===node?'sel':'',isDest?'dest':'',froms.has(node)?'can':''].filter(Boolean).join(' ');
   const piece=p==='J'?'<span class="onca-piece jag">🐆</span>':p==='D'?'<span class="onca-piece dog">🐕</span>':'';
-  return `<button class="${cls}" data-a="onca-cell" data-i="${node}" ${!isTurn?'disabled':''} aria-label="Ponto ${node+1}">${piece}</button>`}).join('')}</div>
+  const dot=isDest&&!piece?'<span class="dm-dot"></span>':'';
+  return `<button class="${cls}" data-a="onca-cell" data-i="${node}" ${!isTurn?'disabled':''} aria-label="Ponto ${node+1}${isDest?' — destino possível':piece?' — peça':''}">${piece}${dot}</button>`}).join('')}</div>
+  <p class="board-legend"><span class="lg-dot"></span> ponto verde = para onde você pode ir &nbsp;·&nbsp; <span class="lg-ring"></span> anel dourado = peça que pode mover &nbsp;·&nbsp; ponto sem marca = vazio</p>
   <p class="mut">Onça capturou ${s.captured||0} de 5 cachorros · Cachorros restantes: ${14-(s.captured||0)} · ${side==='onca'?'Você é a onça 🐆':side==='dog'?'Você é os cachorros 🐕':''}</p></div>`;
- const hand=`<p class="hand-label">${s.mid?'A onça continua capturando!':(isTurn?'Toque numa peça com brilho e depois num ponto com brilho.':'Aguarde sua vez.')}</p><p class="mut">A onça anda 1 ponto e captura pulando sobre um cachorro para um ponto vazio logo atrás — pode encadear capturas. Os cachorros andam 1 ponto e não capturam: o objetivo é cercar a onça até ela não ter lance.</p>`;
+ const hand=`<p class="hand-label">${s.mid?'A onça continua capturando!':(isTurn?`Sua vez: você tem ${allMoves.length} lance(s) possível(is). Toque numa peça com anel dourado e depois num ponto verde ●.`:'Aguarde sua vez.')}</p><p class="mut">A onça anda 1 ponto e captura pulando sobre um cachorro para um ponto vazio logo atrás — pode encadear capturas. Os cachorros andam 1 ponto e não capturam: o objetivo é cercar a onça até ela não ter lance.</p>`;
  return {table,hand}}
 function ludoV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
  const moves=isTurn&&s.ludoPhase==='move'?ludoLegalMoves(s,my):[];
  const movable=new Set(moves.map(m=>m.pawn));
+ // v14: as casas para onde o peão pode ir ganham destaque verde com ponto —
+ // antes, só o peão tinha anel e não dava para ver onde ele ia parar.
+ const destKeys=new Set(moves.map(m=>{const c=ludoCellForSteps(s,my,m.to,m.pawn);return c?c.join(','):null}).filter(Boolean));
  const pawnsAt={},baseSlotOf={};
  for(const x of seatList(s)){
   (s.pawns[x]||[]).forEach((steps,pi)=>{
@@ -1831,11 +2182,11 @@ function ludoV(r){
   }else if(info.type==='track'){
    const ps=pawnsAt[key]||[],safe=LUDO_SAFE.has(info.trackIdx);
    const inner=ps.map(p=>`<span class="ld-pawn${movable.has(p.pi)&&p.seat===my?' mv':''}" style="background:${LUDO_COLORS[s.colors[p.seat]]}">${p.pi+1}</span>`).join('');
-   cellsHtml+=`<button class="ld-cell ld-track${safe?' safe':''}" data-a="ludo-cell" data-r="${rr}" data-c="${cc}" ${(!isTurn||s.ludoPhase!=='move')?'disabled':''}>${safe&&!ps.length?'⭐':''}${inner}</button>`;
+   cellsHtml+=`<button class="ld-cell ld-track${safe?' safe':''}${destKeys.has(key)?' ld-dest':''}" data-a="ludo-cell" data-r="${rr}" data-c="${cc}" ${(!isTurn||s.ludoPhase!=='move')?'disabled':''}>${safe&&!ps.length?'⭐':''}${destKeys.has(key)&&!ps.length?'<span class="ld-dot"></span>':''}${inner}</button>`;
   }else if(info.type==='home'){
    const ps=pawnsAt[key]||[];
    const inner=ps.map(p=>`<span class="ld-pawn${movable.has(p.pi)&&p.seat===my?' mv':''}" style="background:${LUDO_COLORS[s.colors[p.seat]]}">${p.pi+1}</span>`).join('');
-   cellsHtml+=`<button class="ld-cell ld-home ld-c${info.color}" data-a="ludo-cell" data-r="${rr}" data-c="${cc}" ${(!isTurn||s.ludoPhase!=='move')?'disabled':''}>${inner}</button>`;
+   cellsHtml+=`<button class="ld-cell ld-home ld-c${info.color}${destKeys.has(key)?' ld-dest':''}" data-a="ludo-cell" data-r="${rr}" data-c="${cc}" ${(!isTurn||s.ludoPhase!=='move')?'disabled':''}>${destKeys.has(key)&&!ps.length?'<span class="ld-dot"></span>':''}${inner}</button>`;
   }else cellsHtml+=`<span class="ld-cell ld-empty"></span>`}
  const diceFace=['','⚀','⚁','⚂','⚃','⚄','⚅'];
  const table=`<div class="table-area"><div class="board-grid ludo-board">${cellsHtml}</div>
@@ -1844,7 +2195,7 @@ function ludoV(r){
   const can=movable.has(pi);
   const label=steps===-1?`Peão ${pi+1} — na base`:steps===56?`Peão ${pi+1} — em casa ✓`:steps<=50?`Peão ${pi+1} — casa ${steps}`:`Peão ${pi+1} — reta final`;
   return `<button data-a="ludo-pawn" data-p="${pi}" ${can?'':'disabled'}>${label}</button>`}).join(''):'';
- const hand=`<p class="hand-label">${isTurn?(s.ludoPhase==='roll'?'Sua vez: role o dado.':'Você tirou '+s.dice+' — toque num peão para mover.'):'Aguarde sua vez.'}</p>
+ const hand=`<p class="hand-label">${isTurn?(s.ludoPhase==='roll'?'Sua vez: role o dado.':`Você tirou ${s.dice} — ${moves.length} peão(ões) pode(m) andar. Toque num peão com anel dourado (a casa verde ● é o destino).`):'Aguarde sua vez.'}</p>
  <p><button class="gold" data-a="ludo-roll" ${isTurn&&s.ludoPhase==='roll'?'':'disabled'}>🎲 Rolar o dado</button></p>
  ${s.dice?`<p class="dice-big">${diceFace[s.dice]}</p>`:''}
  <div class="pawn-btns">${pawnBtns}</div>
@@ -1853,10 +2204,19 @@ function ludoV(r){
 function lig4V(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
  const winLine=lig4WinLine(s.board),winSet=new Set(winLine||[]);
+ // v14: a casa mais baixa livre de cada coluna ganha um ponto verde — é
+ // onde o disco vai parar quando você tocar na coluna.
+ const nextCells=isTurn?new Set([0,1,2,3,4,5,6].map(c=>lig4Drop(s.board,c)).filter(i=>i>=0)) : new Set();
  const table=`<div class="table-area"><div class="lig4-cols">${[0,1,2,3,4,5,6].map(c=>`<button class="lig4-colbtn" data-a="lig4-col" data-c="${c}" ${isTurn?'':'disabled'}>▼</button>`).join('')}</div>
  <div class="board-grid lig4-board">${s.board.map((v,i)=>{
-  const cls=v?`lig4-disc ${v==='p1'?'red':'yellow'}${winSet.has(i)?' win':''}`:'lig4-disc empty';
-  return `<span class="${cls}"></span>`}).join('')}</div>
+  // v14: o mesmo bug das Damas — `v?` é verdadeiro para '-' (casa vazia),
+  // então TODAS as casas mostravam um disco amarelo. Agora só há disco
+  // quando a casa tem disco de verdade.
+  const has=v&&v!=='-';
+  const cls=has?`lig4-disc ${v==='p1'?'red':'yellow'}${winSet.has(i)?' win':''}`:'lig4-disc empty'+(nextCells.has(i)?' next':'');
+  const dot=!has&&nextCells.has(i)?'<span class="lig4-nextdot"></span>':'';
+  return `<span class="${cls}">${dot}</span>`}).join('')}</div>
+ <p class="board-legend"><span class="lg-dot"></span> ponto verde = onde o disco vai cair na coluna</p>
  <p class="mut">${esc(seatName(r,'p1'))} 🔴 × 🟡 ${esc(seatName(r,'p2'))}</p></div>`;
  const hand=`<p class="hand-label">${isTurn?'Sua vez: toque numa coluna (▼) para soltar o disco.':'Aguarde sua vez.'}</p><p class="mut">Vence quem alinhar 4 discos — na horizontal, na vertical ou na diagonal. Os discos caem na casa mais baixa livre da coluna.</p>`;
  return {table,hand}}

@@ -1,18 +1,18 @@
-// NatalZou! — service worker v13 (PWA). Cache dos arquivos locais; Firebase continua online.
+// NatalZou! — service worker v14 (PWA). Cache dos arquivos locais; Firebase continua online.
 //
-// Como as atualizações chegam (v13):
+// Como as atualizações chegam (v14):
 // - O HTML (index.html / navegação) é network-first: nunca é servido velho,
 //   porque é ele que aponta para os arquivos da versão nova.
 // - Os demais arquivos são cache-first pela URL COMPLETA, com o ?v= valendo:
 //   app.js?v=13 e app.js?v=12 são entradas diferentes no cache, então a
 //   versão na URL fura o cache. (Antes, o match ignorava a query da URL
 //   e devolvia o arquivo velho mesmo depois da atualização.)
-// - O cache tem o nome da versão (natalzou-v13): ao publicar uma versão nova
+// - O cache tem o nome da versão (natalzou-v14): ao publicar uma versão nova
 //   o activate apaga os caches antigos. O service worker novo assume sozinho
 //   (skipWaiting + clients.claim) e o app recarrega a página uma vez quando o
 //   controle troca (ver app.js, bloco de atualização do PWA).
-const CACHE = 'natalzou-v13';
-const VERSION = '13';
+const CACHE = 'natalzou-v14';
+const VERSION = '14';
 const FILES = ['./', 'index.html', 'manifest.json', 'style.css?v=' + VERSION, 'app.js?v=' + VERSION, 'quiz-questions.js?v=' + VERSION, 'firebase-config.js?v=' + VERSION];
 function isHTMLRequest(request, url) {
   return request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('/') || url.pathname.endsWith('index.html');
