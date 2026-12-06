@@ -160,3 +160,36 @@ dialog p{margin:.6em 0}
 @media(min-width:700px) and (orientation:landscape){
  .game-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:6px 20px;align-items:start}
 }
+/* --- v10: adversários ao redor da mesa, animações e alvos de 48px --- */
+button{ min-height:48px }
+input,select{ min-height:48px }
+.opponents{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.opp{flex:1 1 120px;min-width:120px;display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.25);border:2px solid rgba(255,255,255,.18);border-radius:14px;padding:8px 10px;transition:border-color .18s ease,box-shadow .18s ease,opacity .18s ease}
+.opp.turn{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 4px 14px rgba(0,0,0,.35)}
+.opp.empty{opacity:.55;border-style:dashed}
+.opp.dead{opacity:.55}
+.opp-avatar{width:40px;height:40px;min-width:40px;border-radius:50%;background:var(--gold);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:1.25rem;font-weight:700}
+.opp-info{display:flex;flex-direction:column;min-width:0}
+.opp-info b{font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opp-info small{color:var(--mut);font-size:.82rem}
+.opp-turn{margin-left:auto;color:var(--gold);font-size:.8rem;font-weight:700;white-space:nowrap}
+.peek-banner{background:rgba(242,193,78,.18);border:1px solid var(--gold);border-radius:12px;padding:10px 14px;margin:10px 0;font-weight:600}
+/* animações suaves ao jogar/comprar (sem travar; respeita redução de movimento) */
+.pcard,.domino{transition:transform .18s ease,box-shadow .18s ease,opacity .18s ease,border-color .18s ease}
+.table-area{transition:opacity .18s ease}
+@media(prefers-reduced-motion:no-preference){
+ .hand .pcard,.hand .domino{animation:dealIn .22s ease-out}
+ @keyframes dealIn{from{transform:translateY(8px);opacity:0}}
+}
+/* dominó: as pedras das pontas (primeira e última da mesa) ganham destaque */
+.domino-row .domino:first-child,.domino-row .domino:last-child{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+/* barra de mover a carta (reordenar a mão, v10) */
+.move-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:rgba(0,0,0,.25);border:1px solid var(--gold);border-radius:12px;padding:8px 12px;margin:8px 0}
+.move-bar button{min-height:48px}
+/* velha e quiz: tabuleiro maior e legível no celular */
+.board{max-width:min(100%,400px)}
+.cell{font-size:2.8rem;min-height:64px}
+.opt{min-height:48px}
+/* buraco: jogos na mesa clicáveis para aumentar (v10) */
+.meld-chip{display:inline-block;margin:2px 4px 2px 0;padding:8px 10px;min-height:48px;border-radius:10px;border:1px solid var(--gold);background:rgba(255,248,230,.12);color:inherit;font:inherit;cursor:pointer}
+button.meld-chip:active{transform:scale(.97)}
