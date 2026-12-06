@@ -1,5 +1,5 @@
-// NatalZou! — service worker v8 (PWA). Cache dos arquivos locais; Firebase continua online.
-const CACHE = 'natalzou-v8';
+// NatalZou! — service worker v9 (PWA). Cache dos arquivos locais; Firebase continua online.
+const CACHE = 'natalzou-v9';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'firebase-config.js', 'manifest.json'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

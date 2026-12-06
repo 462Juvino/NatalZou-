@@ -6,7 +6,16 @@
 5. Suba `index.html`, `style.css`, `firebase-config.js`, `app.js`, `manifest.json` e `sw.js` no GitHub → Settings → Pages → branch `main`.
 6. Crie sua conta no site. No console: Realtime Database → `users/seuusuario/role` → troque `player` por `admin`.
 
-## Novidades da versão 8
+## Novidades da versão 9
+- **Pife e Cacheta agora podem ser vencidos (bug corrigido):** o botão "Bater!" só aparecia com a mão cheia, que nunca fecha os jogos. Agora a batida acontece automaticamente no descarte: se a mão restante (9 cartas no Pife, 11 na Cacheta) formar os jogos, a rodada é sua. A IA faz o mesmo — ela procura um descarte que feche a mão. O botão "Baixar jogo" foi removido nesses dois jogos e o passo a passo ficou na tela: 1 Comprar → 2 Descartar → 3 Bater (automático).
+- **Buraco com o fluxo à vista:** indicador de passos (1 Comprar → 2 Baixar jogo → 3 Descartar) e os jogos baixados dos dois jogadores visíveis na mesa.
+- **UNO com cara de UNO:** carta grande e arredondada com a cor forte de fundo (vermelho, verde, azul, amarelo), oval branca no centro com o número/símbolo bem grande, índices nos cantos e coringa preto com 4 cores. Carta jogável fica levantada e com brilho dourado; a que não pode ser jogada fica apagada. O monte virou uma pilha de cartas viradas e a carta da mesa aparece maior.
+- **Outros jogos com o mesmo capricho:** cartas de baralho brancas com valor e naipe nos cantos e naipe grande no centro (vermelho para copas/ouros, preto para espadas/paus), pedras de dominó verticais com bolinhas desenhadas e cartas do Love Letter como cartas de personagem (número, nome e efeito curto).
+- **Celular em retrato e paisagem:** a mão virou um leque com rolagem suave e cartas levemente sobrepostas, sem rolagem horizontal confusa; alvos de toque de no mínimo 48px. Em paisagem, a tela do jogo se divide em duas colunas (mesa e placar à esquerda, mão à direita) sem cortar nada.
+- **Sempre claro o que fazer:** cada jogo mostra uma barra de vez com a instrução do momento ("Sua vez: toque numa carta levantada", "Passo 1 de 3: compre do monte ou do descarte", "Toque numa pedra que encaixe", etc.).
+- **Outros consertos:** empate no fechamento do Dominó não trava mais a partida (a rodada termina sem pontos); Love Letter não quebra quando o monte acaba no meio do efeito do Príncipe; a IA do Love Letter agora usa o Barão quando tem carta alta.
+
+## Versão 8 (anterior)
 - **Correção do botão “Criar sala”:** na v7, clicar em “Contra a IA” e depois em “Criar sala” não fazia nada, por causa de uma corrida entre o fechamento do modal e a abertura do seguinte no celular. Corrigido: o fechamento do modal agora ignora o evento atrasado, e o teste com esse atraso passa.
 - **Contra a IA vai direto para o jogo:** não pede mais nome de sala nem grupo — a sala contra a IA é criada sozinha e o jogo já começa. “Abrir sala” continua pedindo nome, grupo e sala privada.
 - **Sem lista de jogos:** o portfólio em cards é a única entrada dos jogos. A barra com o seletor de jogos foi removida; o grupo é escolhido dentro do modal de criar sala.
@@ -31,7 +40,7 @@ As regras de cada jogo estão no modal “Regras” de cada card e dentro da sal
 
 ## Arquivos
 - `index.html`, `style.css`, `app.js`, `firebase-config.js` — o site.
-- `manifest.json`, `sw.js` (cache `natalzou-v8`) — PWA / instalação como app.
+- `manifest.json`, `sw.js` (cache `natalzou-v9`) — PWA / instalação como app.
 - `database.rules.json` — regras do Realtime Database.
 
 ## Versão 6 (anterior)

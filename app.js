@@ -69,7 +69,7 @@ function aiSuggestion(g){const s=aiStats(g),ord=['facil','medio','dificil'],i=or
  return ''}
 function openRules(g){const r=RULES[g]||RULES.velha,dlg=$('#rulesDlg');if(!dlg)return;
  $('#rulesTitle').textContent=r.t;$('#rulesBody').innerHTML=r.b;if(typeof dlg.showModal==='function')dlg.showModal();else dlg.hidden=false}
-// --- Modal e toast (v8): substituem prompt/alert/confirm ---
+// --- Modal e toast (v9): substituem prompt/alert/confirm ---
 let dlgResolve=null,dlgIgnoreClose=false,toastTimer=null;
 function toast(msg,kind){const t=$('#toast');if(!t)return;t.textContent=msg;t.className=kind||'';t.hidden=false;
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true},3800)}
@@ -162,7 +162,7 @@ function render(){
   if(r.winner==='empate')aiRecord(r.g,'draw');else if(r.winner===me.k)aiRecord(r.g,'win');else if(r.winner==='ia')aiRecord(r.g,'loss')}
 }
 
-// --- Fluxo de entrada no jogo (v8) ---
+// --- Fluxo de entrada no jogo (v9) ---
 async function openPlay(g){
  const m=GAME_META[g];
  if(g==='livre')return openCreate(g,'mp',null);
@@ -302,7 +302,8 @@ function quizV(r,P,s,done){
 function velhaV(P,s,done){
  const b=s.b||'---------',mine=s.x===me.k?'X':s.o===me.k?'O':'';
  const oLabel=s.ai?'🤖 IA NatalZou':esc(P[s.o]||'aguardando jogador');
- return `<p class="mut">X: ${esc(P[s.x]||'—')} | O: ${oLabel} | Vez de ${s.t}${mine?` (você é ${mine})`:' (você assiste)'}</p><div class="board">${[...b].map((c,i)=>`<button class="cell" data-a="cell" data-i="${i}" ${c!=='-'||done||!s.o||s.t!==mine?'disabled':''}>${c==='-'?'':c}</button>`).join('')}</div>${s.ai?'<p class="mut">Modo solo contra a IA — a IA joga logo após você.</p>':''}`;
+  const turnHint=done?'':(s.t===mine?'▶️ Sua vez: toque numa casa vazia do tabuleiro.':(s.o?'⏳ Vez de '+esc(s.t)+'…':'⏳ Aguardando o segundo jogador…'));
+return `<p class="mut">X: ${esc(P[s.x]||'—')} | O: ${oLabel} | Vez de ${s.t}${mine?` (você é ${mine})`:' (você assiste)'}</p><p class="turn-banner">${esc(turnHint)}</p><div class="board">${[...b].map((c,i)=>`<button class="cell" data-a="cell" data-i="${i}" ${c!=='-'||done||!s.o||s.t!==mine?'disabled':''}>${c==='-'?'':c}</button>`).join('')}</div>${s.ai?'<p class="mut">Modo solo contra a IA — a IA joga logo após você.</p>':''}`;
 }
 const R=()=>db.ref('rooms/'+rid);
 async function finish(){const p=rooms[rid].s.pts||{};
@@ -312,7 +313,7 @@ function finishCard(r,s,winnerSeat){
  const w=winnerSeat==='empate'?'empate':winnerSeat==='p1'?r.s.p1:r.s.p2;
  return {status:'done',winner:w,s}}
 
-// --- Baralhos e jogos de cartas (v8) ---
+// --- Baralhos e jogos de cartas (v9) ---
 const SUITS=['S','H','D','C'],SUIT_SYM={S:'♠',H:'♥',D:'♦',C:'♣'};
 const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const RANK_VAL={A:1,'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,J:11,Q:12,K:13};
@@ -378,39 +379,70 @@ function initialState(g,mode,level){
  return base}
 // --- Visão genérica dos jogos de cartas ---
 function scoreLine(r){const s=r.s;return `<div class="score-line"><b>${esc(seatName(r,'p1'))}: ${s.pts?.p1||0}</b><b>${esc(seatName(r,'p2'))}: ${s.pts?.p2||0}</b><span class="mut">Meta: ${GAMES[r.g][2]} · ${s.ai?'Contra a IA · '+AI_LEVELS[s.aiLevel||'medio']:'Sala com 2 jogadores'}</span></div>`}
+function hintFor(r){
+ const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
+ if(r.status==='done')return '';
+ if(!s.p2&&!s.ai)return 'Aguardando o segundo jogador entrar na sala…';
+ if(!my)return 'Você está assistindo esta partida.';
+ if(!isTurn)return 'Vez de '+seatName(r,s.turn)+'… aguarde.';
+ const g=r.g;
+ if(g==='uno'){const playable=(s.hands[my]||[]).some(c=>unoPlayable(c,s.top,s.color));return playable?'Sua vez: toque numa carta levantada para jogar.':'Sem carta jogável — toque em Comprar carta.'}
+ if(g==='truco')return s.trucoPending?'Truco pedido! Aguarde a resposta.':'Sua vez: toque numa carta para jogar a vaza.';
+ if(g==='buraco')return !s.drawn?'Passo 1 de 3: compre do monte ou do descarte.':'Passo 2 de 3: selecione cartas e toque em Baixar jogo — ou vá direto ao passo 3. Passo 3 de 3: toque numa carta e em Descartar.';
+ if(g==='pife'||g==='cacheta')return !s.drawn?'Passo 1 de 3: compre do monte ou do descarte.':'Passo 2 de 3: toque numa carta e em Descartar. Se a mão fechar os jogos, você bate na hora!';
+ if(g==='loveletter')return 'Sua vez: toque numa carta para jogar e aplicar o efeito dela.';
+ if(g==='domino'){const playable=(s.hands[my]||[]).some(t=>domFits(s,t));return playable?'Sua vez: toque numa pedra que encaixe nas pontas.':'Sem pedra para jogar — toque em Passar a vez.'}
+ if(g==='velha')return 'Sua vez: toque numa casa vazia do tabuleiro.';
+ return 'Sua vez!'}
 function turnBanner(r){const s=r.s,my=seatOf(r);
  if(r.status==='done')return '';
  if(!s.p2&&!s.ai)return '<div class="turn-banner">⏳ Aguardando o segundo jogador entrar na sala…</div>';
  if(!my)return '<div class="turn-banner">👀 Você está assistindo esta partida.</div>';
- return `<div class="turn-banner">${s.turn===my?'▶️ Sua vez!':'⏳ Vez de '+esc(seatName(r,s.turn))+'…'}</div>`}
+ return `<div class="turn-banner">${s.turn===my?'▶️ '+esc(hintFor(r)):'⏳ Vez de '+esc(seatName(r,s.turn))+'…'}</div>`}
+// --- Cartas com cara de carta de verdade (v9) ---
+const UNO_SYM={S:'⊘',Rev:'↺','+2':'+2'};
+const UNO_COLOR_NAME={R:'Vermelho',G:'Verde',B:'Azul',Y:'Amarelo'};
+function unoSymText(c){if(c==='W')return '★';if(c==='W4')return '+4';const s=c.slice(1);return UNO_SYM[s]||s}
+function unoCardHTML(c){
+ if(c==='W')return `<span class="uno-corner">★</span><span class="uno-oval wild"><i></i><i></i><i></i><i></i></span><span class="uno-corner b">★</span>`;
+ if(c==='W4')return `<span class="uno-corner">+4</span><span class="uno-oval wild"><i></i><i></i><i></i><i></i></span><span class="uno-corner b">+4</span>`;
+ const sym=unoSymText(c);
+ return `<span class="uno-corner">${esc(sym)}</span><span class="uno-oval">${esc(sym)}</span><span class="uno-corner b">${esc(sym)}</span>`}
+function stdCardHTML(c){
+ if(c==='JK')return `<span class="std-corner">🃏</span><span class="std-center">🃏</span><span class="std-corner b">🃏</span>`;
+ const r=cardRank(c),sym=SUIT_SYM[cardSuit(c)];
+ return `<span class="std-corner">${esc(r)}<i>${sym}</i></span><span class="std-center">${sym}</span><span class="std-corner b">${esc(r)}<i>${sym}</i></span>`}
+const PIP_CELLS={0:[],1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function pipsHTML(n){return `<span class="pips">${[0,1,2,3,4,5,6,7,8].map(i=>`<i class="${(PIP_CELLS[n]||[]).includes(i)?'on':''}"></i>`).join('')}</span>`}
+function domTileHTML(t){const [a,b]=t.split('-').map(Number);
+ return `<span class="dom-half">${pipsHTML(a)}</span><span class="dom-mid"></span><span class="dom-half">${pipsHTML(b)}</span>`}
+const LL_EFFECT={G:'Adivinhe a carta do rival',P:'Veja a mão do rival',B:'Compare as cartas',H:'Proteção até sua vez',Pr:'Rival descarta e compra',K:'Troque as mãos',C:'Sem efeito',Prs:'Se descartar, você perde'};
+function loveCardHTML(c){const m=LL[c]||{n:c,v:'?'};
+ return `<span class="love-num">${m.v}</span><span class="love-name">${esc(m.n)}</span><span class="love-eff">${esc(LL_EFFECT[c]||'')}</span>`}
 function handHTML(r,seat,opts){
  opts=opts||{};const s=r.s,my=seatOf(r),hand=s.hands?.[seat]||[];
  if(seat!==my)return `<p class="mut">🃏 ${esc(seatName(r,seat))} tem ${hand.length} carta(s).</p>`;
  return `<div class="hand">${hand.map((c,i)=>{
   const sel=SEL.has(i)?' sel':'';
-  if(opts.uno)return `<button class="pcard uno-${c[0]==='W'?'W':c[0]}${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''}>${unoSym(c)}<small>${c[0]==='W'?'Coringa':{R:'Vermelho',G:'Verde',B:'Azul',Y:'Amarelo'}[c[0]]||''}</small></button>`;
-  if(opts.domino)return `<button class="domino${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''}>${c.replace('-',' | ')}</button>`;
-  if(opts.love)return `<button class="pcard ${cardCls(c)}${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''}>${esc(llLabel(c))}<small>${esc(llName(c))}</small></button>`;
-  return `<button class="pcard ${cardCls(c)}${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''}>${esc(cardLabel(c))}</button>`}).join('')}</div>`}
+  if(opts.uno){const playable=!opts.disabled&&unoPlayable(c,s.top,s.color);
+   return `<button class="pcard uno-card uno-${c[0]==='W'?'W':c[0]}${playable?' playable':''}${!playable&&!opts.disabled?' dim':''}${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''} aria-label="Carta ${esc(unoSymText(c))} ${esc(UNO_COLOR_NAME[c[0]]||'coringa')}">${unoCardHTML(c)}</button>`}
+  if(opts.domino){const fits=!opts.disabled&&domFits(s,c);
+   return `<button class="domino${fits?' playable':''}${!fits&&!opts.disabled?' dim':''}${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''} aria-label="Pedra ${esc(c)}">${domTileHTML(c)}</button>`}
+  if(opts.love)return `<button class="pcard love-card ${cardCls(c)}${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''}>${loveCardHTML(c)}</button>`;
+  return `<button class="pcard std-card ${cardCls(c)}${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''} aria-label="Carta ${esc(cardLabel(c))}">${stdCardHTML(c)}</button>`}).join('')}</div>`}
 function cardGameV(r){
  const s=r.s||{};if(!s.hands)return '<p class="mut">Preparando o jogo…</p>';
- let h=scoreLine(r)+turnBanner(r);
- if(r.g==='uno')h+=unoV(r);
- else if(r.g==='truco')h+=trucoV(r);
- else if(r.g==='buraco'||r.g==='pife'||r.g==='cacheta')h+=meldGameV(r);
- else if(r.g==='loveletter')h+=loveV(r);
- else if(r.g==='domino')h+=dominoV(r);
+ const parts=r.g==='uno'?unoV(r):r.g==='truco'?trucoV(r):(r.g==='buraco'||r.g==='pife'||r.g==='cacheta')?meldGameV(r):r.g==='loveletter'?loveV(r):dominoV(r);
+ let h=`<div class="game-layout"><div class="game-col">${scoreLine(r)+turnBanner(r)+parts.table}</div><div class="game-col">${parts.hand}</div></div>`;
  if(s.log)h+=`<p class="mut">📝 ${esc(s.log)}</p>`;
  return h}
 // --- UNO ---
 function unoV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
- const playable=isTurn?s.hands[my].map((c,i)=>unoPlayable(c,s.top,s.color)):[]; 
- let h=`<div class="table-area"><p><b>Mesa:</b> <span class="pcard uno-${s.top[0]==='W'?'W':s.top[0]}" style="pointer-events:none">${unoSym(s.top)}</span> <span class="mut">Cor atual: ${{R:'🔴 Vermelho',G:'🟢 Verde',B:'🔵 Azul',Y:'🟡 Amarelo'}[s.color]||'—'} · Monte: ${s.deck.length} cartas</span></p></div>`;
- h+=`<p class="mut">Suas cartas — toque numa carta jogável para descartar.</p>`;
- h+=handHTML(r,my,{uno:true,disabled:!isTurn});
- if(isTurn)h+=`<p>${playable.some(Boolean)?'':'<span class="mut">Sem carta jogável — compre uma carta.</span> '}<button data-a="uno-draw">🃏 Comprar carta</button></p>`;
- return h}
+ const playable=isTurn?s.hands[my].map((c,i)=>unoPlayable(c,s.top,s.color)):[];
+ const table=`<div class="table-area uno-table"><div class="uno-pile"><button class="pcard uno-card uno-back" data-a="uno-draw" ${isTurn?'':'disabled'} aria-label="Monte — comprar carta"><span class="uno-back-logo">UNO</span></button><span class="pcard uno-card uno-${s.top[0]==='W'?'W':s.top[0]} uno-top" aria-label="Carta da mesa">${unoCardHTML(s.top)}</span></div><p class="mut">Cor atual: <b>${{R:'🔴 Vermelho',G:'🟢 Verde',B:'🔵 Azul',Y:'🟡 Amarelo'}[s.color]||'—'}</b> · Monte: ${s.deck.length} cartas · ${esc(seatName(r,'p2'))} tem ${(s.hands.p2||[]).length} carta(s)</p></div>`;
+ const hand=`<p class="hand-label">Suas cartas — as levantadas podem ser jogadas.</p>`+handHTML(r,my,{uno:true,disabled:!isTurn})+(isTurn?`<p>${playable.some(Boolean)?'':'<span class="mut">Sem carta jogável — compre uma carta.</span> '}<button data-a="uno-draw">🃏 Comprar carta</button></p>`:'');
+ return {table,hand}}
 function unoApply(s,seat,idx,color){
  const hand=s.hands[seat],card=hand[idx];if(!card)return false;
  hand.splice(idx,1);s.top=card;s.color=color||unoColor(card)||s.color;
@@ -446,15 +478,11 @@ function trucoStrength(card,vira){
  return TRUCO_ORDER.indexOf(r)+1}
 function trucoV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
- let h=`<div class="table-area"><p><b>Vira:</b> ${esc(cardLabel(s.vira))} · <b>Manilha:</b> ${TRUCO_ORDER[(TRUCO_ORDER.indexOf(parseInt(s.vira))+1)%TRUCO_ORDER.length]} · <b>Vale:</b> ${s.stake} ponto(s) · <b>Vazas:</b> ${esc(seatName(r,'p1'))} ${s.roundWins.p1} × ${s.roundWins.p2} ${esc(seatName(r,'p2'))}</p>
- <p><b>Mesa:</b> ${s.table.p1?esc(cardLabel(s.table.p1)): '—'} × ${s.table.p2?esc(cardLabel(s.table.p2)):'—'}</p></div>`;
- if(s.trucoPending){const by=s.trucoPending.by,me2=seatOf(r);
-  h+=`<div class="turn-banner">📣 ${esc(seatName(r,by))} pediu TRUCO! Vale ${s.trucoPending.value} pontos.</div>`;
-  if(me2&&me2!==by)h+=`<p><button data-a="truco-accept">Aceitar</button> <button class="ghost" data-a="truco-decline">Correr</button></p>`}
- h+=`<p class="mut">Suas cartas — toque para jogar.</p>`;
- h+=handHTML(r,my,{disabled:!isTurn||!!s.trucoPending});
- if(isTurn&&!s.trucoPending&&s.stake<12)h+=`<p><button class="gold" data-a="truco-call">📣 Pedir truco! (vale ${s.stake===1?3:s.stake===3?6:12})</button></p>`;
- return h}
+ const table=`<div class="table-area"><p><b>Vira:</b> <span class="pcard std-card ${cardCls(s.vira)} mini">${stdCardHTML(s.vira)}</span> <b>Manilha:</b> ${TRUCO_ORDER[(TRUCO_ORDER.indexOf(parseInt(s.vira))+1)%TRUCO_ORDER.length]} · <b>Vale:</b> ${s.stake} ponto(s) · <b>Vazas:</b> ${esc(seatName(r,'p1'))} ${s.roundWins.p1} × ${s.roundWins.p2} ${esc(seatName(r,'p2'))}</p>
+ <p><b>Mesa:</b> ${s.table.p1?`<span class="pcard std-card ${cardCls(s.table.p1)} mini">${stdCardHTML(s.table.p1)}</span>`:'—'} × ${s.table.p2?`<span class="pcard std-card ${cardCls(s.table.p2)} mini">${stdCardHTML(s.table.p2)}</span>`:'—'}</p></div>`+
+ (s.trucoPending?`<div class="turn-banner">📣 ${esc(seatName(r,s.trucoPending.by))} pediu TRUCO! Vale ${s.trucoPending.value} pontos.</div>`+(seatOf(r)&&seatOf(r)!==s.trucoPending.by?`<p><button data-a="truco-accept">Aceitar</button> <button class="ghost" data-a="truco-decline">Correr</button></p>`:''):'');
+ const hand=`<p class="hand-label">Suas cartas — toque para jogar a vaza.</p>`+handHTML(r,my,{disabled:!isTurn||!!s.trucoPending})+(isTurn&&!s.trucoPending&&s.stake<12?`<p><button class="gold" data-a="truco-call">📣 Pedir truco! (vale ${s.stake===1?3:s.stake===3?6:12})</button></p>`:'');
+ return {table,hand}}
 function trucoResolveRound(s){
  const a=s.table.p1,b=s.table.p2;if(!a||!b)return;
  const sa=trucoStrength(a,s.vira),sb=trucoStrength(b,s.vira);
@@ -483,17 +511,16 @@ function trucoAiAction(s,seat,level){
 function meldGameV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
  const g=r.g;
- let h=`<div class="table-area"><p><b>Monte:</b> ${s.deck.length} cartas · <b>Descarte:</b> ${s.discard.length?esc(cardLabel(s.discard[s.discard.length-1])):'—'}</p>`;
- if(g==='buraco')h+=`<p class="melds"><b>Seus jogos na mesa:</b> ${(s.melds[my]||[]).map(m=>m.map(cardLabel).join(' ')).join(' · ')||'nenhum'}</p><p class="melds"><b>Jogos do rival:</b> ${(s.melds[oppSeat(my)||'p2']||[]).map(m=>m.map(cardLabel).join(' ')).join(' · ')||'nenhum'}</p>`;
- h+=`</div>`;
- h+=`<p class="mut">${!s.drawn?'Compre do monte ou do descarte para começar sua vez.':'Toque nas cartas para selecionar, depois baixe o jogo ou descarte.'}</p>`;
- h+=handHTML(r,my,{act:'sel-card',disabled:!isTurn});
- if(isTurn){
-  h+=`<p>${!s.drawn?`<button data-a="meld-draw" data-src="deck">🃏 Comprar do monte</button> <button data-a="meld-draw" data-src="discard">Comprar do descarte</button>`:''}</p>`;
-  if(s.drawn)h+=`<p><button data-a="meld-down" ${g==='buraco'?'':'disabled'}>Baixar jogo selecionado</button> <button data-a="meld-discard">Descartar selecionada</button> ${(g==='pife'||g==='cacheta')?`<button class="gold" data-a="meld-knock">Bater!</button>`:''}</p>`;
-  if(g==='buraco'&&s.drawn)h+=`<p class="mut">Baixe jogos com 3 ou mais cartas (trinca ou sequência do mesmo naipe). Se sua mão esvaziar, você bate.</p>`;
-  if((g==='pife'||g==='cacheta')&&s.drawn)h+=`<p class="mut">Para bater, sua mão precisa formar ${g==='pife'?'3 jogos de 3 cartas':'jogos de 3 ou 4 cartas'}.</p>`}
- return h}
+ const steps=g==='buraco'
+  ?`<div class="steps"><span class="step${!s.drawn?' on':''}">1 · Comprar</span><span class="step${s.drawn?' on':''}">2 · Baixar jogo</span><span class="step${s.drawn?' on':''}">3 · Descartar</span></div>`
+  :`<div class="steps"><span class="step${!s.drawn?' on':''}">1 · Comprar</span><span class="step${s.drawn?' on':''}">2 · Descartar</span><span class="step${s.drawn?' on':''}">3 · Bater (automático)</span></div>`;
+ const table=`<div class="table-area">${steps}<p><b>Monte:</b> ${s.deck.length} cartas · <b>Descarte:</b> ${s.discard.length?`<span class="pcard std-card ${cardCls(s.discard[s.discard.length-1])} mini">${stdCardHTML(s.discard[s.discard.length-1])}</span>`:'—'}</p>`+
+ (g==='buraco'?`<p class="melds"><b>Jogos na mesa — ${esc(seatName(r,'p1'))}:</b> ${(s.melds?.p1||[]).map(m=>m.map(cardLabel).join(' ')).join(' · ')||'nenhum'}</p><p class="melds"><b>Jogos na mesa — ${esc(seatName(r,'p2'))}:</b> ${(s.melds?.p2||[]).map(m=>m.map(cardLabel).join(' ')).join(' · ')||'nenhum'}</p>`:'')+
+ `</div>`;
+ const hand=`<p class="hand-label">${!s.drawn?'Toque numa carta do monte ou do descarte para comprar.':'Toque nas cartas para selecionar.'}</p>`+handHTML(r,my,{act:'sel-card',disabled:!isTurn})+
+ (isTurn?`<p>${!s.drawn?`<button data-a="meld-draw" data-src="deck">🃏 Comprar do monte</button> <button data-a="meld-draw" data-src="discard">Comprar do descarte</button>`:''}</p>`:'')+
+ (isTurn&&s.drawn?`<p>${g==='buraco'?`<button data-a="meld-down">Baixar jogo selecionado</button> `:''}<button data-a="meld-discard">Descartar selecionada</button></p><p class="mut">${g==='buraco'?'Baixe jogos com 3 ou mais cartas (trinca ou sequência do mesmo naipe). Se sua mão esvaziar, você bate.':`Para bater, descarte uma carta e deixe a mão formando ${g==='pife'?'3 jogos de 3 cartas':'jogos de 3 ou 4 cartas'} — a batida acontece na hora.`}</p>`:'');
+ return {table,hand}}
 function meldAiAction(s,seat,level,g){
  // Retorna ação da IA: {type:'draw',src} | {type:'meld',idxs} | {type:'discard',idx} | {type:'knock'}
  if(!s.drawn)return {type:'draw',src:Math.random()<0.7?'deck':'discard'};
@@ -508,7 +535,10 @@ function meldAiAction(s,seat,level,g){
   return {type:'discard',idx}}
  if(g==='pife'||g==='cacheta'){
   const allowed=g==='pife'?[3]:[3,4];
-  if(canPartition(hand,allowed))return {type:'knock'};
+  // A batida acontece no descarte (v9): com a mão cheia é impossível fechar
+  // os jogos. A IA procura um descarte que deixe a mão fechando os jogos.
+  if(level!=='facil'){for(let i=0;i<hand.length;i++){const rest=hand.filter((_,j)=>j!==i);if(canPartition(rest,allowed))return {type:'discard',idx:i}}}
+  else if(Math.random()<0.3){for(let i=0;i<hand.length;i++){const rest=hand.filter((_,j)=>j!==i);if(canPartition(rest,allowed))return {type:'discard',idx:i}}}
   let idx=0;if(level!=='facil'){idx=hand.map((c,i)=>({i,v:buracoVal(c)})).sort((a,b)=>a.v-b.v)[0].i}
   return {type:'discard',idx}}
  return {type:'discard',idx:0}}
@@ -519,6 +549,8 @@ function meldApply(s,seat,act,g){
   else if(s.deck.length)hand.push(s.deck.pop());
   s.drawn=true;return {over:false}}
  if(act.type==='meld'){
+  if(g!=='buraco')return {over:false,err:'Neste jogo não se baixa jogo na mesa — forme a mão e descarte para bater.'};
+  if(!s.melds)s.melds={p1:[],p2:[]};
   const cards=act.idxs.map(i=>hand[i]);if(!isMeld(cards))return {over:false,err:'Esse não é um jogo válido.'};
   s.melds[seat].push(cards);s.hands[seat]=hand.filter((_,i)=>!act.idxs.includes(i));
   if(!s.hands[seat].length){ // bateu
@@ -529,6 +561,15 @@ function meldApply(s,seat,act,g){
  if(act.type==='discard'){
   const card=hand.splice(act.idx,1)[0];if(!card)return {over:false};
   s.discard.push(card);s.drawn=false;
+  // Pife/Cacheta (correção v9): a batida acontece no descarte. Com 10/12
+  // cartas na mão é impossível fechar os jogos; depois de descartar, a mão
+  // tem 9/11 cartas — se ela se divide em jogos, a batida é automática.
+  if(g==='pife'||g==='cacheta'){
+   const allowed=g==='pife'?[3]:[3,4];
+   if(canPartition(hand,allowed)){
+    s.pts[seat]+=1;s.log='Bateu! A mão fechou os jogos. +1 rodada.';
+    if(s.pts[seat]>=3)return {over:true,winner:seat};
+    const ns=initialState(g,s.mode,s.aiLevel);ns.pts=s.pts;ns.p1=s.p1;ns.p2=s.p2;ns.mode=s.mode;ns.ai=s.ai;ns.aiLevel=s.aiLevel;Object.assign(s,ns);return {over:false}}}
   if(!hand.length&&g==='buraco'){const opp=oppSeat(seat),pts=100+s.hands[opp].reduce((t,c)=>t+buracoVal(c),0);s.pts[seat]+=pts;
    if(s.pts[seat]>=500)return {over:true,winner:seat};
    const ns=initialState('buraco',s.mode,s.aiLevel);ns.pts=s.pts;ns.p1=s.p1;ns.p2=s.p2;ns.mode=s.mode;ns.ai=s.ai;ns.aiLevel=s.aiLevel;Object.assign(s,ns);return {over:false}}
@@ -546,10 +587,9 @@ function llName(c){return LL[c]?.n||c}
 function llLabel(c){return LL[c]?LL[c].v+' '+LL[c].n:c}
 function loveV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
- let h=`<div class="table-area"><p><b>Monte:</b> ${s.deck.length} cartas · <b>Descartes:</b> ${esc(seatName(r,'p1'))}: ${(s.discards.p1||[]).map(llLabel).join(', ')||'—'} · ${esc(seatName(r,'p2'))}: ${(s.discards.p2||[]).map(llLabel).join(', ')||'—'}</p><p class="mut">${s.prot.p1||s.prot.p2?'🛡️ Alguém está protegido pela Aia.':''}</p></div>`;
- h+=`<p class="mut">${isTurn?'Sua vez — toque numa carta para jogá-la e aplicar o efeito.':'Aguarde sua vez.'}</p>`;
- h+=handHTML(r,my,{love:true,disabled:!isTurn});
- return h}
+ const table=`<div class="table-area"><p><b>Monte:</b> ${s.deck.length} cartas</p><p class="mut"><b>Descartes — ${esc(seatName(r,'p1'))}:</b> ${(s.discards.p1||[]).map(llLabel).join(', ')||'—'}</p><p class="mut"><b>Descartes — ${esc(seatName(r,'p2'))}:</b> ${(s.discards.p2||[]).map(llLabel).join(', ')||'—'}</p><p class="mut">${s.prot.p1||s.prot.p2?'🛡️ Alguém está protegido pela Aia.':''}</p></div>`;
+ const hand=`<p class="hand-label">${isTurn?'Sua vez — toque numa carta para jogar e aplicar o efeito dela.':'Aguarde sua vez.'}</p>`+handHTML(r,my,{love:true,disabled:!isTurn});
+ return {table,hand}}
 function loveEndRound(s,winnerSeat,reason){
  s.pts[winnerSeat]+=1;s.log=reason;
  if(s.pts[winnerSeat]>=4)return {over:true,winner:winnerSeat};
@@ -557,7 +597,7 @@ function loveEndRound(s,winnerSeat,reason){
 function lovePlay(s,seat,idx,guess){
  const hand=s.hands[seat],card=hand[idx];if(!card)return {over:false,err:'Carta inválida.'};
  const opp=oppSeat(seat);
- if(card==='C'&&(hand.includes('K')||hand.includes('Pr')))return {over:false,err:'Com Rei ou Príncipe na mão, você é obrigado a jogar a Condessa.'};
+ if((card==='K'||card==='Pr')&&hand.includes('C'))return {over:false,err:'Com a Condessa na mão, você é obrigado a jogá-la.'};
  hand.splice(idx,1);s.discards[seat].push(card);
  if(card==='Prs')return loveEndRound(s,opp,'A Princesa foi descartada e o jogador está fora!');
  if(s.prot[opp]&&['G','P','B','Pr','K'].includes(card)){s.log='O rival está protegido pela Aia. Efeito sem alvo.'}
@@ -569,15 +609,18 @@ function lovePlay(s,seat,idx,guess){
   if(b>a)return loveEndRound(s,opp,'O Barão comparou: a carta do rival é maior!');
   s.log='O Barão comparou e empatou.'}
  else if(card==='H'){s.prot[seat]=true;s.log='Aia: você está protegido até sua próxima vez.'}
- else if(card==='Pr'){const dc=s.hands[opp].splice(0,1)[0];s.discards[opp].push(dc);
+ else if(card==='Pr'){const dc=s.hands[opp].splice(0,1)[0];if(dc)s.discards[opp].push(dc);
   if(dc==='Prs')return loveEndRound(s,seat,'O Príncipe fez o rival descartar a Princesa!');
-  if(s.deck.length)s.hands[opp].push(s.deck.pop());s.log='O Príncipe fez o rival trocar de carta.'}
+  if(s.deck.length)s.hands[opp].push(s.deck.pop());
+  // Se o monte acabou e o rival ficou sem carta, a rodada termina aqui.
+  if(!s.hands[opp].length)return loveEndRound(s,seat,'O Príncipe fez o rival descartar e não há mais cartas no monte.');
+  s.log='O Príncipe fez o rival trocar de carta.'}
  else if(card==='K'){const tmp=s.hands[seat];s.hands[seat]=s.hands[opp];s.hands[opp]=tmp;s.log='O Rei trocou as mãos.'}
  s.prot[seat]=card==='H'?true:false;
  // Passa a vez (comprando 1 carta para quem vai jogar)
  s.turn=opp;
  if(!s.deck.length){ // monte acabou: carta maior vence a rodada
-  const a=LL[s.hands.p1[0]].v,b=LL[s.hands.p2[0]].v;
+  const a=s.hands.p1[0]?LL[s.hands.p1[0]].v:0,b=s.hands.p2[0]?LL[s.hands.p2[0]].v:0;
   if(a===b)return loveEndRound(s,s.turn,'Monte acabou e empatou — a vez passa.');
   return loveEndRound(s,a>b?'p1':'p2','Monte acabou: carta maior venceu a rodada.')}
  s.hands[s.turn].push(s.deck.pop());
@@ -589,10 +632,9 @@ function loveAiAction(s,seat,level){
  if(!choices.length)choices=[0];
  if(hand.includes('C')&&(hand.includes('K')||hand.includes('Pr')))return {type:'play',idx:hand.indexOf('C')};
  if(level==='facil')return {type:'play',idx:rnd(choices)};
- // Médio/difícil: Barão se tiver carta maior, Guarda com palpite provável, Príncipe se o rival pode ter Princesa.
- const myBest=Math.max(...hand.map(c=>LL[c].v));
- if(hand.includes('B')&&myBest===LL[hand[hand.indexOf('B')]].v&&s.hands[opp][0]){/* Barão só vale se minha outra carta for alta */
-  const other=hand.find(c=>c!=='B');if(other&&LL[other].v>=5)return {type:'play',idx:hand.indexOf('B')}}
+ // Médio/difícil: Barão se a outra carta for alta, Guarda com palpite provável, Príncipe se o rival pode ter Princesa.
+ const other=hand.find(c=>c!=='B');
+ if(hand.includes('B')&&other&&LL[other].v>=5)return {type:'play',idx:hand.indexOf('B')}
  if(hand.includes('G')){const guess=level==='dificil'?'Prs':rnd(['P','B','H','Pr','K']);return {type:'play',idx:hand.indexOf('G'),guess}}
  if(hand.includes('Pr'))return {type:'play',idx:hand.indexOf('Pr')};
  if(hand.includes('K')&&LL[hand.find(c=>c!=='K')||'G'].v<4)return {type:'play',idx:hand.indexOf('K')};
@@ -616,7 +658,11 @@ function domPlay(s,seat,tile,side){
 function domPass(s,seat){
  s.passes=(s.passes||0)+1;
  if(s.passes>=2){const a=s.hands.p1.reduce((t,x)=>t+domPips(x),0),b=s.hands.p2.reduce((t,x)=>t+domPips(x),0);
-  const winner=a===b?null:a<b?'p1':'p2';if(!winner){s.passes=0;s.turn=oppSeat(seat);return {over:false}}
+  // Correção v9: empate no fechamento não pode reiniciar os passes para
+  // sempre (os dois passariam sem fim). Empate encerra a rodada sem pontos.
+  if(a===b){s.log='Jogo fechado e empatado — ninguém pontua. Nova rodada.';
+   const ns=initialState('domino',s.mode,s.aiLevel);ns.pts=s.pts;ns.p1=s.p1;ns.p2=s.p2;ns.mode=s.mode;ns.ai=s.ai;ns.aiLevel=s.aiLevel;Object.assign(s,ns);return {over:false}}
+  const winner=a<b?'p1':'p2';
   const pts=Math.abs(a-b);s.pts[winner]+=pts;s.log='Jogo fechado! Menos pontos venceu: +'+pts+'.';
   if(s.pts[winner]>=100)return {over:true,winner};
   const ns=initialState('domino',s.mode,s.aiLevel);ns.pts=s.pts;ns.p1=s.p1;ns.p2=s.p2;ns.mode=s.mode;ns.ai=s.ai;ns.aiLevel=s.aiLevel;Object.assign(s,ns);return {over:false}}
@@ -624,11 +670,9 @@ function domPass(s,seat){
 function dominoV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
  const playable=isTurn?s.hands[my].filter(t=>domFits(s,t)):[];
- let h=`<div class="table-area"><p><b>Mesa:</b></p><div class="domino-row">${s.board.length?s.board.map(t=>`<span class="domino" style="pointer-events:none">${t.replace('-',' | ')}</span>`).join(''):'<span class="mut">Mesa vazia — jogue qualquer pedra.</span>'}</div><p class="mut">Pontas: ${s.ends.l??'—'} · ${s.ends.r??'—'} · Monte: ${s.deck.length} pedras</p></div>`;
- h+=`<p class="mut">Suas pedras — toque numa pedra que encaixe.</p>`;
- h+=handHTML(r,my,{domino:true,disabled:!isTurn});
- if(isTurn)h+=`<p>${playable.length?`<span class="mut">${playable.length} pedra(s) jogável(is).</span>`:`<span class="mut">Sem pedra para jogar.</span> <button data-a="dom-pass">Passar a vez</button>`}</p>`;
- return h}
+ const table=`<div class="table-area"><p><b>Mesa:</b></p><div class="domino-row">${s.board.length?s.board.map(t=>`<span class="domino" style="pointer-events:none">${domTileHTML(t)}</span>`).join(''):'<span class="mut">Mesa vazia — jogue qualquer pedra.</span>'}</div><p class="mut">Pontas: ${s.ends.l??'—'} · ${s.ends.r??'—'} · Monte: ${s.deck.length} pedras · ${esc(seatName(r,'p2'))} tem ${(s.hands.p2||[]).length} pedra(s)</p></div>`;
+ const hand=`<p class="hand-label">Suas pedras — toque numa pedra que encaixe nas pontas.</p>`+handHTML(r,my,{domino:true,disabled:!isTurn})+(isTurn?`<p>${playable.length?`<span class="mut">${playable.length} pedra(s) jogável(is) — as levantadas encaixam.</span>`:`<span class="mut">Sem pedra para jogar.</span> <button data-a="dom-pass">Passar a vez</button>`}</p>`:'');
+ return {table,hand}}
 function domAiAction(s,seat,level){
  const hand=s.hands[seat],play=hand.filter(t=>domFits(s,t));
  if(!play.length)return {type:'pass'};
@@ -640,7 +684,7 @@ function domAiAction(s,seat,level){
  let side='r';if(!s.board.length)side='r';
  else if(a===s.ends.l||b===s.ends.l)side='l';else side='r';
  return {type:'play',tile,side}}
-// --- Loop da IA (v8): aplica jogadas da IA na mesma atualização ---
+// --- Loop da IA (v9): aplica jogadas da IA na mesma atualização ---
 function aiLoop(r,s){
  let guard=0;
  while(s.ai&&s.turn==='p2'&&s.phase!=='over'&&guard++<30){
@@ -791,7 +835,7 @@ const appDlg=$('#appDlg');
 // feito por closeDlg(), o evento chega atrasado e deve ser ignorado, senão
 // ele resolveria o modal seguinte (o de criar sala) com null.
 if(appDlg)appDlg.addEventListener('close',()=>{if(dlgIgnoreClose){dlgIgnoreClose=false;return}if(dlgResolve){const r=dlgResolve;dlgResolve=null;r(null)}});
-// --- PWA (v8): service worker + botão "Instalar app" ---
+// --- PWA (v9): service worker + botão "Instalar app" ---
 let deferredInstall=null;
 function updateInstallUI(){
  const btn=$('#installBtn'),ios=$('#iosInstall');
