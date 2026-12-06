@@ -2,34 +2,35 @@ firebase.initializeApp(firebaseConfig);
 const db=firebase.database(),A=firebase.auth(),TS=firebase.database.ServerValue.TIMESTAMP;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const K=s=>s.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
-// id:[nome, tipo, meta]
-const GAMES={truco:['🃏 Placar: Truco (12 pontos)','placar',12],buraco:['🃏 Placar: Buraco / Canastra (3000 pontos)','placar',3000],pife:['🃏 Placar: Pife','placar',0,[1,5,10,50]],cacheta:['🃏 Placar: Cacheta','placar',0,[1,5,10,50]],uno:['🃏 Placar: UNO (500 pontos)','placar',500],loveletter:['💌 Placar: Love Letter (fichas)','placar',4,[1]],domino:['🁣 Placar: Dominó (batidas)','placar',0,[1,2,3,4]],livre:['🔢 Placar livre','placar',0],quiz:['🎄 Quiz de Natal','quiz'],velha:['⭕ Jogo da Velha','velha']};
-// Portfólio (v6): visual e descrição de cada jogo — sem imagens binárias, só emoji + gradiente.
+const clone=o=>JSON.parse(JSON.stringify(o));
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+// id:[rótulo, tipo, meta] — tipo é o jogo jogável, exceto 'placar' (livre) e 'quiz'.
+const GAMES={truco:['Truco','truco',12],buraco:['Buraco / Canastra','buraco',500],pife:['Pife','pife',3],cacheta:['Cacheta','cacheta',3],uno:['UNO','uno',500],loveletter:['Love Letter','loveletter',4],domino:['Dominó','domino',100],livre:['Placar livre','placar',0],quiz:['Quiz de Natal','quiz'],velha:['Jogo da Velha','velha']};
+const PLAYABLE=['truco','buraco','pife','cacheta','uno','loveletter','domino'];
 const GAME_META={
- truco:{emoji:'🃏',grad:'linear-gradient(135deg,#b3243b,#7a1626)',nome:'Truco',desc:'O clássico das rodadas, com truco, seis e doze. Anote os pontos até 12.',tipo:'Placar',jog:'2 a 6 jogadores'},
- buraco:{emoji:'🃏',grad:'linear-gradient(135deg,#1c4a34,#123524)',nome:'Buraco / Canastra',desc:'Forme canastras e some pontos até 3.000. Para mesas animadas.',tipo:'Placar',jog:'2 a 4 jogadores'},
- pife:{emoji:'🃏',grad:'linear-gradient(135deg,#f2c14e,#b3243b)',nome:'Pife',desc:'Monte trincas e sequências e bata primeiro. Placar com passos de 1, 5, 10 e 50.',tipo:'Placar',jog:'2 a 4 jogadores'},
- cacheta:{emoji:'🃏',grad:'linear-gradient(135deg,#2a6b4a,#123524)',nome:'Cacheta',desc:'Trinca ou sequência para fechar. Placar rápido para a família.',tipo:'Placar',jog:'2 a 4 jogadores'},
- uno:{emoji:'🎴',grad:'linear-gradient(135deg,#b3243b,#f2c14e)',nome:'UNO',desc:'Descarte as cartas, use as cartas de ação e grite UNO! Meta de 500 pontos.',tipo:'Placar',jog:'2 a 10 jogadores'},
- loveletter:{emoji:'💌',grad:'linear-gradient(135deg,#c94f7c,#7a1626)',nome:'Love Letter',desc:'Cartas de amor e blefe na corte. Some fichas — quem fizer 4, vence.',tipo:'Placar',jog:'2 a 6 jogadores'},
- domino:{emoji:'🁣',grad:'linear-gradient(135deg,#f7f9f7,#b9d3c4)',nome:'Dominó',desc:'Encaixe as pedras nas pontas e bata. Placar por batidas.',tipo:'Placar',jog:'2 a 4 jogadores'},
+ truco:{emoji:'🃏',grad:'linear-gradient(135deg,#b3243b,#7a1626)',nome:'Truco',desc:'3 cartas, manilha e truco. Vença 2 vazas e leve a mão. Até 12 pontos.',tipo:'Jogável',jog:'2 jogadores'},
+ buraco:{emoji:'🃏',grad:'linear-gradient(135deg,#1c4a34,#123524)',nome:'Buraco / Canastra',desc:'Compre, forme jogos na mesa e bata. Some pontos até 500.',tipo:'Jogável',jog:'2 jogadores'},
+ pife:{emoji:'🃏',grad:'linear-gradient(135deg,#f2c14e,#b3243b)',nome:'Pife',desc:'9 cartas, compre e descarte até formar 3 jogos e bater o pife.',tipo:'Jogável',jog:'2 jogadores'},
+ cacheta:{emoji:'🃏',grad:'linear-gradient(135deg,#2a6b4a,#123524)',nome:'Cacheta',desc:'11 cartas, compre e descarte até formar os jogos e bater.',tipo:'Jogável',jog:'2 jogadores'},
+ uno:{emoji:'🎴',grad:'linear-gradient(135deg,#b3243b,#f2c14e)',nome:'UNO',desc:'Descarte as cartas, use +2, pular, inverter e coringa. Zere a mão!',tipo:'Jogável',jog:'2 jogadores'},
+ loveletter:{emoji:'💌',grad:'linear-gradient(135deg,#c94f7c,#7a1626)',nome:'Love Letter',desc:'Blefe na corte com 16 cartas. Elimine o rival ou fique com a carta maior.',tipo:'Jogável',jog:'2 jogadores'},
+ domino:{emoji:'🁣',grad:'linear-gradient(135deg,#f7f9f7,#b9d3c4)',nome:'Dominó',desc:'Encaixe as pedras nas pontas e bata. Some os pontos do rival até 100.',tipo:'Jogável',jog:'2 jogadores'},
  livre:{emoji:'🔢',grad:'linear-gradient(135deg,#1c4a34,#2a6b4a)',nome:'Placar livre',desc:'Qualquer jogo, qualquer pontuação. Você define os pontos.',tipo:'Placar',jog:'2 ou mais'},
- quiz:{emoji:'🎄',grad:'linear-gradient(135deg,#123524,#b3243b)',nome:'Quiz de Natal',desc:'8 perguntas de Natal e Ano Novo. Cada acerto vale 10 pontos.',tipo:'Quiz jogável',jog:'1 ou mais'},
+ quiz:{emoji:'🎄',grad:'linear-gradient(135deg,#123524,#b3243b)',nome:'Quiz de Natal',desc:'8 perguntas de Natal e Ano Novo. Cada acerto vale 10 pontos.',tipo:'Jogável',jog:'1 ou mais'},
  velha:{emoji:'⭕',grad:'linear-gradient(135deg,#f2c14e,#123524)',nome:'Jogo da Velha',desc:'Três em linha para vencer. Jogue com um amigo ou contra a IA, em 3 níveis.',tipo:'Jogo com IA',jog:'1 ou 2 jogadores'}};
-// Regras curtas (v6), em pt-BR, para jogo em família.
 const RULES={
- truco:{t:'Truco — regras',b:'<p><b>Objetivo:</b> fazer 12 pontos primeiro.</p><p><b>Como joga:</b> cada rodada vale 1 ponto. Quem acha que está com um jogo forte pode pedir truco (vale 3), seis (6) ou doze (12). O adversário aceita ou corre.</p><p><b>Cartas:</b> vale a força da carta e o truco da mesa. A mão é decidida em melhor de 3 vazas.</p><p><b>Neste app:</b> use o placar para somar os pontos da dupla ou do jogador. A meta é 12 pontos.</p>'},
- buraco:{t:'Buraco / Canastra — regras',b:'<p><b>Objetivo:</b> somar 3.000 pontos formando canastras.</p><p><b>Como joga:</b> compre cartas, forme jogos (trincas ou sequências do mesmo naipe) e desça-os na mesa. A canastra é um jogo de 7 cartas.</p><p><b>Fechar:</b> quem fechar a mão ganha bônus. Some os pontos das cartas que sobraram na mão dos outros.</p><p><b>Neste app:</b> o placar soma os pontos de cada rodada, até 3.000.</p>'},
- pife:{t:'Pife — regras',b:'<p><b>Objetivo:</b> montar 3 jogos (trincas ou sequências) e bater.</p><p><b>Como joga:</b> receba 9 cartas, compre uma e descarte uma por vez, até ter 3 jogos na mão.</p><p><b>Pontos:</b> combine antes com a mesa: quem bate marca ponto. O placar usa passos de 1, 5, 10 e 50.</p><p><b>Neste app:</b> anote quem bateu em cada rodada no placar.</p>'},
- cacheta:{t:'Cacheta — regras',b:'<p><b>Objetivo:</b> fechar a mão com jogos válidos.</p><p><b>Como joga:</b> cada jogador recebe cartas e, na sua vez, compra e descarta, tentando formar trincas (3 cartas iguais) ou sequências (3 do mesmo naipe).</p><p><b>Fechar:</b> quem fechar primeiro vence a rodada. Combine os pontos antes de começar.</p><p><b>Neste app:</b> use o placar para registrar as rodadas vencidas.</p>'},
- uno:{t:'UNO — regras',b:'<p><b>Objetivo:</b> descartar todas as cartas da mão. Meta do placar: 500 pontos.</p><p><b>Como joga:</b> jogue uma carta da mesma cor ou do mesmo número/símbolo da carta da mesa. Cartas de ação: +2, inverter, pular, coringa e +4.</p><p><b>UNO!</b> com 1 carta na mão, diga “UNO!”. Quem esquecer compra 2 cartas.</p><p><b>Pontos:</b> quem fecha soma os pontos das cartas que restaram na mão dos outros.</p>'},
- loveletter:{t:'Love Letter — regras',b:'<p><b>Objetivo:</b> ser o último com carta na mão, ou ter a carta mais alta. Some fichas — quem fizer 4, vence.</p><p><b>Como joga:</b> cada jogador tem 1 carta. Na sua vez, compre 1 e jogue 1, seguindo o efeito da carta.</p><p><b>Blefe:</b> adivinhe a carta dos outros, proteja a sua e tente eliminar os rivais.</p><p><b>Neste app:</b> o placar marca 1 ficha por rodada vencida.</p>'},
- domino:{t:'Dominó — regras',b:'<p><b>Objetivo:</b> bater, ou seja, descartar todas as suas pedras.</p><p><b>Como joga:</b> na sua vez, encaixe uma pedra em uma das pontas, com o mesmo número. Sem pedra, passe a vez.</p><p><b>Fim da rodada:</b> quem bate marca ponto. Se fechar o jogo, vence quem tiver menos pontos na mão.</p><p><b>Neste app:</b> o placar conta 1 ponto por batida.</p>'},
+ truco:{t:'Truco — regras (simplificado, 2 jogadores)',b:'<p><b>Objetivo:</b> fazer 12 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 3 cartas e vira uma carta na mesa — a carta seguinte a ela é a manilha, a mais forte. Jogam-se até 3 vazas: quem jogar a carta mais forte leva a vaza. Quem levar 2 vazas leva a mão.</p><p><b>Truco:</b> toque em “Pedir truco!” para valer 3 pontos (depois 6 e 12). A IA aceita ou corre conforme a mão dela; numa sala com amigo, ele aceita ou corre no modal.</p><p><b>Empate na vaza:</b> ninguém leva; a próxima vaza decide.</p>'},
+ buraco:{t:'Buraco / Canastra — regras (simplificado, 2 jogadores)',b:'<p><b>Objetivo:</b> somar 500 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 11 cartas. Na sua vez, compre do monte ou do descarte, depois baixe jogos (trincas ou sequências do mesmo naipe, com 3 ou mais cartas) e descarte 1 carta.</p><p><b>Bater:</b> quando sua mão esvaziar (após baixar e descartar), você bate e soma 100 pontos + os pontos das cartas que restaram na mão do rival.</p><p><b>Pontos das cartas:</b> Ás 15, figuras 10, demais o valor da carta, coringa 20.</p>'},
+ pife:{t:'Pife — regras (simplificado, 2 jogadores)',b:'<p><b>Objetivo:</b> vencer 3 rodadas. Ganha a rodada quem bater o pife primeiro.</p><p><b>Como joga:</b> cada um recebe 9 cartas. Na sua vez, compre do monte ou do descarte e descarte 1 carta.</p><p><b>Bater o pife:</b> quando suas 9 cartas formarem 3 jogos (trincas ou sequências de 3), toque em “Bater pife!”.</p><p><b>Sequência:</b> 3 cartas seguidas do mesmo naipe. <b>Trinca:</b> 3 cartas iguais.</p>'},
+ cacheta:{t:'Cacheta — regras (simplificado, 2 jogadores)',b:'<p><b>Objetivo:</b> vencer 3 rodadas. Ganha a rodada quem bater primeiro.</p><p><b>Como joga:</b> cada um recebe 11 cartas. Na sua vez, compre do monte ou do descarte e descarte 1 carta.</p><p><b>Bater:</b> quando sua mão puder ser dividida em jogos (trincas ou sequências de 3 ou 4 cartas), toque em “Bater!”.</p><p><b>Dica:</b> selecione as cartas na mão para conferir os jogos antes de bater.</p>'},
+ uno:{t:'UNO — regras (simplificado, 2 jogadores)',b:'<p><b>Objetivo:</b> descartar todas as cartas da mão. Some os pontos das cartas do rival e chegue a 500.</p><p><b>Como joga:</b> jogue uma carta da mesma cor, do mesmo número/símbolo da carta da mesa, ou um coringa. Sem carta jogável, compre 1 carta e passe a vez.</p><p><b>Ações:</b> +2 (o rival compra 2 e perde a vez), Pular e Inverter (em 2 jogadores, você joga de novo), Coringa (escolha a cor) e +4 (o rival compra 4 e perde a vez).</p><p><b>Pontos:</b> números valem o número, ações 20, coringas 50.</p>'},
+ loveletter:{t:'Love Letter — regras (simplificado, 2 jogadores)',b:'<p><b>Objetivo:</b> vencer 4 rodadas. Vence a rodada quem eliminar o rival ou tiver a carta maior quando o monte acabar.</p><p><b>Como joga:</b> cada um tem 1 carta. Na sua vez, compre 1 e jogue 1, seguindo o efeito: Guarda (1) adivinha a carta do rival, Padre (2) vê a mão do rival, Barão (3) compara as cartas, Aia (4) protege você, Príncipe (5) faz o rival descartar e comprar outra, Rei (6) troca as mãos, Condessa (7) sem efeito, Princesa (8) — se você a jogar ou descartar, está fora.</p><p><b>Fichas:</b> 1 por rodada vencida. Quem fizer 4, vence a partida.</p>'},
+ domino:{t:'Dominó — regras (simplificado, 2 jogadores)',b:'<p><b>Objetivo:</b> somar 100 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 7 pedras. Encaixe uma pedra em uma das pontas, com o mesmo número. Sem pedra, passe a vez.</p><p><b>Bater:</b> quem descartar todas as pedras vence a rodada e soma os pontos das pedras do rival.</p><p><b>Fechou:</b> se ninguém tiver pedra e os dois passarem, vence quem tiver menos pontos na mão e soma a diferença.</p>'},
  livre:{t:'Placar livre — regras',b:'<p><b>Objetivo:</b> você decide! Vale para qualquer jogo de mesa, cartas ou brincadeira.</p><p><b>Como usa:</b> crie a sala, adicione os jogadores ou times e some os pontos com os botões +10, +50, +100 e +500 (ou “Outro valor”).</p><p><b>Meta:</b> o host pode definir uma meta de pontos em “Mudar meta”.</p>'},
- quiz:{t:'Quiz de Natal — regras',b:'<p><b>Objetivo:</b> acertar o maior número de perguntas. Cada acerto vale 10 pontos.</p><p><b>Como joga:</b> são 8 perguntas de Natal e Ano Novo. Cada jogador responde uma vez por pergunta.</p><p><b>Próxima pergunta:</b> o host avança com “Próxima pergunta”. Ao fim, a partida é encerrada e o maior placar vence.</p><p><b>Dica:</b> dá para jogar sozinho, em dupla ou com a família toda na mesma sala.</p>'},
+ quiz:{t:'Quiz de Natal — regras',b:'<p><b>Objetivo:</b> acertar o maior número de perguntas. Cada acerto vale 10 pontos.</p><p><b>Como joga:</b> são 8 perguntas de Natal e Ano Novo. Cada jogador responde uma vez por pergunta.</p><p><b>Próxima pergunta:</b> o host avança com “Próxima pergunta”. Ao fim, a partida é encerrada e o maior placar vence.</p><p><b>Sozinho:</b> dá para jogar sozinho, respondendo as 8 perguntas.</p>'},
  velha:{t:'Jogo da Velha — regras',b:'<p><b>Objetivo:</b> fazer 3 em linha: na horizontal, na vertical ou na diagonal.</p><p><b>Como joga:</b> X começa. Cada jogador marca uma casa vazia por vez, alternando.</p><p><b>Empate:</b> se o tabuleiro encher sem ninguém completar a linha, deu velha (empate).</p><p><b>Contra a IA:</b> você é o X e a IA é o O. Escolha o nível: Fácil, Médio ou Difícil.</p>'},
  'velha-ia':{t:'Jogo da Velha contra a IA — regras',b:'<p><b>Objetivo:</b> fazer 3 em linha antes da IA. Você é o X e começa; a IA é o O.</p><p><b>Fácil:</b> a IA joga em casas aleatórias. Bom para começar e para as crianças.</p><p><b>Médio:</b> a IA ganha quando pode e bloqueia a sua vitória. Quando não há lance óbvio, prefere o centro e os cantos.</p><p><b>Difícil:</b> a IA joga perfeito (minimax) e nunca perde — no máximo você empata. Desafio para quem já domina o jogo.</p><p><b>Adaptação:</b> com 2 vitórias seguidas, o app sugere subir de nível; com 2 derrotas seguidas, sugere descer. O placar do duelo (você × IA) fica salvo neste aparelho.</p>'}};
-// [pergunta, opções, índice certo]
 const QZ=[["Em que data se comemora o Natal?",["24 de dezembro","25 de dezembro","31 de dezembro","6 de janeiro"],1],
 ["Quantas renas puxam o trenó do Papai Noel, contando o Rodolfo?",["7","8","9","12"],2],
 ["Qual cor se costuma vestir no Réveillon para simbolizar paz?",["Branco","Vermelho","Preto","Verde"],0],
@@ -38,7 +39,6 @@ const QZ=[["Em que data se comemora o Natal?",["24 de dezembro","25 de dezembro"
 ["Em que cidade nasceu Jesus, segundo a Bíblia?",["Belém","Nazaré","Jerusalém","Roma"],0],
 ["De que país vem o panetone?",["França","Portugal","Itália","Espanha"],2],
 ["Quais foram os presentes dos Reis Magos?",["Ouro, prata e bronze","Ouro, incenso e mirra","Mirra, trigo e vinho","Incenso, sal e ouro"],1]];
-// --- Velha contra a IA (v6) ---
 const AI_LEVELS={facil:'Fácil',medio:'Médio',dificil:'Difícil'};
 const WIN_LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const aiEmpty=b=>[...b].map((c,i)=>c==='-'?i:-1).filter(i=>i>=0);
@@ -55,34 +55,43 @@ function aiMove(board,level){
   if(b[4]==='-')return 4;
   const corners=e.filter(i=>[0,2,6,8].includes(i));if(corners.length)return corners[Math.floor(Math.random()*corners.length)];
   return e[Math.floor(Math.random()*e.length)]}
- // difícil: minimax perfeito — nunca perde (no máximo empata)
  let best=-99,move=e[0];for(const i of e){b[i]='O';const s=aiMinimax(b,'X');b[i]='-';if(s>best){best=s;move=i}}return move}
-// Desempenho contra a IA, salvo só neste aparelho (localStorage).
-function aiStats(){try{return JSON.parse(localStorage.getItem('nz_velha_ai')||'{}')}catch(e){return{}}}
-function aiSaveStats(s){try{localStorage.setItem('nz_velha_ai',JSON.stringify(s))}catch(e){}}
-function aiLevel(){return aiStats().level||'medio'}
-function aiRecord(result){ // 'win' | 'loss' | 'draw' — do ponto de vista do humano
- const s=aiStats();s.wins=s.wins||0;s.losses=s.losses||0;s.draws=s.draws||0;s.streakW=s.streakW||0;s.streakL=s.streakL||0;
+// Desempenho contra a IA, por jogo, salvo só neste aparelho.
+function aiStats(g){try{return JSON.parse(localStorage.getItem('nz_ai_'+g)||'{}')}catch(e){return{}}}
+function aiSaveStats(g,s){try{localStorage.setItem('nz_ai_'+g,JSON.stringify(s))}catch(e){}}
+function aiLevel(g){return aiStats(g).level||'medio'}
+function aiRecord(g,result){const s=aiStats(g);s.wins=s.wins||0;s.losses=s.losses||0;s.draws=s.draws||0;s.streakW=s.streakW||0;s.streakL=s.streakL||0;
  if(result==='win'){s.wins++;s.streakW++;s.streakL=0}else if(result==='loss'){s.losses++;s.streakL++;s.streakW=0}else{s.draws++;s.streakW=0;s.streakL=0}
- s.level=s.level||'medio';aiSaveStats(s);return s}
-function aiSuggestion(){const s=aiStats(),ord=['facil','medio','dificil'],i=ord.indexOf(s.level||'medio');
+ s.level=s.level||'medio';aiSaveStats(g,s);return s}
+function aiSuggestion(g){const s=aiStats(g),ord=['facil','medio','dificil'],i=ord.indexOf(s.level||'medio');
  if((s.streakW||0)>=2&&i<2)return 'Você venceu 2 seguidas! Que tal subir para o nível '+AI_LEVELS[ord[i+1]]+'?';
  if((s.streakL||0)>=2&&i>0)return 'Você perdeu 2 seguidas. Que tal descer para o nível '+AI_LEVELS[ord[i-1]]+'?';
  return ''}
-// Regras: abre o modal (dialog) com o texto do jogo.
 function openRules(g){const r=RULES[g]||RULES.velha,dlg=$('#rulesDlg');if(!dlg)return;
  $('#rulesTitle').textContent=r.t;$('#rulesBody').innerHTML=r.b;if(typeof dlg.showModal==='function')dlg.showModal();else dlg.hidden=false}
+// --- Modal e toast (v7): substituem prompt/alert/confirm ---
+let dlgResolve=null,toastTimer=null;
+function toast(msg,kind){const t=$('#toast');if(!t)return;t.textContent=msg;t.className=kind||'';t.hidden=false;
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true},3800)}
+function showDlg(title,bodyHTML,buttons){
+ const dlg=$('#appDlg');if(!dlg)return Promise.resolve(null);
+ $('#dlgTitle').textContent=title;$('#dlgBody').innerHTML=bodyHTML;
+ $('#dlgFoot').innerHTML=(buttons||[{v:'ok',label:'OK',cls:'gold'}]).map(b=>`<button type="button" data-dlg="${esc(b.v)}" class="${esc(b.cls||'')}">${esc(b.label)}</button>`).join('');
+ if(typeof dlg.showModal==='function'&&!dlg.open)dlg.showModal();
+ return new Promise(res=>{dlgResolve=res})}
+function closeDlg(v){const dlg=$('#appDlg');if(dlg&&dlg.open)dlg.close();if(dlgResolve){const r=dlgResolve;dlgResolve=null;r(v)}}
+async function confirmDlg(title,text,okLabel){return (await showDlg(title,`<p>${esc(text)}</p>`,[{v:'cancel',label:'Cancelar',cls:'ghost'},{v:'ok',label:okLabel||'Confirmar',cls:'gold'}]))==='ok'}
+async function inputDlg(title,label,opts){
+ opts=opts||{};const val=await showDlg(title,`<div class="dlg-field"><label for="dlgInput">${esc(label)}</label><input id="dlgInput" type="${opts.type||'text'}" placeholder="${esc(opts.placeholder||'')}" value="${esc(opts.value||'')}" maxlength="${opts.max||40}"></div>`,[{v:'cancel',label:'Cancelar',cls:'ghost'},{v:'ok',label:opts.ok||'Salvar',cls:'gold'}]);
+ if(val!=='ok')return null;const el=$('#dlgInput');return el?el.value.trim():''}
+function groupOptions(sel){return '<option value="">Sem grupo</option>'+Object.entries(G).filter(([i,g])=>g.members?.[me.k]).map(([i,g])=>`<option value="${esc(i)}"${i===sel?' selected':''}>${esc(g.name)}</option>`).join('')}
 let me=null,tab='home',rid=null,rooms={},H={},U={},offs=[],G={},ST={},GS={},SV=new Set();
-const AI_DONE=new Set(); // salas de IA já registradas no placar local (nesta sessão)
-
+const AI_DONE=new Set();let SEL=new Set(),pendingPlay=null;
 async function hash(u,p){const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(p),'PBKDF2',false,['deriveBits']);
  const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:e.encode('natalzou:'+u),iterations:150000,hash:'SHA-256'},k,256);
  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-
 const ready=new Promise((res,rej)=>{A.onAuthStateChanged(u=>u&&res(u));A.signInAnonymously().catch(rej)});
 (async()=>{try{const u=await ready,s=await db.ref('sessions/'+u.uid+'/user').get();s.exists()?boot(s.val()):$('#auth').hidden=false}catch(e){$('#auth').hidden=false;say(why(e))}})();
-$('#gsel').innerHTML=Object.entries(GAMES).map(([k,g])=>`<option value="${k}">${g[0]}</option>`).join('');
-
 let amode='login',busy=false;
 const ERR={PERMISSION_DENIED:'O banco recusou o acesso. Publique as regras do Realtime Database (arquivo database.rules.json) e tente de novo.','auth/network-request-failed':'Sem conexão com a internet. Confira e tente de novo.','auth/configuration-not-found':'O login do Firebase não está ativado. Em Authentication, clique em Começar e ative o método Anônimo.','auth/operation-not-allowed':'O método de login Anônimo está desativado no Firebase.','auth/unauthorized-domain':'Este endereço não está autorizado. Adicione o domínio em Authentication > Configurações > Domínios autorizados.'};
 function why(e){if(typeof e==='string')return e;const t=e?.code||e?.message||'';const k=Object.keys(ERR).find(x=>t.includes(x));return k?ERR[k]:'Não foi possível concluir. Detalhe: '+t}
@@ -124,7 +133,10 @@ function boot(k){
 function out(m){offs.forEach(f=>f());offs=[];me=null;rid=null;
  if(A.currentUser)db.ref('sessions/'+A.currentUser.uid).remove();
  $('#main').hidden=true;$('#auth').hidden=false;say(m||'');$('#p').value=$('#p2').value=''}
-
+function seatOf(r){const s=r.s||{};if(s.p1===me.k)return 'p1';if(s.p2===me.k)return 'p2';return ''}
+function oppSeat(seat){return seat==='p1'?'p2':'p1'}
+function seatKey(r,seat){return seat==='p1'?r.s.p1:r.s.p2}
+function seatName(r,seat){const k=seatKey(r,seat);if(k==='ia')return '🤖 IA NatalZou';return (r.players||{})[k]||'—'}
 function render(){
  if(!me)return;
  if(rid&&!rooms[rid])rid=null;
@@ -132,49 +144,97 @@ function render(){
  $('#who').textContent=me.name+(me.role==='admin'?' 👑':'');
  $('#adm').hidden=me.role!=='admin';
  document.querySelectorAll('nav [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===tab&&!rid));
- $('#bar').hidden=!(tab==='home'&&!rid);
- const o='<option value="">Sem grupo</option>'+Object.entries(G).filter(([i,g])=>g.members?.[me.k]).map(([i,g])=>`<option value="${esc(i)}">${esc(g.name)}</option>`).join('');
- if($('#grp').innerHTML!==o){const v=$('#grp').value;$('#grp').innerHTML=o;$('#grp').value=v}
  $('#view').innerHTML=rid?roomV(rooms[rid]):tab==='rank'?rankV():tab==='me'?meV():tab==='adm'&&me.role==='admin'?admV():homeV();
- // salva histórico de cada partida encerrada (uma vez por jogador)
  for(const[id,r]of Object.entries(rooms))if(r.status==='done'&&r.players?.[me.k]&&!r.saved?.[me.k]&&!SV.has(id)){
   SV.add(id);const w=r.winner===me.k,up=v=>({name:me.name,p:(v?.p||0)+1,w:(v?.w||0)+(w?1:0)});
   db.ref(`rooms/${id}/saved/${me.k}`).set(true);
-  db.ref(`history/${me.k}/${id}`).set({name:r.name,label:GAMES[r.g]?.[0]||'',at:TS,win:w});
+  db.ref(`history/${me.k}/${id}`).set({name:r.name,label:GAME_META[r.g]?.nome||r.g,at:TS,win:w});
   db.ref('stats/'+me.k).transaction(up);
   if(r.grp&&G[r.grp]?.members?.[me.k])db.ref(`gstats/${r.grp}/${me.k}`).transaction(up)}
- // Velha contra a IA (v6): registra o resultado no placar local (uma vez por sala).
- for(const[id,r]of Object.entries(rooms))if(r.status==='done'&&r.g==='velha'&&r.s?.ai&&r.host===me.k&&!AI_DONE.has(id)){
+ for(const[id,r]of Object.entries(rooms))if(r.status==='done'&&r.s?.ai&&r.host===me.k&&!AI_DONE.has(id)){
   AI_DONE.add(id);
-  if(r.winner==='empate')aiRecord('draw');else if(r.winner===me.k)aiRecord('win');else if(r.winner==='ia')aiRecord('loss')}
+  if(r.winner==='empate')aiRecord(r.g,'draw');else if(r.winner===me.k)aiRecord(r.g,'win');else if(r.winner==='ia')aiRecord(r.g,'loss')}
 }
-// Cria uma sala de um jogo (usado pelo botão "Criar sala" e pelos cards do portfólio).
-async function createRoom(g){
- const [lb,kind,goal]=GAMES[g],nm=prompt('Nome da sala:',lb.replace(/^\S+\s/,''));if(!nm)return null;
- let ai=false,aiLevelSel='medio';
- if(g==='velha'){ai=confirm('Jogar contra a IA?\nOK = contra a IA (você é o X)\nCancelar = 2 jogadores');if(ai)aiLevelSel=aiLevel()}
- const s=kind==='placar'?{goal,st:GAMES[g][3]||null,pts:{[me.k]:0}}:kind==='quiz'?{q:0,pts:{[me.k]:0}}:{b:'---------',t:'X',x:me.k,...(ai?{o:'ia',ai:true,aiLevel:aiLevelSel}:{})};
- const players={[me.k]:me.name};if(ai)players.ia='🤖 IA NatalZou';
- const ref=db.ref('rooms').push();await ref.set({g,name:nm.slice(0,30),host:me.k,status:'open',created:TS,grp:$('#grp').value||null,players,s});rid=ref.key;render();return ref.key}
-// Reiniciar partida (v6): zera pontos/progresso, volta o status para "open" e limpa o vencedor.
+
+// --- Fluxo de entrada no jogo (v7) ---
+async function openPlay(g){
+ const m=GAME_META[g];
+ if(g==='livre')return openCreate(g,'mp',null);
+ const lvlBtns=Object.entries(AI_LEVELS).map(([v,l])=>`<button type="button" class="seg-btn${v===aiLevel(g)?' sel':''}" data-lvl="${v}">${l}</button>`).join('');
+ const body=`<p>Como você quer jogar <b>${esc(m.nome)}</b>?</p>
+ <div class="mode-pick">
+  ${g==='quiz'?'':`<button type="button" class="mode-opt" data-a="play-ai" data-g="${esc(g)}"><span class="mode-emoji">🤖</span><span><b>Contra a IA</b><small>Você contra a IA NatalZou, em 3 níveis. O placar do duelo fica salvo neste aparelho.</small></span></button>
+  <div class="dlg-field"><label>Nível da IA</label><div class="seg" id="playSeg">${lvlBtns}</div></div>`}
+  <button type="button" class="mode-opt" data-a="play-mp" data-g="${esc(g)}"><span class="mode-emoji">👥</span><span><b>Abrir sala</b><small>Crie uma sala para jogar com a família e os amigos, na mesma sala ou à distância.</small></span></button>
+  ${g==='quiz'?`<button type="button" class="mode-opt" data-a="play-solo" data-g="${esc(g)}"><span class="mode-emoji">🎄</span><span><b>Jogar sozinho</b><small>Responda as 8 perguntas no seu ritmo, sem sala.</small></span></button>`:''}
+ </div>`;
+ pendingPlay=g;await showDlg('Jogar — '+m.nome,body,[{v:'cancel',label:'Cancelar',cls:'ghost'}]);pendingPlay=null}
+function playLevel(){const b=document.querySelector('#playSeg .seg-btn.sel');return b?b.dataset.lvl:'medio'}
+async function openCreate(g,mode,level){
+ const m=GAME_META[g];
+ const body=`<div class="dlg-field"><label for="roomName">Nome da sala</label><input id="roomName" type="text" value="${esc(m.nome+' de '+me.name)}" maxlength="30"></div>
+ <div class="dlg-field"><label for="roomGrp">Grupo (opcional)</label><select id="roomGrp">${groupOptions('')}</select></div>
+ ${mode==='mp'?`<label class="chk"><input type="checkbox" id="roomPriv"> Sala privada — só entra com o código</label><p class="mut" style="color:#4a6355">A sala privada não aparece na lista pública. Você recebe um código de 6 letras para compartilhar.</p>`:''}
+ ${mode==='ai'?`<p class="mut" style="color:#4a6355">Modo contra a IA · Nível ${esc(AI_LEVELS[level||'medio'])} · Você joga primeiro.</p>`:''}`;
+ const v=await showDlg('Abrir sala — '+m.nome,body,[{v:'cancel',label:'Voltar',cls:'ghost'},{v:'ok',label:mode==='ai'?'Criar e jogar':'Criar sala',cls:'gold'}]);
+ if(v!=='ok')return;await createFromDlg(g,mode,level);
+}
+let createCtx=null;
+async function createFromDlg(g,mode,level){
+ const nameEl=document.querySelector('#roomName'),grpEl=document.querySelector('#roomGrp'),privEl=document.querySelector('#roomPriv');
+ const nm=(nameEl?nameEl.value.trim():'')||GAME_META[g].nome;
+ const priv=!!(privEl&&privEl.checked);
+ const code=priv?genCode():'';
+ const s=initialState(g,mode,level);
+ const players={[me.k]:me.name};if(mode==='ai')players.ia='🤖 IA NatalZou';
+ if(g==='quiz'&&mode==='solo')s.solo=true;
+ const ref=db.ref('rooms').push();
+ await ref.set({g,name:nm.slice(0,30),host:me.k,status:'open',created:TS,grp:grpEl?grpEl.value||null:null,players,s,private:priv||null,code:code||null});
+ rid=ref.key;SEL=new Set();render();
+ if(priv)toast('Sala privada criada! Código: '+code,'ok');
+ else toast('Sala criada. Bom jogo!','ok')}
+function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=A[Math.floor(Math.random()*A.length)];return c}
+async function openJoinCode(){
+ const v=await inputDlg('Entrar com código','Código da sala',{placeholder:'Ex.: K7M2Q9',ok:'Entrar',max:10});
+ if(!v)return;const code=v.toUpperCase().replace(/[^A-Z0-9]/g,'');
+ const found=Object.entries(rooms).find(([id,r])=>r.private&&String(r.code||'').toUpperCase()===code);
+ if(!found){toast('Código não encontrado. Confira e tente de novo.','err');return}
+ const [id,r]=found;
+ if(r.status==='done'){rid=id;render();return}
+ if(!r.players?.[me.k]){
+  if(PLAYABLE.includes(r.g)&&r.s?.p2&&r.s.p2!=='ia'){toast('Essa sala já tem 2 jogadores.','err');return}
+  const u={['players/'+me.k]:me.name};
+  if(r.g==='velha'&&!r.s?.ai)u['s/o']=me.k;
+  else if(PLAYABLE.includes(r.g)){u['s/p2']=me.k}
+  else u['s/pts/'+me.k]=0;
+  await db.ref('rooms/'+id).update(u)}
+ rid=id;render();toast('Você entrou na sala!','ok')}
+// Cria uma sala de um jogo (usado pelos cards e pelos modais).
+async function createRoom(g,mode,level){return createFromDlg(g,mode,level)}
 async function restartRoom(){
- const r=rooms[rid];if(!r)return;if(!confirm('Reiniciar a partida?\nOs pontos e o progresso serão zerados.'))return;
- const kind=GAMES[r.g][1],P=r.players||{},old=r.s||{};
- let s;
- if(kind==='placar'){const pts={};Object.keys(P).forEach(k=>pts[k]=0);s={...old,pts}}
- else if(kind==='quiz'){const pts={};Object.keys(P).forEach(k=>pts[k]=0);s={...old,q:0,ans:null,pts}}
- else{s={...old,b:'---------',t:'X',x:old.x||r.host,...(old.ai?{o:'ia',ai:true,aiLevel:old.aiLevel||'medio'}:{o:old.o||null})}}
- SV.delete(rid);AI_DONE.delete(rid);
- await R().update({status:'open',winner:null,saved:null,s});
-}
+ const r=rooms[rid];if(!r)return;
+ if(!await confirmDlg('Reiniciar a partida?','Os pontos e o progresso serão zerados e o jogo será reembaralhado.','Reiniciar'))return;
+ const s=initialState(r.g,r.s?.mode||(r.s?.ai?'ai':'mp'),r.s?.aiLevel||aiLevel(r.g));
+ // Preserva os assentos (p1/p2, X/O) ao reiniciar — só o jogo é reembaralhado.
+ if(PLAYABLE.includes(r.g)){s.p1=r.s.p1||r.host;s.p2=r.s.p2||null;s.turn='p1'}
+ if(r.g==='velha'){s.x=r.s.x||r.host;s.o=r.s.ai?'ia':(r.s.o||null)}
+ if(r.g==='quiz'){s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0)}
+ if(r.g==='livre'||GAMES[r.g][1]==='placar'){s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0)}
+ // Mantém os jogadores e o modo; zera o placar do duelo local só se for IA? Não: mantém o histórico do duelo.
+ SV.delete(rid);AI_DONE.delete(rid);SEL=new Set();
+ await R().update({status:'open',winner:null,saved:null,s});toast('Partida reiniciada!','ok')}
 function homeV(){
  const n=new Date(),y=n.getFullYear(),d=t=>Math.max(0,Math.ceil((t-n)/864e5));
  const cards=Object.entries(GAMES).map(([k,g])=>{const m=GAME_META[k]||{emoji:'🎄',grad:'linear-gradient(135deg,#1c4a34,#123524)',nome:g[0],desc:'',tipo:g[1],jog:''};
   return `<article class="game-card" style="background:${m.grad}"><div class="game-emoji" aria-hidden="true">${m.emoji}</div><h3>${esc(m.nome)}</h3><p>${esc(m.desc)}</p><p class="game-tags"><span>${esc(m.tipo)}</span><span>${esc(m.jog)}</span></p><span class="game-actions"><button data-a="play" data-g="${esc(k)}">Jogar</button><button class="ghost" data-a="rules" data-g="${esc(k)}">Regras</button></span></article>`}).join('');
- const list=Object.entries(rooms).sort((a,b)=>(b[1].created||0)-(a[1].created||0)).map(([id,r])=>
+ const pub=Object.entries(rooms).filter(([id,r])=>!r.private).sort((a,b)=>(b[1].created||0)-(a[1].created||0));
+ const list=pub.map(([id,r])=>
   `<div class="card"><b>${esc(r.name)}</b><span><button data-a="go" data-id="${esc(id)}">${r.status==='done'?'Ver':'Entrar'}</button>${r.host===me.k||me.role==='admin'?`<button class="ghost" data-a="del" data-id="${esc(id)}">Apagar</button>`:''}</span>
-  <small>${esc(GAMES[r.g]?.[0]||'')} — ${r.status==='done'?'encerrada':'aberta'}, ${Object.keys(r.players||{}).length} jogador(es), host ${esc(r.host)}${r.grp&&G[r.grp]?', grupo '+esc(G[r.grp].name):''}</small></div>`).join('');
- return `<div class="count">🎄 Natal em <b>${d(new Date(y,11,25))}</b> dia(s)<br>🎆 Ano Novo em <b>${d(new Date(y+1,0,1))}</b> dia(s)</div><h2>Jogos</h2><div class="games-grid">${cards}</div><h2>Salas</h2>`+(list||'<p class="mut">Nenhuma sala ainda. Escolha um jogo acima e crie a primeira.</p>');
+  <small>${esc(GAME_META[r.g]?.nome||'')} — ${r.status==='done'?'encerrada':'aberta'}, ${Object.keys(r.players||{}).length} jogador(es), host ${esc(r.host)}${r.grp&&G[r.grp]?', grupo '+esc(G[r.grp].name):''}</small></div>`).join('');
+ return `<div class="count">🎄 Natal em <b>${d(new Date(y,11,25))}</b> dia(s)<br>🎆 Ano Novo em <b>${d(new Date(y+1,0,1))}</b> dia(s)</div>
+ <h2>Jogos</h2><div class="games-grid">${cards}</div>
+ <div class="card"><b>🔐 Entrar com código</b><span><button class="gold" data-a="join-code">Entrar com código</button></span><small>Tem o código de uma sala privada? Digite o código de 6 letras para entrar.</small></div>
+ <h2>Salas abertas</h2>`+(list||'<p class="mut">Nenhuma sala aberta. Escolha um jogo acima e crie a primeira.</p>');
 }
 function meV(){
  const h=Object.values(H).sort((a,b)=>b.at-a.at),w=h.filter(x=>x.win).length;
@@ -191,17 +251,23 @@ function rankV(){
 function admV(){
  return '<h2>Usuários</h2>'+Object.entries(U).map(([k,u])=>`<div class="card"><b>${esc(u.name)}</b><span><button class="ghost" data-a="ban" data-k="${esc(k)}">${u.banned?'Desbloquear':'Bloquear'}</button><button class="ghost" data-a="role" data-k="${esc(k)}">${u.role==='admin'?'Tirar admin':'Tornar admin'}</button></span><small>@${esc(k)}, ${esc(u.role)}${u.banned?', bloqueado':''}</small></div>`).join('');
 }
+function aiCard(r){
+ const s=r.s||{};if(!s.ai)return '';
+ const st=aiStats(r.g),lvl=s.aiLevel||aiLevel(r.g),sug=aiSuggestion(r.g);
+ return `<div class="card"><b>🤖 Contra a IA</b><span><label class="mut" for="ailevel">Nível:</label> <select id="ailevel" aria-label="Nível da IA">${Object.entries(AI_LEVELS).map(([v,l])=>`<option value="${v}"${v===lvl?' selected':''}>${l}</option>`).join('')}</select></span><small>Você ${st.wins||0} × ${st.losses||0} IA — ${st.draws||0} empate(s)${sug?'<br>💡 '+esc(sug):''}</small></div>`}
 function roomV(r){
  const P=r.players||{},s=r.s||{},kind=GAMES[r.g][1],done=r.status==='done';
  const isHost=r.host===me.k||me.role==='admin';
- let h=`<button class="ghost" data-a="back">Voltar às salas</button><h2>${esc(r.name)}</h2>`;
+ let h=`<button class="ghost" data-a="back">Voltar aos jogos</button><h2>${esc(r.name)}</h2>`;
+ if(r.private)h+=`<p><span class="code-chip">🔐 Sala privada · Código: ${esc(r.code||'')} ${isHost?`<button class="ghost" data-a="copy-code" data-code="${esc(r.code||'')}">Copiar código</button>`:''}</span></p>`;
  if(done)h+=`<div class="count">Partida encerrada: ${r.winner==='empate'?'deu empate!':'venceu <b>'+esc(P[r.winner]||r.winner)+'</b> 🏆'}</div>`;
- // Velha contra a IA: nível + placar do duelo + sugestão de adaptação.
- if(r.g==='velha'&&s.ai){const st=aiStats(),lvl=s.aiLevel||aiLevel(),sug=aiSuggestion();
-  h+=`<div class="card"><b>🤖 Contra a IA</b><span><label class="mut" for="ailevel">Nível:</label> <select id="ailevel" aria-label="Nível da IA">${Object.entries(AI_LEVELS).map(([v,l])=>`<option value="${v}"${v===lvl?' selected':''}>${l}</option>`).join('')}</select></span><small>Você (X) ${st.wins||0} × ${st.losses||0} IA (O) — ${st.draws||0} empate(s)${sug?'<br>💡 '+esc(sug):''}</small></div>`}
- h+=kind==='placar'?placarV(P,s,done):kind==='quiz'?quizV(r,P,s,done):velhaV(P,s,done);
+ h+=aiCard(r);
+ if(kind==='placar')h+=placarV(P,s,done);
+ else if(kind==='quiz')h+=quizV(r,P,s,done);
+ else if(kind==='velha')h+=velhaV(P,s,done);
+ else h+=cardGameV(r);
  h+=`<p><button class="ghost" data-a="rules" data-g="${r.g==='velha'&&s.ai?'velha-ia':esc(r.g)}">📖 Regras</button>${isHost?` <button class="ghost" data-a="restart">↻ Reiniciar partida</button>`:''}</p>`;
- if(r.host===me.k&&!done){if(kind==='placar')h+=`<p><button class="ghost" data-a="addp">Adicionar jogador ou time</button> <button class="ghost" data-a="goal">Mudar meta</button></p>`;if(kind!=='velha')h+=`<p><button data-a="fin">Encerrar partida</button></p>`}
+ if(r.host===me.k&&!done){if(kind==='placar')h+=`<p><button class="ghost" data-a="addp">Adicionar jogador ou time</button> <button class="ghost" data-a="goal">Mudar meta</button></p>`;if(kind!=='velha'&&kind!=='quiz'&&!PLAYABLE.includes(r.g))h+=`<p><button data-a="fin">Encerrar partida</button></p>`}
  return h;
 }
 function placarV(P,s,done){
@@ -225,58 +291,488 @@ function velhaV(P,s,done){
 const R=()=>db.ref('rooms/'+rid);
 async function finish(){const p=rooms[rid].s.pts||{};
  await R().update({status:'done',winner:Object.keys(p).sort((a,b)=>p[b]-p[a])[0]||''})}
+function finishCard(r,s,winnerSeat){
+ // winnerSeat: 'p1' | 'p2' | 'empate' — converte para chave de usuário / 'ia'.
+ const w=winnerSeat==='empate'?'empate':winnerSeat==='p1'?r.s.p1:r.s.p2;
+ return {status:'done',winner:w,s}}
+
+// --- Baralhos e jogos de cartas (v7) ---
+const SUITS=['S','H','D','C'],SUIT_SYM={S:'♠',H:'♥',D:'♦',C:'♣'};
+const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const RANK_VAL={A:1,'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,J:11,Q:12,K:13};
+function stdDeck(jokers){const d=[];for(const s of SUITS)for(const r of RANKS)d.push(r+s);if(jokers)d.push('JK','JK');return shuffle(d)}
+function cardRank(c){return c.startsWith('10')?'10':c[0]}
+function cardSuit(c){return c.slice(-1)}
+function cardLabel(c){if(c==='JK')return '🃏 Coringa';return cardRank(c)+SUIT_SYM[cardSuit(c)]}
+function cardCls(c){return (cardSuit(c)==='H'||cardSuit(c)==='D')?'red':'black'}
+function buracoVal(c){if(c==='JK')return 20;const r=cardRank(c);if(r==='A')return 15;if(['J','Q','K'].includes(r))return 10;return RANK_VAL[r]}
+function isMeld(cards){
+ if(cards.length<3)return false;const jokers=cards.filter(c=>c==='JK').length,rest=cards.filter(c=>c!=='JK');
+ if(!rest.length)return false;
+ // Trinca: mesmo valor.
+ if(rest.every(c=>cardRank(c)===cardRank(rest[0])))return rest.length+jokers>=3;
+ // Sequência: mesmo naipe, valores consecutivos (com 1 coringa preenchendo uma falha).
+ if(rest.every(c=>cardSuit(c)===cardSuit(rest[0]))){
+  const vals=rest.map(c=>RANK_VAL[cardRank(c)]).sort((a,b)=>a-b);
+  if(new Set(vals).size!==vals.length)return false;
+  const span=vals[vals.length-1]-vals[0]+1;
+  return span<=vals.length+jokers&&span>=3}
+ return false}
+function canPartition(cards,allowed){
+ // cards podem ser divididos em jogos de tamanho em `allowed` (ex.: [3] ou [3,4])?
+ const a=[...cards];
+ function rec(list){
+  if(!list.length)return true;
+  for(const n of allowed){if(list.length<n)continue;
+   // tenta todas as combinações de n cartas
+   const idx=[...Array(list.length).keys()];
+   const combos=[];const gen=(start,cur)=>{if(cur.length===n){combos.push([...cur]);return}for(let i=start;i<list.length;i++){cur.push(i);gen(i+1,cur);cur.pop()}};
+   gen(0,[]);
+   for(const co of combos){const grp=co.map(i=>list[i]);if(isMeld(grp)){const rest=list.filter((_,i)=>!co.includes(i));if(rec(rest))return true}}}
+  return false}
+ return rec(a)}
+function unoDeck(){const d=[];for(const col of ['R','G','B','Y']){d.push(col+'0');for(let n=1;n<=9;n++){d.push(col+n);d.push(col+n)}for(const s of ['S','Rev','+2']){d.push(col+s);d.push(col+s)}}
+ for(let i=0;i<4;i++){d.push('W');d.push('W4')}return shuffle(d)}
+function unoVal(c){if(c==='W'||c==='W4')return 50;if(c.endsWith('+2')||c.endsWith('S')||c.endsWith('Rev'))return 20;return parseInt(c.slice(1))||0}
+function unoColor(c){return c[0]==='W'?null:c[0]}
+function unoSym(c){if(c==='W')return '🃏 Coringa';if(c==='W4')return '🃏 +4';return c.slice(1)}
+function unoPlayable(c,top,color){if(c==='W'||c==='W4')return true;return c[0]===color||c.slice(1)===top.slice(1)}
+function initialState(g,mode,level){
+ const ai=mode==='ai',lv=level||aiLevel(g);
+ if(g==='livre'||GAMES[g][1]==='placar')return {goal:GAMES[g][2]||0,st:GAMES[g][3]||null,pts:{[me.k]:0}};
+ if(g==='quiz')return {q:0,pts:{[me.k]:0},ans:null};
+ if(g==='velha')return {b:'---------',t:'X',x:me.k,o:ai?'ia':null,ai:ai||null,aiLevel:ai?lv:null};
+ const base={mode,ai:ai||null,aiLevel:ai?lv:null,turn:'p1',p1:me.k,p2:ai?'ia':null,phase:'play',pts:{p1:0,p2:0},log:''};
+ if(g==='uno'){const d=unoDeck();const h1=d.splice(0,7),h2=d.splice(0,7);let top=d.pop();while(top==='W'||top==='W4'){d.unshift(top);top=d.pop()}
+  return {...base,deck:d,hands:{p1:h1,p2:h2},top,color:top[0]}}
+ if(g==='truco'){const ranks=[1,2,3,4,5,6,7,10,11,12],d=shuffle(ranks.flatMap(r=>SUITS.map(s=>r+s)));
+  const h1=d.splice(0,3),h2=d.splice(0,3),vira=d.pop();
+  return {...base,deck:d,hands:{p1:h1,p2:h2},vira,table:{p1:null,p2:null},roundWins:{p1:0,p2:0},roundNo:1,stake:1,trucoPending:null,first:'p1'}}
+ if(g==='buraco'){const d=stdDeck(true);const h1=d.splice(0,11),h2=d.splice(0,11);
+  return {...base,deck:d,discard:[d.pop()],hands:{p1:h1,p2:h2},melds:{p1:[],p2:[]},drawn:false}}
+ if(g==='pife'){const d=stdDeck(false);const h1=d.splice(0,9),h2=d.splice(0,9);
+  return {...base,deck:d,discard:[d.pop()],hands:{p1:h1,p2:h2},drawn:false}}
+ if(g==='cacheta'){const d=stdDeck(false);const h1=d.splice(0,11),h2=d.splice(0,11);
+  return {...base,deck:d,discard:[d.pop()],hands:{p1:h1,p2:h2},drawn:false}}
+ if(g==='loveletter'){const d=shuffle(['G','G','G','G','G','P','P','B','B','H','H','Pr','Pr','K','C','Prs']);
+  const h1=[d.pop()],h2=[d.pop()];h1.push(d.pop()); // p1 já compra para começar
+  return {...base,deck:d,hands:{p1:h1,p2:h2},discards:{p1:[],p2:[]},prot:{p1:false,p2:false}}}
+ if(g==='domino'){const tiles=[];for(let a=0;a<=6;a++)for(let b=a;b<=6;b++)tiles.push(a+'-'+b);const d=shuffle(tiles);
+  return {...base,deck:d.splice(14),hands:{p1:d.splice(0,7),p2:d.splice(0,7)},board:[],ends:{l:null,r:null},passes:0}}
+ return base}
+// --- Visão genérica dos jogos de cartas ---
+function scoreLine(r){const s=r.s;return `<div class="score-line"><b>${esc(seatName(r,'p1'))}: ${s.pts?.p1||0}</b><b>${esc(seatName(r,'p2'))}: ${s.pts?.p2||0}</b><span class="mut">Meta: ${GAMES[r.g][2]} · ${s.ai?'Contra a IA · '+AI_LEVELS[s.aiLevel||'medio']:'Sala com 2 jogadores'}</span></div>`}
+function turnBanner(r){const s=r.s,my=seatOf(r);
+ if(r.status==='done')return '';
+ if(!s.p2&&!s.ai)return '<div class="turn-banner">⏳ Aguardando o segundo jogador entrar na sala…</div>';
+ if(!my)return '<div class="turn-banner">👀 Você está assistindo esta partida.</div>';
+ return `<div class="turn-banner">${s.turn===my?'▶️ Sua vez!':'⏳ Vez de '+esc(seatName(r,s.turn))+'…'}</div>`}
+function handHTML(r,seat,opts){
+ opts=opts||{};const s=r.s,my=seatOf(r),hand=s.hands?.[seat]||[];
+ if(seat!==my)return `<p class="mut">🃏 ${esc(seatName(r,seat))} tem ${hand.length} carta(s).</p>`;
+ return `<div class="hand">${hand.map((c,i)=>{
+  const sel=SEL.has(i)?' sel':'';
+  if(opts.uno)return `<button class="pcard uno-${c[0]==='W'?'W':c[0]}${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''}>${unoSym(c)}<small>${c[0]==='W'?'Coringa':{R:'Vermelho',G:'Verde',B:'Azul',Y:'Amarelo'}[c[0]]||''}</small></button>`;
+  if(opts.domino)return `<button class="domino${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''}>${c.replace('-',' | ')}</button>`;
+  if(opts.love)return `<button class="pcard ${cardCls(c)}${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''}>${esc(llLabel(c))}<small>${esc(llName(c))}</small></button>`;
+  return `<button class="pcard ${cardCls(c)}${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''}>${esc(cardLabel(c))}</button>`}).join('')}</div>`}
+function cardGameV(r){
+ const s=r.s||{};if(!s.hands)return '<p class="mut">Preparando o jogo…</p>';
+ let h=scoreLine(r)+turnBanner(r);
+ if(r.g==='uno')h+=unoV(r);
+ else if(r.g==='truco')h+=trucoV(r);
+ else if(r.g==='buraco'||r.g==='pife'||r.g==='cacheta')h+=meldGameV(r);
+ else if(r.g==='loveletter')h+=loveV(r);
+ else if(r.g==='domino')h+=dominoV(r);
+ if(s.log)h+=`<p class="mut">📝 ${esc(s.log)}</p>`;
+ return h}
+// --- UNO ---
+function unoV(r){
+ const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
+ const playable=isTurn?s.hands[my].map((c,i)=>unoPlayable(c,s.top,s.color)):[]; 
+ let h=`<div class="table-area"><p><b>Mesa:</b> <span class="pcard uno-${s.top[0]==='W'?'W':s.top[0]}" style="pointer-events:none">${unoSym(s.top)}</span> <span class="mut">Cor atual: ${{R:'🔴 Vermelho',G:'🟢 Verde',B:'🔵 Azul',Y:'🟡 Amarelo'}[s.color]||'—'} · Monte: ${s.deck.length} cartas</span></p></div>`;
+ h+=`<p class="mut">Suas cartas — toque numa carta jogável para descartar.</p>`;
+ h+=handHTML(r,my,{uno:true,disabled:!isTurn});
+ if(isTurn)h+=`<p>${playable.some(Boolean)?'':'<span class="mut">Sem carta jogável — compre uma carta.</span> '}<button data-a="uno-draw">🃏 Comprar carta</button></p>`;
+ return h}
+function unoApply(s,seat,idx,color){
+ const hand=s.hands[seat],card=hand[idx];if(!card)return false;
+ hand.splice(idx,1);s.top=card;s.color=color||unoColor(card)||s.color;
+ const opp=oppSeat(seat);let skip=false;
+ if(card.endsWith('+2')){for(let i=0;i<2;i++)if(s.deck.length)s.hands[opp].push(s.deck.pop());skip=true}
+ else if(card==='W4'){for(let i=0;i<4;i++)if(s.deck.length)s.hands[opp].push(s.deck.pop());skip=true}
+ else if(card.endsWith('S')||card.endsWith('Rev'))skip=true;
+ if(!hand.length){ // venceu a rodada
+  const pts=s.hands[opp].reduce((t,c)=>t+unoVal(c),0);s.pts[seat]+=pts;s.log='Rodada fechada! +'+pts+' pontos.';
+  if(s.pts[seat]>=500){s.phase='over';return {over:true,winner:seat}}
+  const ns=initialState('uno',s.mode,s.aiLevel);ns.pts=s.pts;ns.p1=s.p1;ns.p2=s.p2;ns.mode=s.mode;ns.ai=s.ai;ns.aiLevel=s.aiLevel;Object.assign(s,ns);s.log='Nova rodada!';return {over:false}}
+ s.turn=skip?seat:opp;return {over:false}}
+function unoAiAction(s,seat,level){
+ const hand=s.hands[seat],playable=hand.map((c,i)=>unoPlayable(c,s.top,s.color)?i:-1).filter(i=>i>=0);
+ if(!playable.length)return {type:'draw'};
+ let idx;
+ if(level==='facil')idx=rnd(playable);
+ else if(level==='medio'){
+  const oppHand=s.hands[oppSeat(seat)].length;
+  const scored=playable.map(i=>{let sc=unoVal(hand[i]);if(oppHand<=2&&/\+2|S|Rev/.test(hand[i]))sc+=30;if(hand[i]==='W'||hand[i]==='W4')sc-=25;return {i,sc}});
+  idx=scored.sort((a,b)=>b.sc-a.sc)[0].i}
+ else{const scored=playable.map(i=>{let sc=unoVal(hand[i]);if(hand[i]==='W'||hand[i]==='W4')sc-=40;if(/\+2/.test(hand[i]))sc+=20;return {i,sc}});
+  idx=scored.sort((a,b)=>b.sc-a.sc)[0].i}
+ const card=hand[idx];let color=null;
+ if(card==='W'||card==='W4'){const counts={};hand.forEach(c=>{if(c[0]!=='W')counts[c[0]]=(counts[c[0]]||0)+1});color=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0]?.[0]||'R'}
+ return {type:'play',idx,color}}
+// --- Truco ---
+const TRUCO_ORDER=[4,5,6,7,10,11,12,1,2,3];
+function trucoStrength(card,vira){
+ const r=parseInt(card),vr=parseInt(vira),man=TRUCO_ORDER[(TRUCO_ORDER.indexOf(vr)+1)%TRUCO_ORDER.length];
+ const suitV={S:4,H:3,D:2,C:1}[card.slice(-1)]||0;
+ if(r===man)return 100+suitV;
+ return TRUCO_ORDER.indexOf(r)+1}
+function trucoV(r){
+ const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
+ let h=`<div class="table-area"><p><b>Vira:</b> ${esc(cardLabel(s.vira))} · <b>Manilha:</b> ${TRUCO_ORDER[(TRUCO_ORDER.indexOf(parseInt(s.vira))+1)%TRUCO_ORDER.length]} · <b>Vale:</b> ${s.stake} ponto(s) · <b>Vazas:</b> ${esc(seatName(r,'p1'))} ${s.roundWins.p1} × ${s.roundWins.p2} ${esc(seatName(r,'p2'))}</p>
+ <p><b>Mesa:</b> ${s.table.p1?esc(cardLabel(s.table.p1)): '—'} × ${s.table.p2?esc(cardLabel(s.table.p2)):'—'}</p></div>`;
+ if(s.trucoPending){const by=s.trucoPending.by,me2=seatOf(r);
+  h+=`<div class="turn-banner">📣 ${esc(seatName(r,by))} pediu TRUCO! Vale ${s.trucoPending.value} pontos.</div>`;
+  if(me2&&me2!==by)h+=`<p><button data-a="truco-accept">Aceitar</button> <button class="ghost" data-a="truco-decline">Correr</button></p>`}
+ h+=`<p class="mut">Suas cartas — toque para jogar.</p>`;
+ h+=handHTML(r,my,{disabled:!isTurn||!!s.trucoPending});
+ if(isTurn&&!s.trucoPending&&s.stake<12)h+=`<p><button class="gold" data-a="truco-call">📣 Pedir truco! (vale ${s.stake===1?3:s.stake===3?6:12})</button></p>`;
+ return h}
+function trucoResolveRound(s){
+ const a=s.table.p1,b=s.table.p2;if(!a||!b)return;
+ const sa=trucoStrength(a,s.vira),sb=trucoStrength(b,s.vira);
+ let w=null;if(sa>sb)w='p1';else if(sb>sa)w='p2';
+ // empate: ninguém leva; a próxima vaza decide. Se for a 3ª vaza empatada, leva quem ganhou a 1ª.
+ if(w)s.roundWins[w]++;else if(s.roundNo===3)w=s.roundWins.p1>s.roundWins.p2?'p1':s.roundWins.p2>s.roundWins.p1?'p2':s.first;
+ s.table={p1:null,p2:null};s.roundNo++;
+ if(w)s.first=w;
+ if(s.roundWins.p1>=2||s.roundWins.p2>=2||s.roundNo>3){
+  const winner=s.roundWins.p1>s.roundWins.p2?'p1':s.roundWins.p2>s.roundWins.p1?'p2':s.first;
+  s.pts[winner]+=s.stake;s.log='Mão vencida! +'+s.stake+' ponto(s).';
+  if(s.pts[winner]>=12){s.phase='over';s._winner=winner;return}
+  const ns=initialState('truco',s.mode,s.aiLevel);ns.pts=s.pts;ns.p1=s.p1;ns.p2=s.p2;ns.mode=s.mode;ns.ai=s.ai;ns.aiLevel=s.aiLevel;Object.assign(s,ns);s.log='Nova mão!';return}
+ s.turn=w||s.first}
+function trucoAiAction(s,seat,level){
+ const hand=s.hands[seat];
+ if(level==='facil')return {type:'play',idx:Math.floor(Math.random()*hand.length)};
+ const scored=hand.map((c,i)=>({i,sc:trucoStrength(c,s.vira)}));
+ if(level==='medio')return {type:'play',idx:scored.sort((a,b)=>b.sc-a.sc)[0].i};
+ // difícil: joga a menor carta que ganha da mesa, ou a menor carta se não der
+ const opp=s.table[oppSeat(seat)];
+ if(opp){const os=trucoStrength(opp,s.vira);const win=scored.filter(x=>x.sc>os).sort((a,b)=>a.sc-b.sc);if(win.length)return {type:'play',idx:win[0].i}}
+ return {type:'play',idx:scored.sort((a,b)=>a.sc-b.sc)[0].i}}
+
+// --- Buraco / Pife / Cacheta (jogos de comprar, baixar e descartar) ---
+function meldGameV(r){
+ const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
+ const g=r.g;
+ let h=`<div class="table-area"><p><b>Monte:</b> ${s.deck.length} cartas · <b>Descarte:</b> ${s.discard.length?esc(cardLabel(s.discard[s.discard.length-1])):'—'}</p>`;
+ if(g==='buraco')h+=`<p class="melds"><b>Seus jogos na mesa:</b> ${(s.melds[my]||[]).map(m=>m.map(cardLabel).join(' ')).join(' · ')||'nenhum'}</p><p class="melds"><b>Jogos do rival:</b> ${(s.melds[oppSeat(my)||'p2']||[]).map(m=>m.map(cardLabel).join(' ')).join(' · ')||'nenhum'}</p>`;
+ h+=`</div>`;
+ h+=`<p class="mut">${!s.drawn?'Compre do monte ou do descarte para começar sua vez.':'Toque nas cartas para selecionar, depois baixe o jogo ou descarte.'}</p>`;
+ h+=handHTML(r,my,{act:'sel-card',disabled:!isTurn});
+ if(isTurn){
+  h+=`<p>${!s.drawn?`<button data-a="meld-draw" data-src="deck">🃏 Comprar do monte</button> <button data-a="meld-draw" data-src="discard">Comprar do descarte</button>`:''}</p>`;
+  if(s.drawn)h+=`<p><button data-a="meld-down" ${g==='buraco'?'':'disabled'}>Baixar jogo selecionado</button> <button data-a="meld-discard">Descartar selecionada</button> ${(g==='pife'||g==='cacheta')?`<button class="gold" data-a="meld-knock">Bater!</button>`:''}</p>`;
+  if(g==='buraco'&&s.drawn)h+=`<p class="mut">Baixe jogos com 3 ou mais cartas (trinca ou sequência do mesmo naipe). Se sua mão esvaziar, você bate.</p>`;
+  if((g==='pife'||g==='cacheta')&&s.drawn)h+=`<p class="mut">Para bater, sua mão precisa formar ${g==='pife'?'3 jogos de 3 cartas':'jogos de 3 ou 4 cartas'}.</p>`}
+ return h}
+function meldAiAction(s,seat,level,g){
+ // Retorna ação da IA: {type:'draw',src} | {type:'meld',idxs} | {type:'discard',idx} | {type:'knock'}
+ if(!s.drawn)return {type:'draw',src:Math.random()<0.7?'deck':'discard'};
+ const hand=s.hands[seat];
+ if(g==='buraco'){
+  // Baixa o primeiro jogo válido que encontrar (médio/difícil: o maior).
+  for(let n=hand.length;n>=3;n--){const idx=[...Array(hand.length).keys()];
+   const gen=(st,cur)=>{if(cur.length===n){if(isMeld(cur.map(i=>hand[i])))return cur;return null}for(let i=st;i<hand.length;i++){const r=gen(i+1,[...cur,i]);if(r)return r}return null};
+   const found=gen(0,[]);if(found)return {type:'meld',idxs:found}}
+  if(!hand.length)return {type:'knock'};
+  let idx=0;if(level!=='facil'){idx=hand.map((c,i)=>({i,v:buracoVal(c)})).sort((a,b)=>b.v-a.v)[0].i}
+  return {type:'discard',idx}}
+ if(g==='pife'||g==='cacheta'){
+  const allowed=g==='pife'?[3]:[3,4];
+  if(canPartition(hand,allowed))return {type:'knock'};
+  let idx=0;if(level!=='facil'){idx=hand.map((c,i)=>({i,v:buracoVal(c)})).sort((a,b)=>a.v-b.v)[0].i}
+  return {type:'discard',idx}}
+ return {type:'discard',idx:0}}
+function meldApply(s,seat,act,g){
+ const hand=s.hands[seat];
+ if(act.type==='draw'){
+  if(act.src==='discard'&&s.discard.length)hand.push(s.discard.pop());
+  else if(s.deck.length)hand.push(s.deck.pop());
+  s.drawn=true;return {over:false}}
+ if(act.type==='meld'){
+  const cards=act.idxs.map(i=>hand[i]);if(!isMeld(cards))return {over:false,err:'Esse não é um jogo válido.'};
+  s.melds[seat].push(cards);s.hands[seat]=hand.filter((_,i)=>!act.idxs.includes(i));
+  if(!s.hands[seat].length){ // bateu
+   const opp=oppSeat(seat),pts=100+s.hands[opp].reduce((t,c)=>t+buracoVal(c),0);s.pts[seat]+=pts;s.log='Bateu! +'+pts+' pontos.';
+   if(s.pts[seat]>=500)return {over:true,winner:seat};
+   const ns=initialState('buraco',s.mode,s.aiLevel);ns.pts=s.pts;ns.p1=s.p1;ns.p2=s.p2;ns.mode=s.mode;ns.ai=s.ai;ns.aiLevel=s.aiLevel;Object.assign(s,ns);return {over:false}}
+  return {over:false}}
+ if(act.type==='discard'){
+  const card=hand.splice(act.idx,1)[0];if(!card)return {over:false};
+  s.discard.push(card);s.drawn=false;
+  if(!hand.length&&g==='buraco'){const opp=oppSeat(seat),pts=100+s.hands[opp].reduce((t,c)=>t+buracoVal(c),0);s.pts[seat]+=pts;
+   if(s.pts[seat]>=500)return {over:true,winner:seat};
+   const ns=initialState('buraco',s.mode,s.aiLevel);ns.pts=s.pts;ns.p1=s.p1;ns.p2=s.p2;ns.mode=s.mode;ns.ai=s.ai;ns.aiLevel=s.aiLevel;Object.assign(s,ns);return {over:false}}
+  s.turn=oppSeat(seat);return {over:false}}
+ if(act.type==='knock'){
+  const allowed=g==='pife'?[3]:[3,4];
+  if(!canPartition(hand,allowed))return {over:false,err:'Sua mão ainda não forma os jogos para bater.'};
+  s.pts[seat]+=1;s.log='Bateu! +1 rodada.';
+  if(s.pts[seat]>=3)return {over:true,winner:seat};
+  const ns=initialState(g,s.mode,s.aiLevel);ns.pts=s.pts;ns.p1=s.p1;ns.p2=s.p2;ns.mode=s.mode;ns.ai=s.ai;ns.aiLevel=s.aiLevel;Object.assign(s,ns);return {over:false}}
+ return {over:false}}
+// --- Love Letter ---
+const LL={G:{n:'Guarda',v:1},P:{n:'Padre',v:2},B:{n:'Barão',v:3},H:{n:'Aia',v:4},Pr:{n:'Príncipe',v:5},K:{n:'Rei',v:6},C:{n:'Condessa',v:7},Prs:{n:'Princesa',v:8}};
+function llName(c){return LL[c]?.n||c}
+function llLabel(c){return LL[c]?LL[c].v+' '+LL[c].n:c}
+function loveV(r){
+ const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
+ let h=`<div class="table-area"><p><b>Monte:</b> ${s.deck.length} cartas · <b>Descartes:</b> ${esc(seatName(r,'p1'))}: ${(s.discards.p1||[]).map(llLabel).join(', ')||'—'} · ${esc(seatName(r,'p2'))}: ${(s.discards.p2||[]).map(llLabel).join(', ')||'—'}</p><p class="mut">${s.prot.p1||s.prot.p2?'🛡️ Alguém está protegido pela Aia.':''}</p></div>`;
+ h+=`<p class="mut">${isTurn?'Sua vez — toque numa carta para jogá-la e aplicar o efeito.':'Aguarde sua vez.'}</p>`;
+ h+=handHTML(r,my,{love:true,disabled:!isTurn});
+ return h}
+function loveEndRound(s,winnerSeat,reason){
+ s.pts[winnerSeat]+=1;s.log=reason;
+ if(s.pts[winnerSeat]>=4)return {over:true,winner:winnerSeat};
+ const ns=initialState('loveletter',s.mode,s.aiLevel);ns.pts=s.pts;ns.p1=s.p1;ns.p2=s.p2;ns.mode=s.mode;ns.ai=s.ai;ns.aiLevel=s.aiLevel;Object.assign(s,ns);return {over:false}}
+function lovePlay(s,seat,idx,guess){
+ const hand=s.hands[seat],card=hand[idx];if(!card)return {over:false,err:'Carta inválida.'};
+ const opp=oppSeat(seat);
+ if(card==='C'&&(hand.includes('K')||hand.includes('Pr')))return {over:false,err:'Com Rei ou Príncipe na mão, você é obrigado a jogar a Condessa.'};
+ hand.splice(idx,1);s.discards[seat].push(card);
+ if(card==='Prs')return loveEndRound(s,opp,'A Princesa foi descartada e o jogador está fora!');
+ if(s.prot[opp]&&['G','P','B','Pr','K'].includes(card)){s.log='O rival está protegido pela Aia. Efeito sem alvo.'}
+ else if(card==='G'){if(guess&&s.hands[opp][0]===guess)return loveEndRound(s,seat,'A Guarda adivinhou a carta do rival!');
+  s.log='A Guarda errou o palpite.'}
+ else if(card==='P'){s.log='O Padre viu a mão do rival: '+llLabel(s.hands[opp][0])+'.'}
+ else if(card==='B'){const a=LL[s.hands[seat][0]].v,b=LL[s.hands[opp][0]].v;
+  if(a>b)return loveEndRound(s,seat,'O Barão comparou: sua carta é maior!');
+  if(b>a)return loveEndRound(s,opp,'O Barão comparou: a carta do rival é maior!');
+  s.log='O Barão comparou e empatou.'}
+ else if(card==='H'){s.prot[seat]=true;s.log='Aia: você está protegido até sua próxima vez.'}
+ else if(card==='Pr'){const dc=s.hands[opp].splice(0,1)[0];s.discards[opp].push(dc);
+  if(dc==='Prs')return loveEndRound(s,seat,'O Príncipe fez o rival descartar a Princesa!');
+  if(s.deck.length)s.hands[opp].push(s.deck.pop());s.log='O Príncipe fez o rival trocar de carta.'}
+ else if(card==='K'){const tmp=s.hands[seat];s.hands[seat]=s.hands[opp];s.hands[opp]=tmp;s.log='O Rei trocou as mãos.'}
+ s.prot[seat]=card==='H'?true:false;
+ // Passa a vez (comprando 1 carta para quem vai jogar)
+ s.turn=opp;
+ if(!s.deck.length){ // monte acabou: carta maior vence a rodada
+  const a=LL[s.hands.p1[0]].v,b=LL[s.hands.p2[0]].v;
+  if(a===b)return loveEndRound(s,s.turn,'Monte acabou e empatou — a vez passa.');
+  return loveEndRound(s,a>b?'p1':'p2','Monte acabou: carta maior venceu a rodada.')}
+ s.hands[s.turn].push(s.deck.pop());
+ return {over:false}}
+function loveAiAction(s,seat,level){
+ const hand=s.hands[seat],opp=oppSeat(seat);
+ // Nunca joga a Princesa se tiver outra carta; Condessa obrigatória com Rei/Príncipe.
+ let choices=hand.map((c,i)=>i).filter(i=>hand[i]!=='Prs');
+ if(!choices.length)choices=[0];
+ if(hand.includes('C')&&(hand.includes('K')||hand.includes('Pr')))return {type:'play',idx:hand.indexOf('C')};
+ if(level==='facil')return {type:'play',idx:rnd(choices)};
+ // Médio/difícil: Barão se tiver carta maior, Guarda com palpite provável, Príncipe se o rival pode ter Princesa.
+ const myBest=Math.max(...hand.map(c=>LL[c].v));
+ if(hand.includes('B')&&myBest===LL[hand[hand.indexOf('B')]].v&&s.hands[opp][0]){/* Barão só vale se minha outra carta for alta */
+  const other=hand.find(c=>c!=='B');if(other&&LL[other].v>=5)return {type:'play',idx:hand.indexOf('B')}}
+ if(hand.includes('G')){const guess=level==='dificil'?'Prs':rnd(['P','B','H','Pr','K']);return {type:'play',idx:hand.indexOf('G'),guess}}
+ if(hand.includes('Pr'))return {type:'play',idx:hand.indexOf('Pr')};
+ if(hand.includes('K')&&LL[hand.find(c=>c!=='K')||'G'].v<4)return {type:'play',idx:hand.indexOf('K')};
+ const sorted=choices.map(i=>({i,v:LL[hand[i]].v})).sort((a,b)=>level==='dificil'?a.v-b.v:b.v-a.v);
+ return {type:'play',idx:sorted[0].i}}
+// --- Dominó ---
+function domPips(t){const [a,b]=t.split('-').map(Number);return a+b}
+function domFits(s,tile){if(!s.board.length)return true;const [a,b]=tile.split('-').map(Number);return a===s.ends.l||b===s.ends.l||a===s.ends.r||b===s.ends.r}
+function domPlay(s,seat,tile,side){
+ const hand=s.hands[seat],idx=hand.indexOf(tile);if(idx<0)return {over:false,err:'Pedra inválida.'};
+ if(s.board.length){const [a,b]=tile.split('-').map(Number);
+  if(side==='l'){if(a!==s.ends.l&&b!==s.ends.l)return {over:false,err:'Essa pedra não encaixa na esquerda.'};s.ends.l=a===s.ends.l?b:a}
+  else{if(a!==s.ends.r&&b!==s.ends.r)return {over:false,err:'Essa pedra não encaixa na direita.'};s.ends.r=a===s.ends.r?b:a}
+  s.board.push(tile)}
+ else{s.board.push(tile);s.ends={l:tile.split('-')[0]*1,r:tile.split('-')[1]*1}}
+ hand.splice(idx,1);s.passes=0;
+ if(!hand.length){const opp=oppSeat(seat),pts=s.hands[opp].reduce((t,x)=>t+domPips(x),0);s.pts[seat]+=pts;s.log='Bateu! +'+pts+' pontos.';
+  if(s.pts[seat]>=100)return {over:true,winner:seat};
+  const ns=initialState('domino',s.mode,s.aiLevel);ns.pts=s.pts;ns.p1=s.p1;ns.p2=s.p2;ns.mode=s.mode;ns.ai=s.ai;ns.aiLevel=s.aiLevel;Object.assign(s,ns);return {over:false}}
+ s.turn=oppSeat(seat);return {over:false}}
+function domPass(s,seat){
+ s.passes=(s.passes||0)+1;
+ if(s.passes>=2){const a=s.hands.p1.reduce((t,x)=>t+domPips(x),0),b=s.hands.p2.reduce((t,x)=>t+domPips(x),0);
+  const winner=a===b?null:a<b?'p1':'p2';if(!winner){s.passes=0;s.turn=oppSeat(seat);return {over:false}}
+  const pts=Math.abs(a-b);s.pts[winner]+=pts;s.log='Jogo fechado! Menos pontos venceu: +'+pts+'.';
+  if(s.pts[winner]>=100)return {over:true,winner};
+  const ns=initialState('domino',s.mode,s.aiLevel);ns.pts=s.pts;ns.p1=s.p1;ns.p2=s.p2;ns.mode=s.mode;ns.ai=s.ai;ns.aiLevel=s.aiLevel;Object.assign(s,ns);return {over:false}}
+ s.turn=oppSeat(seat);return {over:false}}
+function dominoV(r){
+ const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
+ const playable=isTurn?s.hands[my].filter(t=>domFits(s,t)):[];
+ let h=`<div class="table-area"><p><b>Mesa:</b></p><div class="domino-row">${s.board.length?s.board.map(t=>`<span class="domino" style="pointer-events:none">${t.replace('-',' | ')}</span>`).join(''):'<span class="mut">Mesa vazia — jogue qualquer pedra.</span>'}</div><p class="mut">Pontas: ${s.ends.l??'—'} · ${s.ends.r??'—'} · Monte: ${s.deck.length} pedras</p></div>`;
+ h+=`<p class="mut">Suas pedras — toque numa pedra que encaixe.</p>`;
+ h+=handHTML(r,my,{domino:true,disabled:!isTurn});
+ if(isTurn)h+=`<p>${playable.length?`<span class="mut">${playable.length} pedra(s) jogável(is).</span>`:`<span class="mut">Sem pedra para jogar.</span> <button data-a="dom-pass">Passar a vez</button>`}</p>`;
+ return h}
+function domAiAction(s,seat,level){
+ const hand=s.hands[seat],play=hand.filter(t=>domFits(s,t));
+ if(!play.length)return {type:'pass'};
+ let tile;
+ if(level==='facil')tile=rnd(play);
+ else tile=play.map(t=>({t,v:domPips(t)})).sort((a,b)=>b.v-a.v)[0].t;
+ // Lado: prefere a ponta com mais pedras iguais na mão (difícil) ou a primeira que encaixa.
+ const [a,b]=tile.split('-').map(Number);
+ let side='r';if(!s.board.length)side='r';
+ else if(a===s.ends.l||b===s.ends.l)side='l';else side='r';
+ return {type:'play',tile,side}}
+// --- Loop da IA (v7): aplica jogadas da IA na mesma atualização ---
+function aiLoop(r,s){
+ let guard=0;
+ while(s.ai&&s.turn==='p2'&&s.phase!=='over'&&guard++<30){
+  const seat='p2',level=s.aiLevel||'medio',g=r.g;let res={over:false};
+  if(g==='uno'){const act=unoAiAction(s,seat,level);
+   if(act.type==='draw'){if(s.deck.length)s.hands[seat].push(s.deck.pop());s.turn='p1'}
+   else res=unoApply(s,seat,act.idx,act.color)}
+  else if(g==='truco'){const act=trucoAiAction(s,seat,level);
+   const card=s.hands[seat].splice(act.idx,1)[0];s.table[seat]=card;s.turn='p1';trucoResolveRound(s);
+   if(s.phase==='over')res={over:true,winner:s._winner}}
+  else if(g==='buraco'||g==='pife'||g==='cacheta'){const act=meldAiAction(s,seat,level,g);res=meldApply(s,seat,act,g);if(!res.over&&act.type!=='draw'&&act.type!=='meld')s.turn=s.turn;if(res.over)break;if(act.type==='discard')s.turn='p1';else if(act.type==='meld'&&s.hands[seat].length)s.turn=s.turn;else if(act.type==='draw')continue;else break}
+  else if(g==='loveletter'){const act=loveAiAction(s,seat,level);res=lovePlay(s,seat,act.idx,act.guess)}
+  else if(g==='domino'){const act=domAiAction(s,seat,level);
+   if(act.type==='pass')res=domPass(s,seat);else res=domPlay(s,seat,act.tile,act.side)}
+  else break;
+  if(res.over)break;
+  if(s.phase==='over')break;
+  // Se a IA não passou a vez (ex.: UNO com +2), o loop continua; senão sai.
+  if(s.turn!=='p2')break}
+ return s}
+function applyAndSave(r,s){
+ // Aplica o loop da IA e salva o estado, encerrando a partida se houver vencedor.
+ if(s.phase==='over'&&s._winner){const fin=finishCard(r,s,s._winner);return R().update(fin)}
+ if(s._winner){const fin=finishCard(r,s,s._winner);return R().update(fin)}
+ return R().update({s})}
+function cardWinnerUpdate(r,s,res){
+ if(res&&res.over){const fin=finishCard(r,s,res.winner);return R().update(fin)}
+ return R().update({s})}
+
+// --- Salvar estado de jogo de cartas (com loop da IA e fim de partida) ---
+async function saveCard(r,s,res){
+ if(res&&res.over){await R().update(finishCard(r,s,res.winner));return}
+ if(s.phase==='over'&&s._winner){await R().update(finishCard(r,s,s._winner));return}
+ await R().update({s})}
+async function afterHumanCard(r,s,res){
+ if(res&&res.over){await saveCard(r,s,res);return}
+ if(s.phase==='over'){await saveCard(r,s);return}
+ if(s.ai&&s.turn==='p2'){aiLoop(r,s);await saveCard(r,s);return}
+ await R().update({s})}
 document.addEventListener('click',async e=>{
+ const dlgBtn=e.target.closest('[data-dlg]');
+ if(dlgBtn){closeDlg(dlgBtn.dataset.dlg);return}
+ const lvlBtn=e.target.closest('[data-lvl]');
+ if(lvlBtn){document.querySelectorAll('#playSeg .seg-btn').forEach(b=>b.classList.toggle('sel',b===lvlBtn));return}
  const el=e.target.closest('[data-a]');if(!el)return;
  const a=el.dataset.a,k=el.dataset.k,i=+el.dataset.i,id=el.dataset.id,r=rooms[rid];
  try{switch(a){
-  case'login':return enter(false);case'reg':return enter(true);case'submit':return enter(amode==='reg');case'sw':return setMode(amode==='reg'?'login':'reg');case'out':return out();
-  case'tab':tab=el.dataset.t;rid=null;return render();
-  case'back':rid=null;return render();
-  case'new':return createRoom($('#gsel').value);
-  case'play':return createRoom(el.dataset.g);
+  case'submit':return enter(amode==='reg');case'sw':return setMode(amode==='reg'?'login':'reg');case'out':return out();
+  case'tab':tab=el.dataset.t;rid=null;SEL=new Set();return render();
+  case'back':rid=null;SEL=new Set();return render();
+  case'play':return openPlay(el.dataset.g);
+  case'play-ai':{const g=el.dataset.g,lv=playLevel();const st=aiStats(g);st.level=lv;aiSaveStats(g,st);closeDlg(null);return openCreate(g,'ai',lv)}
+  case'play-mp':{const g=el.dataset.g;closeDlg(null);return openCreate(g,'mp',null)}
+  case'play-solo':{const g=el.dataset.g;closeDlg(null);const s=initialState(g,'solo',null);const ref=db.ref('rooms').push();await ref.set({g,name:GAME_META[g].nome+' solo de '+me.name,host:me.k,status:'open',created:TS,grp:null,players:{[me.k]:me.name},s});rid=ref.key;SEL=new Set();render();return}
+  case'join-code':return openJoinCode();
+  case'copy-code':{const code=el.dataset.code||'';try{await navigator.clipboard.writeText(code);toast('Código copiado: '+code,'ok')}catch(x){toast('Código: '+code,'ok')}return}
   case'rules':return openRules(el.dataset.g);
   case'rules-close':{const d=$('#rulesDlg');if(d)typeof d.close==='function'?d.close():d.hidden=true;return}
   case'restart':return restartRoom();
   case'go':{const x=rooms[id],P=x.players||{};
-   if(!P[me.k]&&x.status!=='done'){if(x.g==='velha'&&x.s?.ai){rid=id;return render()} // sala contra a IA: só o host joga; os demais assistem
-    if(x.g==='velha'&&Object.keys(P).length>=2)return alert('Sala cheia (2 jogadores).');
-    const u={['players/'+me.k]:me.name};x.g==='velha'?u['s/o']=me.k:u['s/pts/'+me.k]=0;await db.ref('rooms/'+id).update(u)}
-   rid=id;return render()}
-  case'del':if(confirm('Apagar esta sala?'))return db.ref('rooms/'+id).remove();return;
+   if(!P[me.k]&&x.status!=='done'){
+    if(x.s?.ai){rid=id;return render()} // sala contra a IA: só o host joga; os demais assistem
+    if(PLAYABLE.includes(x.g)&&x.s?.p2&&x.s.p2!=='ia'){toast('Essa sala já tem 2 jogadores.','err');return}
+    if(x.g==='velha'&&Object.keys(P).length>=2){toast('Sala cheia (2 jogadores).','err');return}
+    const u={['players/'+me.k]:me.name};
+    if(x.g==='velha')u['s/o']=me.k;
+    else if(PLAYABLE.includes(x.g))u['s/p2']=me.k;
+    else u['s/pts/'+me.k]=0;
+    await db.ref('rooms/'+id).update(u)}
+   rid=id;SEL=new Set();return render()}
+  case'del':{if(await confirmDlg('Apagar esta sala?','A sala será apagada para todos. Essa ação não pode ser desfeita.','Apagar')){await db.ref('rooms/'+id).remove();toast('Sala apagada.','ok')}return}
   case'pt':return R().child('s/pts/'+k).transaction(v=>(v||0)+ +el.dataset.d);
-  case'cu':{const d=parseInt(prompt('Pontos a somar (use − para tirar):'));if(d)return R().child('s/pts/'+k).transaction(v=>(v||0)+d);return}
-  case'addp':{const n=prompt('Nome do jogador ou time:');if(n)return R().update({['players/l'+Date.now().toString(36)]:n.slice(0,20),['s/pts/l'+Date.now().toString(36)]:0});return}
+  case'cu':{const v=await inputDlg('Outro valor','Pontos a somar (use − para tirar)',{type:'number',placeholder:'Ex.: 25 ou -10',ok:'Somar'});const d=parseInt(v);if(!isNaN(d))return R().child('s/pts/'+k).transaction(x=>(x||0)+d);return}
+  case'addp':{const n=await inputDlg('Adicionar jogador ou time','Nome do jogador ou time',{placeholder:'Ex.: Time Vermelho',ok:'Adicionar'});if(n){const key='l'+Date.now().toString(36);return R().update({['players/'+key]:n.slice(0,20),['s/pts/'+key]:0})}return}
   case'ans':{await R().child('s/ans/'+me.k).set(i);if(i===QZ[r.s.q||0][2])await R().child('s/pts/'+me.k).transaction(v=>(v||0)+10);return}
   case'next':{const n=(r.s.q||0)+1;if(n>=QZ.length)return finish();return R().update({'s/q':n,'s/ans':null})}
   case'fin':return finish();
-  case'gnew':{const n=prompt('Nome do grupo:');if(n)return db.ref('groups').push().set({name:n.slice(0,30),owner:me.k,members:{[me.k]:true}});return}
+  case'gnew':{const n=await inputDlg('Criar grupo','Nome do grupo',{placeholder:'Ex.: Família Silva',ok:'Criar'});if(n)return db.ref('groups').push().set({name:n.slice(0,30),owner:me.k,members:{[me.k]:true}});return}
   case'gin':return db.ref(`groups/${id}/members/${me.k}`).set(true);
   case'gout':return db.ref(`groups/${id}/members/${me.k}`).remove();
-  case'goal':{const n=parseInt(prompt('Nova meta de pontos (0 = sem meta):',r.s.goal||0));if(!isNaN(n))return R().update({'s/goal':n});return}
+  case'goal':{const v=await inputDlg('Mudar meta','Nova meta de pontos (0 = sem meta)',{type:'number',value:String(r.s.goal||0),ok:'Salvar'});const n=parseInt(v);if(!isNaN(n))return R().update({'s/goal':n});return}
   case'ban':return db.ref('users/'+k+'/banned').set(U[k].banned?null:true);
   case'role':return db.ref('users/'+k+'/role').set(U[k].role==='admin'?'player':'admin');
   case'cell':{const b=[...r.s.b],t=r.s.t;if(b[i]!== '-'||r.status==='done')return;b[i]=t;
    const winFor=(bd,tt)=>WIN_LINES.some(l=>l.every(j=>bd[j]===tt));
    if(winFor(b,t))return R().update({'s/b':b.join(''),'s/t':t,status:'done',winner:me.k});
    if(!b.includes('-'))return R().update({'s/b':b.join(''),'s/t':t,status:'done',winner:'empate'});
-   if(r.s.ai){ // IA joga na mesma atualização: sem corrida entre clientes
-    const ai=aiMove(b.join(''),r.s.aiLevel||aiLevel());if(ai>=0)b[ai]='O';
+   if(r.s.ai){const ai=aiMove(b.join(''),r.s.aiLevel||aiLevel('velha'));if(ai>=0)b[ai]='O';
     if(winFor(b,'O'))return R().update({'s/b':b.join(''),'s/t':'O',status:'done',winner:'ia'});
     if(!b.includes('-'))return R().update({'s/b':b.join(''),'s/t':'O',status:'done',winner:'empate'});
     return R().update({'s/b':b.join(''),'s/t':'X'})}
    return R().update({'s/b':b.join(''),'s/t':t==='X'?'O':'X'})}
- }}catch(x){alert(x.message||x)}
+  // --- Jogos de cartas ---
+  case'sel-card':{const idx=+el.dataset.i;if(SEL.has(idx))SEL.delete(idx);else SEL.add(idx);el.classList.toggle('sel',SEL.has(idx));return}
+  case'uno-draw':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my)return;
+   if(s.deck.length)s.hands[my].push(s.deck.pop());s.turn=oppSeat(my);await afterHumanCard(r,s);return}
+  case'play-card':{
+   if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(!my||s.turn!==my){toast('Ainda não é a sua vez.','err');return}
+   if(r.g==='uno'){const card=s.hands[my][i];
+    if(!unoPlayable(card,s.top,s.color)){toast('Essa carta não pode ser jogada agora.','err');return}
+    let color=null;
+    if(card==='W'||card==='W4'){const c=await showDlg('Escolha a cor','<p>Qual cor continua valendo?</p>',[{v:'R',label:'🔴 Vermelho'},{v:'G',label:'🟢 Verde'},{v:'B',label:'🔵 Azul'},{v:'Y',label:'🟡 Amarelo'}]);if(!c)return;color=c}
+    const res=unoApply(s,my,i,color);await afterHumanCard(r,s,res);return}
+   if(r.g==='truco'){const card=s.hands[my].splice(i,1)[0];s.table[my]=card;s.turn=oppSeat(my);trucoResolveRound(s);await afterHumanCard(r,s);return}
+   if(r.g==='loveletter'){const card=s.hands[my][i];let guess=null;
+    if(card==='G'){const g2=await showDlg('Guarda — adivinhe a carta','<p>Qual carta o rival tem na mão? (não vale Guarda)</p>',[{v:'P',label:'Padre (2)'},{v:'B',label:'Barão (3)'},{v:'H',label:'Aia (4)'},{v:'Pr',label:'Príncipe (5)'},{v:'K',label:'Rei (6)'},{v:'C',label:'Condessa (7)'},{v:'Prs',label:'Princesa (8)'},{v:'cancel',label:'Cancelar',cls:'ghost'}]);if(!g2||g2==='cancel')return;guess=g2}
+    const res=lovePlay(s,my,i,guess);if(res.err){toast(res.err,'err');return}await afterHumanCard(r,s,res);return}
+   if(r.g==='domino'){const tile=s.hands[my][i];if(!domFits(s,tile)){toast('Essa pedra não encaixa nas pontas.','err');return}
+    let side='r';
+    if(s.board.length){const [a,b]=tile.split('-').map(Number);const fl=a===s.ends.l||b===s.ends.l,fr=a===s.ends.r||b===s.ends.r;
+     if(fl&&fr){const ch=await showDlg('Encaixar onde?','<p>Essa pedra encaixa nas duas pontas. Escolha um lado.</p>',[{v:'l',label:'⬅️ Esquerda ('+s.ends.l+')'},{v:'r',label:'Direita ('+s.ends.r+') ➡️'}]);if(!ch)return;side=ch}
+     else side=fl?'l':'r'}
+    const res=domPlay(s,my,tile,side);if(res.err){toast(res.err,'err');return}await afterHumanCard(r,s,res);return}
+   return}
+  case'truco-call':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my)return;
+   const next=s.stake===1?3:s.stake===3?6:12;
+   if(s.ai){const hand=s.hands.p2,strong=hand.filter(c=>trucoStrength(c,s.vira)>=8).length;
+    if(strong>=1||s.aiLevel==='facil'&&Math.random()<0.5){s.stake=next;s.log='A IA aceitou o truco! Vale '+next+'.';toast('A IA aceitou o truco!','ok')}
+    else{s.pts[my]+=1;s.log='A IA correu do truco! +1 ponto para você.';if(s.pts[my]>=12){await R().update(finishCard(r,s,my));return}const ns=initialState('truco',s.mode,s.aiLevel);ns.pts=s.pts;ns.p1=s.p1;ns.p2=s.p2;ns.mode=s.mode;ns.ai=s.ai;ns.aiLevel=s.aiLevel;Object.assign(s,ns)}
+    await R().update({s});return}
+   s.trucoPending={by:my,value:next};await R().update({s});return}
+  case'truco-accept':{if(!r)return;const s=clone(r.s);if(!s.trucoPending)return;s.stake=s.trucoPending.value;s.trucoPending=null;s.turn=s.trucoPending? s.turn:s.turn;await R().update({s});toast('Truco aceito! Vale '+s.stake+'.','ok');return}
+  case'truco-decline':{if(!r)return;const s=clone(r.s);if(!s.trucoPending)return;const by=s.trucoPending.by;const opp=oppSeat(by);s.pts[by]+=1;s.trucoPending=null;
+   if(s.pts[by]>=12){await R().update(finishCard(r,s,by));return}
+   const ns=initialState('truco',s.mode,s.aiLevel);ns.pts=s.pts;ns.p1=s.p1;ns.p2=s.p2;ns.mode=s.mode;ns.ai=s.ai;ns.aiLevel=s.aiLevel;Object.assign(s,ns);await R().update({s});return}
+  case'meld-draw':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my||s.drawn)return;
+   const res=meldApply(s,my,{type:'draw',src:el.dataset.src},r.g);SEL=new Set();await R().update({s});return}
+  case'meld-down':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my||!s.drawn)return;
+   const idxs=[...SEL].sort((a,b)=>a-b);if(idxs.length<3){toast('Selecione 3 ou mais cartas para baixar um jogo.','err');return}
+   const res=meldApply(s,my,{type:'meld',idxs},r.g);if(res.err){toast(res.err,'err');return}SEL=new Set();await afterHumanCard(r,s,res);return}
+  case'meld-discard':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my||!s.drawn)return;
+   const idxs=[...SEL];if(idxs.length!==1){toast('Selecione exatamente 1 carta para descartar.','err');return}
+   const res=meldApply(s,my,{type:'discard',idx:idxs[0]},r.g);if(res.err){toast(res.err,'err');return}SEL=new Set();await afterHumanCard(r,s,res);return}
+  case'meld-knock':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my||!s.drawn)return;
+   const res=meldApply(s,my,{type:'knock'},r.g);if(res.err){toast(res.err,'err');return}SEL=new Set();await afterHumanCard(r,s,res);return}
+  case'dom-pass':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my)return;
+   const res=domPass(s,my);await afterHumanCard(r,s,res);return}
+ }}catch(x){toast(x?.message||'Não foi possível concluir. Tente de novo.','err')}
 });
-
-// --- Nível da IA (v6): troca na sala, salva no Firebase e lembra neste aparelho ---
 document.addEventListener('change',async e=>{
  if(e.target&&e.target.id==='ailevel'&&rid&&rooms[rid]){
-  const v=e.target.value;const s=aiStats();s.level=v;aiSaveStats(s);
-  try{await R().update({'s/aiLevel':v})}catch(x){alert(x.message||x)}
+  const v=e.target.value;const s=aiStats(rooms[rid].g);s.level=v;aiSaveStats(rooms[rid].g,s);
+  try{await R().update({'s/aiLevel':v})}catch(x){toast(x?.message||'Não foi possível trocar o nível.','err')}
  }
 });
-
-// --- PWA (v6): service worker + botão "Instalar app" ---
+const appDlg=$('#appDlg');
+if(appDlg)appDlg.addEventListener('close',()=>{if(dlgResolve){const r=dlgResolve;dlgResolve=null;r(null)}});
+// --- PWA (v7): service worker + botão "Instalar app" ---
 let deferredInstall=null;
 function updateInstallUI(){
  const btn=$('#installBtn'),ios=$('#iosInstall');
@@ -288,7 +784,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredIns
 window.addEventListener('appinstalled',()=>{deferredInstall=null;updateInstallUI()});
 document.addEventListener('click',async e=>{
  const el=e.target.closest('#installBtn');if(!el||!deferredInstall)return;
- deferredInstall.prompt();try{await deferredInstall.userChoice}catch(x){}deferredInstall=null;updateInstallUI();
+ deferredInstall['prompt']();try{await deferredInstall.userChoice}catch(x){}deferredInstall=null;updateInstallUI();
 });
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 updateInstallUI();
