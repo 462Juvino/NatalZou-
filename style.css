@@ -83,10 +83,16 @@ dialog p{margin:.6em 0}
 #toast.err{border-color:#ff6b81;background:#5a1420}
 #toast.ok{border-color:#7ee2a8;background:#1f5a3a}
 /* cartas e tabuleiros (v9) */
-.hand{display:flex;gap:0;flex-wrap:nowrap;overflow-x:auto;overflow-y:visible;margin:12px 0;padding:10px 4px 16px;align-items:flex-end;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.hand{display:flex;gap:0;flex-wrap:nowrap;overflow-x:auto;overflow-y:visible;margin:12px 0;padding:10px 4px 16px;align-items:flex-start;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 .hand::-webkit-scrollbar{height:6px}.hand::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:99px}
 .hand .pcard,.hand .domino{flex:0 0 auto;scroll-snap-align:center}
 .hand .pcard+.pcard,.hand .domino+.domino{margin-left:-14px}
+/* v24: célula da mão — o botão da carta (std) fica dentro dela e o selo
+"✓ Jogo" vive ABAIXO da carta, não por cima. A sobreposição de 14px passa
+dos botões para as células; o selo (44px, margem 2px) termina em 46px e a
+célula seguinte começa em 48px — nada é tapado. */
+.hand-cell{display:flex;flex-direction:column;align-items:flex-start;flex:0 0 auto;scroll-snap-align:center}
+.hand-cell+.hand-cell{margin-left:-14px}
 .hand-label{font-weight:600;color:#eef5ef;margin:10px 0 0}
 .pcard{min-width:62px;min-height:88px;padding:0;border-radius:12px;background:#fff;color:var(--ink);border:2px solid #d8e2da;font-size:1.05rem;font-weight:700;box-shadow:0 3px 8px rgba(0,0,0,.25);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;overflow:hidden}
 .pcard small{font-size:.75rem;font-weight:600}
@@ -96,7 +102,11 @@ dialog p{margin:.6em 0}
 .pcard.dragging,.domino.dragging{position:relative;z-index:5;box-shadow:0 14px 28px rgba(0,0,0,.5);cursor:grabbing;opacity:.96}
 .pcard.drop-hint,.domino.drop-hint{box-shadow:-5px 0 0 var(--gold),0 3px 8px rgba(0,0,0,.25)}
 .pcard.in-meld{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(242,193,78,.55)}
-.meld-badge{position:absolute;top:2px;right:4px;background:var(--gold);color:var(--ink);font-size:.58rem;font-weight:700;border-radius:999px;padding:1px 6px;z-index:2;line-height:1.4;pointer-events:none}
+/* v24: pílula "✓ Jogo" ABAIXO da carta (filha da .hand-cell, fora do
+botão) — antes era .meld-badge, absolute por cima da carta, e tapava o
+valor da carta seguinte. O selo "Nova" (.fresh-badge) continua dentro da
+carta, embaixo no centro: zonas diferentes, sem colisão. */
+.meld-tag{background:var(--gold);color:var(--ink);font-size:.58rem;font-weight:700;border-radius:999px;padding:1px 6px;line-height:1.4;pointer-events:none;white-space:nowrap;margin:3px 0 0 2px}
 .meld-note{background:rgba(242,193,78,.18);border:1px solid var(--gold);border-radius:12px;padding:8px 12px;margin:8px 0;font-weight:600}
 .pcard.fresh{border-color:#4ade80;box-shadow:0 0 0 2px #4ade80,0 0 14px rgba(74,222,128,.55)}
 .fresh-badge{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);background:#1f9d55;color:#fff;font-size:.58rem;font-weight:700;border-radius:999px;padding:1px 6px;z-index:2;line-height:1.4;pointer-events:none}

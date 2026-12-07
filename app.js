@@ -459,6 +459,118 @@ async function aiCatchUp(r){
 // está (o fantasma sobrevive, assim como foco e rolagem); o aiCatchUp e
 // os loops de fim de jogo continuam rodando a cada render.
 let LAST_VIEW_HTML=null,LAST_VIEW_KEY=null;
+// --- v24: atualização por seção da view (patch) ---
+// Chave de casamento de um elemento: tag + id + classes + data-i + a
+// assinatura do primeiro filho. Serve para achar o mesmo nó na view viva
+// e no HTML novo — ex.: as duas .game-col se distinguem pelo primeiro
+// filho (score-line vs. hand-label) e cada carta da mão pelo data-i.
+// As classes transitórias de arraste (dragging/drop-hint) NÃO entram na
+// chave: elas só existem no DOM vivo e mudariam a identidade do nó no
+// meio de um arraste — sem isso, um lance da IA durante um arraste
+// destruiria a carta arrastada.
+function patchKey(el){
+ const clean=s=>(s||'').toString().trim().split(/\s+/).filter(Boolean).filter(c=>c!=='dragging'&&c!=='drop-hint').sort().join(' ');
+ const cls=clean(el.className);
+ const id=el.id?'#'+el.id:'';
+ const di=(el.dataset&&el.dataset.i!=null)?'[i='+el.dataset.i+']':'';
+ let fc='';
+ const f=el.firstElementChild;
+ if(f){
+  const fcls=clean(f.className).split(' ').join('.');
+  const fdi=(f.dataset&&f.dataset.i!=null)?'[i='+f.dataset.i+']':'';
+  fc='|'+f.tagName+'.'+fcls+fdi;
+ }
+ return el.tagName+'|'+id+'|'+cls+'|'+di+fc;
+}
+// Cópia "limpa" de um nó para comparar: tira as marcas transitórias de
+// arraste (classes dragging/drop-hint e estilo inline), que só existem no
+// DOM vivo e nunca no HTML novo — sem isso, um arraste em andamento seria
+// morto por qualquer lance da IA.
+function handClean(el){
+ const c=el.cloneNode(true);
+ c.querySelectorAll('.dragging,.drop-hint').forEach(n=>{n.classList.remove('dragging');n.classList.remove('drop-hint')});
+ c.querySelectorAll('[style]').forEach(n=>n.removeAttribute('style'));
+ if(c.classList){c.classList.remove('dragging');c.classList.remove('drop-hint')}
+ if(c.hasAttribute&&c.hasAttribute('style'))c.removeAttribute('style');
+ return c;
+}
+// Dois nós são "iguais" para o patch? Para cartas da mão, ignora as marcas
+// transitórias de arraste (ver handClean).
+function nodesEqual(a,b){
+ if(a.outerHTML===b.outerHTML)return true;
+ if(a.classList&&(a.classList.contains('pcard')||a.classList.contains('domino')||a.classList.contains('hand-cell'))){
+  return handClean(a).outerHTML===handClean(b).outerHTML;
+ }
+ return false;
+}
+// Atualiza os filhos de liveParent para ficarem iguais aos de tplParent:
+// remove os que sumiram, insere os novos e atualiza os que mudaram (por
+// patchNode), na ordem do template. Devolve false se não conseguir casar
+// os filhos (chaves duplicadas) — o chamador cai para o rebuild.
+function patchKids(liveParent,tplParent,depth){
+ const L=[...liveParent.children],T=[...tplParent.children];
+ const lKeys=L.map(patchKey),tKeys=T.map(patchKey);
+ if(new Set(lKeys).size!==lKeys.length||new Set(tKeys).size!==tKeys.length)return false;
+ for(const el of [...L])if(!tKeys.includes(patchKey(el)))el.remove();
+ let ref=null;
+ for(const tEl of T){
+  const k=patchKey(tEl);
+  let lEl=[...liveParent.children].find(e=>patchKey(e)===k);
+  if(!lEl){
+   lEl=tEl.cloneNode(true);
+   liveParent.insertBefore(lEl,ref?ref.nextSibling:null);
+  }else if(!nodesEqual(lEl,tEl)){
+   if(!patchNode(lEl,tEl,depth))return false;
+   lEl=[...liveParent.children].find(e=>patchKey(e)===k);
+   if(!lEl)return false;
+  }
+  const wantAfter=ref?ref.nextSibling:null;
+  if(lEl!==wantAfter)liveParent.insertBefore(lEl,wantAfter);
+  ref=lEl;
+ }
+ return true;
+}
+// Atualiza um nó vivo para ficar igual ao do template. Desce recursivamente
+// em .game-layout/.game-col/.hand (a mão é atualizada carta a carta — uma
+// carta que não mudou mantém o nó, o arraste e a seleção); qualquer outro
+// nó que mudou é substituído inteiro, preservando a rolagem da mão.
+function patchNode(liveEl,tplEl,depth){
+ if(nodesEqual(liveEl,tplEl))return true;
+ const cls=liveEl.classList;
+ if(depth<4&&cls&&(cls.contains('game-layout')||cls.contains('game-col')||cls.contains('hand'))){
+  return patchKids(liveEl,tplEl,depth+1);
+ }
+ const isHand=cls&&cls.contains('hand');
+ const sc=isHand?liveEl.scrollLeft:0;
+ liveEl.replaceWith(tplEl.cloneNode(true));
+ if(isHand&&sc){
+  const nh=document.querySelector('.hand');
+  if(nh)nh.scrollLeft=sc;
+ }
+ return true;
+}
+// Tenta atualizar a #view por seção, sem reconstruir tudo. Só vale dentro
+// da mesma sala (mesmo viewKey) e quando há um .game-layout nos dois lados.
+// Os filhos diretos da #view (cabeçalho, card da IA, barra de ação, log,
+// botões) são atualizados por chave — a barra muda a cada compra/descarte
+// e o log aparece/some, e isso NÃO pode derrubar a mesa inteira. O layout
+// em si é atualizado por seção (patchKids desce nele). Também cai para o
+// rebuild quando o fim de partida aparece/desaparece (end-overlay/end-fab),
+// para a tela de fim nunca ficar pela metade.
+function patchView(html){
+ try{
+  const live=document.querySelector('#view');
+  if(!live||!LAST_VIEW_HTML)return false;
+  const endRe=/end-overlay|end-fab|Partida encerrada/;
+  if(endRe.test(html)!==endRe.test(LAST_VIEW_HTML))return false;
+  const t=document.createElement('template');
+  t.innerHTML=html;
+  const tpl=t.content;
+  const liveLayout=live.querySelector('.game-layout'),tplLayout=tpl.querySelector('.game-layout');
+  if(!liveLayout||!tplLayout)return false;
+  return patchKids(live,tpl,0);
+ }catch(e){return false}
+}
 // v19: sala para a qual a mesa já foi rolada ao centro (uma vez por
 // entrada). Volta a null ao sair da sala, para rolar de novo ao reentrar.
 let LAST_SCROLLED_RID=null;
@@ -482,11 +594,22 @@ function render(){
  catch(e){html=`<button class="ghost" data-a="back">Voltar aos jogos</button><h2>Ops, algo deu errado ao abrir esta sala</h2><p class="mut">A sala pode estar com dados de uma versão antiga. Volte aos jogos, apague a sala e crie outra — ou toque em Reiniciar dentro dela.</p><p class="mut">Detalhe: ${esc(e?.message||'erro')}</p>`}
  const viewKey=(rid||'')+'|'+tab+'|'+(gamePage||'')+'|'+(groupPage||'');
  if(html!==LAST_VIEW_HTML||viewKey!==LAST_VIEW_KEY){
+  // v24: atualização POR SEÇÃO. Antes, qualquer mudança no HTML (chip de
+  // última jogada, faixa de vez, contagem de cartas dos oponentes) fazia o
+  // #view inteiro ser reconstruído — a cada lance da IA o DOM da mão era
+  // destruído e recriado: o baralho piscava, o arraste morria no meio e um
+  // toque que caísse no instante do rebuild era engolido (parecia que a
+  // seleção "deselecionava"). Agora, dentro da mesma sala, só as seções
+  // cujo HTML mudou são substituídas; a mão fica intacta enquanto ela
+  // mesma não mudar (comprar/descartar/virada de vez). Qualquer falha do
+  // patch cai para o innerHTML total de antes — nunca quebra o render.
+  const patched=(viewKey===LAST_VIEW_KEY&&LAST_VIEW_HTML!=null)?patchView(html):false;
   LAST_VIEW_HTML=html;LAST_VIEW_KEY=viewKey;
-  $('#view').innerHTML=html;
+  if(!patched)$('#view').innerHTML=html;
   // Animação de movimento do tabuleiro (v14): desliza a peça que andou
-  // desde o render anterior. Roda depois do innerHTML, sobre o tabuleiro
-  // já desenhado; não mexe no estado nem no save.
+  // desde o render anterior. Roda depois do patch/innerHTML, sobre o
+  // tabuleiro já desenhado; não mexe no estado nem no save. Depois de um
+  // patch bem-sucedido é no-op quando nada se moveu (PREV_ANIM igual).
   if(rid&&rooms[rid])playBoardAnim(rooms[rid]);
  }
  // v19: ao ENTRAR numa sala, a mesa/tabuleiro rola para o centro da tela
@@ -817,6 +940,16 @@ function stdDeck(jokers){const d=[];for(const s of SUITS)for(const r of RANKS)d.
 function cardRank(c){return c.startsWith('10')||c.startsWith('11')||c.startsWith('12')?c.slice(0,2):c[0]}
 function cardSuit(c){return c.slice(-1)}
 function cardLabel(c){if(c==='JK')return '🃏 Coringa';return cardRank(c)+SUIT_SYM[cardSuit(c)]}
+// v24: no Truco brasileiro as cartas são Ás, 2–7, Valete, Dama e Rei —
+// mas o baralho interno guarda os valores como NÚMEROS (1,10,11,12) e a
+// lógica (manilha, força) depende deles. Só a EXIBIÇÃO mapeia: 1→A,
+// 10→J, 11→Q, 12→K. Buraco/Pife NÃO usam isto: lá o '10' é o dez mesmo
+// (o baralho padrão tem '10','J','Q','K' como valores distintos), então
+// o mapeamento vive só nos caminhos de exibição do Truco — cardRank,
+// cardLabel, isMeld e RANK_VAL continuam exatamente como eram.
+const TRUCO_FACE={1:'A',10:'J',11:'Q',12:'K'};
+function trucoRank(c){const r=cardRank(c);return TRUCO_FACE[r]||r}
+function trucoLabel(c){return trucoRank(c)+SUIT_SYM[cardSuit(c)]}
 function cardCls(c){return (cardSuit(c)==='H'||cardSuit(c)==='D')?'red':'black'}
 function buracoVal(c){if(c==='JK')return 20;const r=cardRank(c);if(r==='A')return 15;if(['J','Q','K'].includes(r))return 10;return RANK_VAL[r]}
 function isMeld(cards){
@@ -1277,9 +1410,9 @@ function unoCardHTML(c){
  if(c==='W4')return `<span class="uno-corner">+4</span><span class="uno-oval wild"><i></i><i></i><i></i><i></i></span><span class="uno-corner b">+4</span>`;
  const sym=unoSymText(c);
  return `<span class="uno-corner">${esc(sym)}</span><span class="uno-oval">${esc(sym)}</span><span class="uno-corner b">${esc(sym)}</span>`}
-function stdCardHTML(c){
+function stdCardHTML(c,rankFn){
  if(c==='JK')return `<span class="std-corner">🃏</span><span class="std-center">🃏</span><span class="std-corner b">🃏</span>`;
- const r=cardRank(c),sym=SUIT_SYM[cardSuit(c)];
+ const r=rankFn?rankFn(c):cardRank(c),sym=SUIT_SYM[cardSuit(c)];
  return `<span class="std-corner">${esc(r)}<i>${sym}</i></span><span class="std-center">${sym}</span><span class="std-corner b">${esc(r)}<i>${sym}</i></span>`}
 const PIP_CELLS={0:[],1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 function pipsHTML(n){return `<span class="pips">${[0,1,2,3,4,5,6,7,8].map(i=>`<i class="${(PIP_CELLS[n]||[]).includes(i)?'on':''}"></i>`).join('')}</span>`}
@@ -1319,8 +1452,17 @@ function handHTML(r,seat,opts){
   if(opts.love)return `<button class="pcard love-card lv${(LL[c]||{}).v||''}${sel}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''} aria-label="Carta ${esc(llLabel(c))} — ${esc(LL_DETAIL[c]?.e||'')}">${loveCardHTML(c)}</button>`;
   const inMeld=groups&&groups.idxs.has(i)?' in-meld':'';
   const isFresh=fresh.has(i)?' fresh':'';
-  const badge=(groups&&groups.starts.has(i)?'<span class="meld-badge">✓ Jogo</span>':'')+(fresh.has(i)?'<span class="fresh-badge">Nova</span>':'');
-  return `<button class="pcard std-card ${cardCls(c)}${sel}${inMeld}${isFresh}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''} aria-label="Carta ${esc(cardLabel(c))}">${badge}${stdCardHTML(c)}</button>`}).join('')}</div>`}
+  // v24: o selo "✓ Jogo" NÃO pode cobrir a carta — a parte visível de
+  // cada carta é estreita (sobreposição de 14px) e o selo (44px) tapava o
+  // valor da carta seguinte. Agora ele vive numa pílula ABAIXO da carta
+  // (dentro da célula da mão), e o selo "Nova" continua dentro da carta,
+  // embaixo no centro — zonas diferentes, sem colisão entre eles.
+  const freshBadge=fresh.has(i)?'<span class="fresh-badge">Nova</span>':'';
+  const meldTag=(groups&&groups.starts.has(i))?'<span class="meld-tag">✓ Jogo</span>':'';
+  // v24: no Truco a carta mostra a figura (Q/K/J/A); nos outros jogos de
+  // baralho padrão, o valor como é ('10' é o dez, não o Valete).
+  const label=opts.truco?trucoLabel(c):cardLabel(c);
+  return `<span class="hand-cell"><button class="pcard std-card ${cardCls(c)}${sel}${inMeld}${isFresh}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''} aria-label="Carta ${esc(label)}">${freshBadge}${stdCardHTML(c,opts.truco?trucoRank:null)}</button>${meldTag}</span>`}).join('')}</div>`}
 function cardGameV(r){
  const s=r.s||{};if(!s.hands)return '<p class="mut">Preparando o jogo…</p>';
  const parts=r.g==='uno'?unoV(r):r.g==='truco'?trucoV(r):(r.g==='buraco'||r.g==='pife'||r.g==='cacheta')?meldGameV(r):r.g==='loveletter'?loveV(r):dominoV(r);
@@ -1328,7 +1470,7 @@ function cardGameV(r){
  // v21: barra de ação (parts.bar) DEPOIS do layout — filha direta da sala,
  // para o sticky bottom funcionar (ver boardGameV).
  if(parts.bar)h+=parts.bar;
- if(s.log)h+=`<p class="mut">📝 ${esc(s.log)}</p>`;
+ if(s.log)h+=`<p class="mut room-log">📝 ${esc(s.log)}</p>`;
  return h}
 // --- UNO ---
 function unoV(r){
@@ -1384,12 +1526,14 @@ function trucoV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
  const n=seatList(s).length,teamGame=n>2;
  const vazas=teamGame?`Dupla A ${teamSeats(s,'A').reduce((t,x)=>t+(s.roundWins[x]||0),0)} × ${teamSeats(s,'B').reduce((t,x)=>t+(s.roundWins[x]||0),0)} Dupla B`:`${esc(seatName(r,'p1'))} ${s.roundWins.p1||0} × ${s.roundWins.p2||0} ${esc(seatName(r,'p2'))}`;
- const mesa=Object.keys(s.table||{}).map(x=>`<span title="${esc(seatName(r,x))}">${s.table[x]?`<span class="pcard std-card ${cardCls(s.table[x])} mini${LAST_PLAY&&LAST_PLAY.key==='truco:'+x?' last-play':''}">${stdCardHTML(s.table[x])}</span>`:'—'}</span>`).join(' × ');
+ const mesa=Object.keys(s.table||{}).map(x=>`<span title="${esc(seatName(r,x))}">${s.table[x]?`<span class="pcard std-card ${cardCls(s.table[x])} mini${LAST_PLAY&&LAST_PLAY.key==='truco:'+x?' last-play':''}">${stdCardHTML(s.table[x],trucoRank)}</span>`:'—'}</span>`).join(' × ');
  const scoreSum=teamGame?`A ${teamSeats(s,'A').reduce((t,x)=>t+(s.roundWins[x]||0),0)} × ${teamSeats(s,'B').reduce((t,x)=>t+(s.roundWins[x]||0),0)} B`:`${s.roundWins.p1||0} × ${s.roundWins.p2||0}`;
- const table=`<div class="table-area">${scorePanel('truco',`📊 ${scoreSum} · Vale ${s.stake}`,`<p><b>Vira:</b> <span class="pcard std-card ${cardCls(s.vira)} mini">${stdCardHTML(s.vira)}</span> <b>Manilha:</b> ${TRUCO_ORDER[(TRUCO_ORDER.indexOf(parseInt(s.vira))+1)%TRUCO_ORDER.length]}</p><p><b>Vale:</b> ${s.stake} ponto(s) · <b>Vazas:</b> ${vazas}</p>`)}
+ // v24: a manilha também é exibida com o nome da figura (Q/K/J/A), não o número interno.
+ const manilha=TRUCO_ORDER[(TRUCO_ORDER.indexOf(parseInt(s.vira))+1)%TRUCO_ORDER.length];
+ const table=`<div class="table-area">${scorePanel('truco',`📊 ${scoreSum} · Vale ${s.stake}`,`<p><b>Vira:</b> <span class="pcard std-card ${cardCls(s.vira)} mini">${stdCardHTML(s.vira,trucoRank)}</span> <b>Manilha:</b> ${TRUCO_FACE[manilha]||manilha}</p><p><b>Vale:</b> ${s.stake} ponto(s) · <b>Vazas:</b> ${vazas}</p>`)}
  <p><b>Mesa:</b> ${mesa}</p></div>`+
  (s.trucoPending?`<div class="turn-banner">📣 ${esc(seatName(r,s.trucoPending.by))} pediu TRUCO! Vale ${s.trucoPending.value} pontos.</div>`:'');
- const hand=`<p class="hand-label">Suas cartas — toque numa carta para jogar.</p>`+helpDrawer('truco',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',teamGame?'<p>Duplas: p1+p3 (A) contra p2+p4 (B) — a vaza é da dupla.</p>':'','<p>Jogue a carta mais forte para levar a vaza. Leve 2 vazas para levar a mão. A manilha é a carta acima da vira.</p>'])+handHTML(r,my,{disabled:!isTurn||!!s.trucoPending});
+ const hand=`<p class="hand-label">Suas cartas — toque numa carta para jogar.</p>`+helpDrawer('truco',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',teamGame?'<p>Duplas: p1+p3 (A) contra p2+p4 (B) — a vaza é da dupla.</p>':'','<p>Jogue a carta mais forte para levar a vaza. Leve 2 vazas para levar a mão. A manilha é a carta acima da vira.</p>'])+handHTML(r,my,{disabled:!isTurn||!!s.trucoPending,truco:true});
  // v21: Pedir/Aceitar/Correr na barra de ação (sempre visível).
  const bar=(s.trucoPending&&seatOf(r)&&teamOf(seatOf(r))!==teamOf(s.trucoPending.by))?`<div class="action-bar"><button data-a="truco-accept">Aceitar</button><button class="ghost" data-a="truco-decline">Correr</button></div>`:(isTurn&&!s.trucoPending&&s.stake<12?`<div class="action-bar"><button class="gold" data-a="truco-call">📣 Pedir truco! (vale ${s.stake===1?3:s.stake===3?6:12})</button></div>`:'');
  return {table,hand,bar}}
@@ -2550,7 +2694,7 @@ function diffEvents(r,p,cur){
  else if(cur.drew&&!p.drew)evs.push({label:'comprou uma carta',key:'uno-draw',kind:'draw'});
  if(cur.table&&p.table){
   const changed=Object.keys(cur.table).find(k=>cur.table[k]&&cur.table[k]!==p.table[k]);
-  if(changed)evs.push({label:`jogou ${cardLabel(cur.table[changed])}`,key:'truco:'+changed,kind:'play'});
+  if(changed)evs.push({label:`jogou ${r.g==='truco'?trucoLabel(cur.table[changed]):cardLabel(cur.table[changed])}`,key:'truco:'+changed,kind:'play'});
   else if(Object.values(cur.table).every(v=>!v)&&Object.values(p.table).some(v=>v))evs.push({label:'a vaza foi resolvida',key:'truco-vaza',kind:'play'})}
  if(cur.disc!==p.disc&&cur.disc)evs.push({label:`descartou ${cardLabel(cur.disc)}`,key:'discard',kind:'play'});
  if(cur.dl&&p.dl){
@@ -2681,7 +2825,7 @@ function boardGameV(r){
  // para o sticky bottom funcionar: a barra gruda na base da tela e o botão
  // principal da vez nunca some, mesmo com mesa/mão altas.
  if(parts.bar)h+=parts.bar;
- if(s.log)h+=`<p class="mut">📝 ${esc(s.log)}</p>`;
+ if(s.log)h+=`<p class="mut room-log">📝 ${esc(s.log)}</p>`;
  return h}
 function damasV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
@@ -3195,7 +3339,7 @@ document.addEventListener('pointermove',e=>{
   if(Math.abs(dx)>10||Math.abs(dy)>10){clearTimeout(DRAG.timer);DRAG=null}
   return}
  if(e.cancelable)e.preventDefault();
- const handEl=DRAG.el.parentElement;if(!handEl)return;
+ const handEl=DRAG.el.closest?DRAG.el.closest('.hand'):DRAG.el.parentElement;if(!handEl)return;
  DRAG.el.style.transform=`translate(${dx}px, ${dy*0.35}px) scale(1.07)`;
  const kids=[...handEl.querySelectorAll('.pcard, .domino')].filter(k=>k!==DRAG.el);
  let target=0;
@@ -3214,7 +3358,7 @@ async function dragEnd(){
  setTimeout(()=>{suppressClick=false},300);
  if(d.el.isConnected){
   d.el.classList.remove('dragging');d.el.style.transform='';d.el.style.touchAction='';
-  const handEl=d.el.parentElement;
+  const handEl=d.el.closest?d.el.closest('.hand'):d.el.parentElement;
   if(handEl)handEl.querySelectorAll('.drop-hint').forEach(k=>k.classList.remove('drop-hint'))}
  if(d.target===d.idx)return;
  const r=rooms[rid];if(!r)return;
