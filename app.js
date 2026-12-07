@@ -35,7 +35,7 @@ const RULES={
  pife:{t:'Pife — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> vencer 3 rodadas. Ganha a rodada quem bater o pife primeiro.</p><p><b>Como joga:</b> cada um recebe 9 cartas. A vez gira entre todos os jogadores. Na sua vez, compre do monte ou do descarte e descarte 1 carta.</p><p><b>Bater o pife:</b> a batida é automática no descarte: se, depois de descartar, suas 9 cartas formarem 3 jogos (trincas ou sequências de 3), você bate na hora.</p><p><b>Sequência:</b> 3 cartas seguidas do mesmo naipe. <b>Trinca:</b> 3 cartas iguais.</p><p><b>Monte vazio:</b> o descarte é reembaralhado (mantendo a carta do topo) e vira o novo monte.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
  cacheta:{t:'Cacheta — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> vencer 3 rodadas. Ganha a rodada quem bater primeiro.</p><p><b>Como joga:</b> cada um recebe 11 cartas. A vez gira entre todos os jogadores. Na sua vez, compre do monte ou do descarte e descarte 1 carta.</p><p><b>Bater:</b> a batida é automática no descarte: se, depois de descartar, sua mão puder ser dividida em jogos (trincas ou sequências de 3 ou 4 cartas), você bate na hora.</p><p><b>Monte vazio:</b> o descarte é reembaralhado (mantendo a carta do topo) e vira o novo monte.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
  uno:{t:'UNO — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> descartar todas as cartas da mão. Some os pontos das cartas de TODOS os adversários e chegue a 500.</p><p><b>Como joga:</b> jogue uma carta da mesma cor, do mesmo número/símbolo da carta da mesa, ou um coringa. Sem carta jogável, compre 1 carta: se a carta comprada for jogável, você pode jogá-la na hora; senão, toque em “Passar a vez”. A vez gira entre todos os jogadores.</p><p><b>Ações:</b> +2 (o próximo jogador compra 2 e perde a vez), Pular (o próximo jogador perde a vez), Inverter (muda o sentido da vez; com 2 jogadores, você joga de novo), Coringa (escolha a cor) e +4 (o próximo jogador compra 4 e perde a vez).</p><p><b>Monte vazio:</b> um baralho novo é embaralhado com as cartas que não estão nas mãos nem na mesa.</p><p><b>Pontos:</b> números valem o número, ações 20, coringas 50.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
- loveletter:{t:'Love Letter — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> vencer 4 rodadas. Vence a rodada quem for o último jogador vivo ou tiver a carta maior quando o monte acabar.</p><p><b>Como joga:</b> cada um tem 1 carta (1 carta fica oculta fora do jogo). Na sua vez, compre 1 e jogue 1, seguindo o efeito. O alvo dos efeitos é sempre o próximo jogador vivo: Guarda (1) adivinha a carta dele, Padre (2) vê a mão dele, Barão (3) compara as cartas, Aia (4) protege você até sua próxima vez, Príncipe (5) faz ele descartar e comprar outra, Rei (6) troca as mãos, Condessa (7) sem efeito, Princesa (8) — se você a jogar ou descartar, está fora.</p><p><b>Eliminação:</b> quem é eliminado pula a vez até a próxima rodada.</p><p><b>Fichas:</b> 1 por rodada vencida. Quem fizer 4, vence a partida.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
+ loveletter:{t:'Love Letter — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> vencer 4 rodadas. Vence a rodada quem for o último jogador vivo ou tiver a carta maior quando o monte acabar.</p><p><b>Como joga:</b> cada um tem 1 carta (1 carta fica oculta fora do jogo). Na sua vez, compre 1 e jogue 1, seguindo o efeito. Você escolhe o alvo dos efeitos entre os jogadores vivos (quem está protegido pela Aia não pode ser alvo): Guarda (1) adivinha a carta dele, Padre (2) vê a mão dele, Barão (3) compara as cartas, Aia (4) protege você até sua próxima vez, Príncipe (5) faz ele descartar e comprar outra, Rei (6) troca as mãos, Condessa (7) sem efeito, Princesa (8) — se você a jogar ou descartar, está fora.</p><p><b>Eliminação:</b> quem é eliminado pula a vez até a próxima rodada.</p><p><b>Fichas:</b> 1 por rodada vencida. Quem fizer 4, vence a partida.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
  domino:{t:'Dominó — regras (clássico, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> somar 100 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 7 pedras (com 4 jogadores são as 28 pedras do jogo, sem monte). O trem vai se montando na mesa: cada pedra jogada tem que encaixar numa das duas pontas abertas, com o mesmo número — a pedra entra com o valor que encaixa virado para dentro e a outra ponta fica aberta. A carroça (pedra dupla, ex.: 5-5) fica atravessada no trem, como no dominó de verdade. As duas pontas abertas estão marcadas em dourado na mesa.</p><p><b>Bater:</b> quem descartar todas as pedras vence a rodada e soma os pontos das pedras de todos os demais.</p><p><b>Fechou:</b> se todos passarem em sequência, vence quem tiver menos pontos na mão e soma a diferença entre o total dos demais e o seu. Empate no menor total: rodada sem pontos.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
  livre:{t:'Placar livre — regras',b:'<p><b>Objetivo:</b> você decide! Vale para qualquer jogo de mesa, cartas ou brincadeira.</p><p><b>Como usa:</b> crie a sala, adicione os jogadores ou times e some os pontos com os botões +10, +50, +100 e +500 (ou “Outro valor”).</p><p><b>Meta:</b> o host pode definir uma meta de pontos em “Mudar meta”.</p>'},
  quiz:{t:'Quiz de Natal — regras',b:'<p><b>Objetivo:</b> acertar o maior número de perguntas. Cada acerto vale 10 pontos.</p><p><b>Como joga:</b> as perguntas são sorteadas de um banco com mais de 600 perguntas de Natal — tradições, Papai Noel, ceia, músicas, filmes, história e curiosidades. Cada jogador responde uma vez por pergunta.</p><p><b>Sem repetir:</b> nenhuma pergunta se repete dentro da mesma partida até o banco acabar; aí o baralho é embaralhado de novo.</p><p><b>Partida de 20 perguntas:</b> ao fim da 20ª pergunta a partida encerra sozinha e mostra o vencedor e o ranking de todos os jogadores. O host pode encerrar antes com “Encerrar partida” — e começar um quiz novo na mesma sala com “Iniciar novo quiz”.</p><p><b>Em sala:</b> o anfitrião começa o quiz com “Começar quiz” quando todos estiverem dentro. O host avança com “Próxima pergunta”.</p><p><b>Sozinho:</b> dá para jogar sozinho, no seu ritmo — também são 20 perguntas, e no fim aparece a sua pontuação com “Jogar novamente”.</p>'},
@@ -782,7 +782,7 @@ function quizV(r,P,s,done){
  let h=`<div class="card quiz-area">${Object.keys(P).map(k=>esc(P[k])+': <b>'+(s.pts?.[k]||0)+'</b>').join(' &nbsp; ')}</div>`;
  if(done||!q)return h;
  h+=`<h3>Pergunta ${s.q||1} de ${QUIZ_LEN} · ${q[0]}</h3>`+q[1].map((o,i)=>`<button class="opt ${a!=null?(i===q[2]?'ok':i===a?'no':''):''}" data-a="ans" data-i="${i}" ${a!=null||!P[me.k]?'disabled':''}>${o}</button>`).join('');
- h+=`<p class="mut">Responderam ${Object.keys(s.ans||{}).length} de ${Object.keys(P).length}. Cada acerto vale 10 pontos. Banco com ${QZ.length} perguntas — ${(s.asked||[]).length} já sorteadas nesta partida, sem repetir.</p>`;
+ h+=helpDrawer('quiz',[`<p>Responderam ${Object.keys(s.ans||{}).length} de ${Object.keys(P).length}. Cada acerto vale 10 pontos. Banco com ${QZ.length} perguntas — ${(s.asked||[]).length} já sorteadas nesta partida, sem repetir.</p>`,'<p>Responda antes dos rivais — quem acerta ganha 10 pontos. A partida tem 20 perguntas e termina com o vencedor e o ranking.</p>']);
  // v21: "Próxima pergunta" na barra de ação (sempre visível) — antes ficava
  // no fim da página, abaixo das respostas e do rodapé.
  return h+(r.host===me.k?`<div class="action-bar"><button data-a="next">${(s.q||0)>=QUIZ_LEN?'🏁 Ver resultado':'Próxima pergunta'}</button></div>`:'');
@@ -790,8 +790,8 @@ function quizV(r,P,s,done){
 function velhaV(P,s,done){
  const b=s.b||'---------',mine=s.x===me.k?'X':s.o===me.k?'O':'';
  const oLabel=s.ai?'🤖 IA NatalZou':esc(P[s.o]||'aguardando jogador');
-  const turnHint=done?'':(s.t===mine?'▶️ Sua vez: toque numa casa vazia do tabuleiro.':(s.o?'⏳ Vez de '+esc(s.t)+'…':'⏳ Aguardando o segundo jogador…'));
-return `<p class="mut">X: ${esc(P[s.x]||'—')} | O: ${oLabel} | Vez de ${s.t}${mine?` (você é ${mine})`:' (você assiste)'}</p><p class="turn-banner">${esc(turnHint)}</p>${lastPlayHTML({g:'velha',s})}<div class="board">${[...b].map((c,i)=>`<button class="cell${lastCellIs('velha',i)?' last-play':''}" data-a="cell" data-i="${i}" ${c!=='-'||done||!s.o||s.t!==mine?'disabled':''}>${c==='-'?'':c}</button>`).join('')}</div>${s.ai?'<p class="mut">Modo solo contra a IA — a IA joga logo após você.</p>':''}`;
+  const turnHint=done?'':(s.t===mine?'▶️ Sua vez.':(s.o?'⏳ Vez de '+esc(s.t)+'…':'⏳ Aguardando o segundo jogador…'));
+return `<p class="mut">X: ${esc(P[s.x]||'—')} | O: ${oLabel} | Vez de ${s.t}${mine?` (você é ${mine})`:' (você assiste)'}</p><p class="turn-banner">${esc(turnHint)}</p>${lastPlayHTML({g:'velha',s})}<div class="board">${[...b].map((c,i)=>`<button class="cell${lastCellIs('velha',i)?' last-play':''}" data-a="cell" data-i="${i}" ${c!=='-'||done||!s.o||s.t!==mine?'disabled':''}>${c==='-'?'':c}</button>`).join('')}</div>`+helpDrawer('velha',['<p>Faça 3 em linha (horizontal, vertical ou diagonal) para vencer. Toque numa casa vazia do tabuleiro na sua vez.</p>',s.ai?'<p>Modo solo contra a IA — a IA joga logo após você.</p>':'']);
 }
 const R=()=>db.ref('rooms/'+rid);
 async function finish(){const p=rooms[rid].s.pts||{};
@@ -1213,13 +1213,15 @@ function hintFor(r){
  if(g==='damas'){
   if(s.mid)return 'Continue capturando com a mesma peça! Toque numa casa com brilho.';
   const mv=damasMoves(s.board,my),caps=mv.filter(m=>m.caps.length).length;
-  return caps?'⚠️ Captura obrigatória! Toque numa peça com anel e depois na casa verde ●.':'Sua vez: toque numa peça com anel dourado e depois na casa verde ●.'}
+  return caps?('⚠️ Captura obrigatória! Você tem '+mv.length+' lance(s) — '+caps+' captura(s) obrigatória(s). Toque numa peça com anel e depois na casa verde ●.'):'Sua vez: você tem '+mv.length+' lance(s). Toque numa peça com anel dourado e depois na casa verde ●.'}
  if(g==='onca'){
   if(s.mid)return 'A onça continua capturando! Toque numa casa com brilho.';
-  return s.side[my]==='onca'?'Sua vez: toque na onça e depois num ponto verde ● — ou pule um cachorro para capturá-lo.':'Sua vez: toque num cachorro e depois num ponto verde ●.'}
+  const mv=oncaMoves(s.board,s.side[my]);
+  return 'Sua vez: você tem '+mv.length+' lance(s) possível(is). '+(s.side[my]==='onca'?'Toque na onça e depois num ponto verde ● — ou pule um cachorro para capturá-lo.':'Toque num cachorro e depois num ponto verde ●.')}
  if(g==='ludo'){
   if(s.ludoPhase==='roll')return 'Sua vez: toque em 🎲 Rolar o dado.';
-  return 'Você tirou '+s.dice+': toque num peão destacado para mover.'}
+  const mv=ludoLegalMoves(s,my);
+  return 'Você tirou '+s.dice+': '+mv.length+' peão(ões) pode(m) andar. Toque num peão destacado para mover.'}
  if(g==='lig4')return 'Sua vez: toque numa coluna (▼) para soltar o disco.';
  if(g==='reversi'){const moves=revMoves(s.board,revColor(my));
   if(!moves.length)return 'Você não tem nenhuma jogada — toque em “Passar a vez”.';
@@ -1237,7 +1239,25 @@ function turnBanner(r){const s=r.s,my=seatOf(r);
  if(r.status==='done')return '';
  if(seatList(s).length<2&&!s.ai)return '<div class="turn-banner">⏳ Aguardando mais jogadores entrarem na sala…</div>';
  if(!my)return '<div class="turn-banner">👀 Você está assistindo esta partida.</div>';
- return `<div class="turn-banner">${s.turn===my?'▶️ '+esc(hintFor(r)):'⏳ Vez de '+esc(seatName(r,s.turn))+'…'}</div>`}
+ // v22: só o indicador mínimo de vez fica visível; a dica completa vive
+ // na gaveta "💡 Como jogar" de cada jogo (o tabuleiro nasce grande).
+ return `<div class="turn-banner">${s.turn===my?'▶️ Sua vez':'⏳ Vez de '+esc(seatName(r,s.turn))+'…'}</div>`}
+// --- v22: gavetas de ajuda ("💡 Como jogar") e do próprio tabuleiro (Naval) ---
+// Os textos de instrução/dica/legenda não ocupam mais a tela: vivem numa
+// gaveta recolhível por jogo, FECHADA por padrão, e o estado aberto/fechado
+// é lembrado em localStorage e reaplicado a cada render — o DOM é recriado
+// por innerHTML, então o `open` tem que vir do estado guardado (o bug da
+// v21 no Naval era exatamente este: o <details> nascia fechado a cada jogada).
+let HELP_OPEN={};
+try{HELP_OPEN=JSON.parse(localStorage.getItem('nz-help')||'{}')||{}}catch(e){HELP_OPEN={}}
+function helpOpen(g){return !!HELP_OPEN[g]}
+function helpSet(g,open){HELP_OPEN[g]=!!open;try{localStorage.setItem('nz-help',JSON.stringify(HELP_OPEN))}catch(e){}}
+function helpDrawer(g,inner){
+ const body=[inner].flat().filter(Boolean).join('');
+ return `<details class="help-drawer" data-help="${esc(g)}"${helpOpen(g)?' open':''}><summary>💡 Como jogar</summary><div class="help-body">${body}</div></details>`}
+let NAVAL_OWN_OPEN=false;
+try{NAVAL_OWN_OPEN=localStorage.getItem('nz-naval-own')==='1'}catch(e){}
+function navalOwnSet(open){NAVAL_OWN_OPEN=!!open;try{localStorage.setItem('nz-naval-own',NAVAL_OWN_OPEN?'1':'0')}catch(e){}}
 // --- Cartas com cara de carta de verdade ---
 const UNO_SYM={S:'⊘',Rev:'↺','+2':'+2'};
 const UNO_COLOR_NAME={R:'Vermelho',G:'Verde',B:'Azul',Y:'Amarelo'};
@@ -1258,12 +1278,12 @@ function domTileHTML(t){const [a,b]=t.split('-').map(Number);
 const LL_EFFECT={G:'Adivinhe a carta do rival',P:'Veja a mão do rival',B:'Compare as cartas',H:'Proteção até sua vez',Pr:'Rival descarta e compra',K:'Troque as mãos',C:'Sem efeito',Prs:'Se descartar, você perde'};
 // Efeito completo de cada carta (mostrado ao tocar na carta — "ver ação").
 const LL_DETAIL={
- G:{e:'Adivinhe a carta do rival',d:'Escolha o próximo jogador vivo e diga uma carta (não vale Guarda). Se acertar, ele é eliminado da rodada.'},
- P:{e:'Veja a mão do rival',d:'Espie a carta que o próximo jogador vivo tem na mão. Só você vê o resultado.'},
- B:{e:'Compare as cartas',d:'Você e o próximo jogador vivo revelam as mãos em segredo. Quem tiver a carta de menor valor é eliminado.'},
+ G:{e:'Adivinhe a carta do rival',d:'Escolha um jogador vivo e diga uma carta (não vale Guarda). Se acertar, ele é eliminado da rodada.'},
+ P:{e:'Veja a mão do rival',d:'Espie a carta que o jogador que você escolher tem na mão. Só você vê o resultado.'},
+ B:{e:'Compare as cartas',d:'Você e o jogador que você escolher revelam as mãos em segredo. Quem tiver a carta de menor valor é eliminado.'},
  H:{e:'Proteção até sua vez',d:'Você fica protegido pela Aia: ninguém pode usar efeitos contra você até a sua próxima vez.'},
- Pr:{e:'Rival descarta e compra',d:'O próximo jogador vivo descarta a carta dele (sem aplicar o efeito) e compra outra do monte. Se descartar a Princesa, ele é eliminado.'},
- K:{e:'Troque as mãos',d:'Troque a sua mão com a do próximo jogador vivo. Cuidado: você pode acabar com uma carta ruim.'},
+ Pr:{e:'Rival descarta e compra',d:'O jogador que você escolher descarta a carta dele (sem aplicar o efeito) e compra outra do monte. Se descartar a Princesa, ele é eliminado.'},
+ K:{e:'Troque as mãos',d:'Troque a sua mão com a do jogador que você escolher. Cuidado: você pode acabar com uma carta ruim.'},
  C:{e:'Sem efeito',d:'A Condessa não tem efeito — mas você é obrigado a jogá-la se tiver o Rei ou o Príncipe na mão.'},
  Prs:{e:'Se descartar, você perde',d:'A Princesa vale 8, a maior carta do jogo. Mas se você jogá-la ou for obrigado a descartá-la, está eliminado da rodada.'}};
 function loveCardHTML(c){const m=LL[c]||{n:c,v:'?'};
@@ -1308,7 +1328,7 @@ function unoV(r){
  const drawnIdx=s.drew?(s.hands[my]||[]).lastIndexOf(s.drewCard):-1;
  const playable=isTurn?s.hands[my].map((c,i)=>unoPlayable(c,s.top,s.color)&&(drawnIdx<0||i===drawnIdx)):[];
  const table=`<div class="table-area uno-table"><div class="uno-pile"><button class="pcard uno-card uno-back" data-a="uno-draw" ${isTurn&&!s.drew?'':'disabled'} aria-label="Monte — comprar carta"><span class="uno-back-logo">UNO</span></button><span class="pcard uno-card uno-${s.top[0]==='W'?'W':s.top[0]} uno-top${LAST_PLAY&&LAST_PLAY.rid===rid&&LAST_PLAY.key==='uno-top'?' last-play':''}" aria-label="Carta da mesa">${unoCardHTML(s.top)}</span></div><p class="mut">Cor atual: <b>${{R:'🔴 Vermelho',G:'🟢 Verde',B:'🔵 Azul',Y:'🟡 Amarelo'}[s.color]||'—'}</b> · Monte: ${s.deck.length} cartas</p></div>`;
- const hand=`<p class="hand-label">Suas cartas — as levantadas podem ser jogadas.</p>`+handHTML(r,my,{uno:true,disabled:!isTurn,drawnIdx})+`<p><button class="ghost" data-a="organize">${ORGANIZE?'✓ Concluir organização':'↔️ Organizar mão'}</button></p>`+moveBarHTML(r);
+ const hand=`<p class="hand-label">Suas cartas — as levantadas podem ser jogadas.</p>`+helpDrawer('uno',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'','<p>Jogue uma carta da mesma cor, número ou símbolo da mesa — ou um coringa. Sem carta jogável, compre 1 do monte. Quem esvaziar a mão primeiro vence a rodada.</p>'])+handHTML(r,my,{uno:true,disabled:!isTurn,drawnIdx})+`<p><button class="ghost" data-a="organize">${ORGANIZE?'✓ Concluir organização':'↔️ Organizar mão'}</button></p>`+moveBarHTML(r);
  // v21: Comprar/Passar na barra de ação (grudada na base da tela) — antes
  // ficavam no fim da página, abaixo da mão, e sumiam quando a mão era alta.
  const bar=isTurn?`<div class="action-bar">${s.drew?'<button class="gold" data-a="uno-pass">⏭️ Passar a vez</button>':(playable.some(Boolean)?'':'<span class="mut">Sem carta jogável — compre uma carta.</span> ')+'<button data-a="uno-draw">🃏 Comprar carta</button>'}</div>`:'';
@@ -1355,9 +1375,9 @@ function trucoV(r){
  const vazas=teamGame?`Dupla A ${teamSeats(s,'A').reduce((t,x)=>t+(s.roundWins[x]||0),0)} × ${teamSeats(s,'B').reduce((t,x)=>t+(s.roundWins[x]||0),0)} Dupla B`:`${esc(seatName(r,'p1'))} ${s.roundWins.p1||0} × ${s.roundWins.p2||0} ${esc(seatName(r,'p2'))}`;
  const mesa=Object.keys(s.table||{}).map(x=>`<span title="${esc(seatName(r,x))}">${s.table[x]?`<span class="pcard std-card ${cardCls(s.table[x])} mini${LAST_PLAY&&LAST_PLAY.key==='truco:'+x?' last-play':''}">${stdCardHTML(s.table[x])}</span>`:'—'}</span>`).join(' × ');
  const table=`<div class="table-area"><p><b>Vira:</b> <span class="pcard std-card ${cardCls(s.vira)} mini">${stdCardHTML(s.vira)}</span> <b>Manilha:</b> ${TRUCO_ORDER[(TRUCO_ORDER.indexOf(parseInt(s.vira))+1)%TRUCO_ORDER.length]} · <b>Vale:</b> ${s.stake} ponto(s) · <b>Vazas:</b> ${vazas}</p>
- <p><b>Mesa:</b> ${mesa}</p>${teamGame?'<p class="mut">Duplas: p1+p3 (A) contra p2+p4 (B) — a vaza é da dupla.</p>':''}</div>`+
+ <p><b>Mesa:</b> ${mesa}</p></div>`+
  (s.trucoPending?`<div class="turn-banner">📣 ${esc(seatName(r,s.trucoPending.by))} pediu TRUCO! Vale ${s.trucoPending.value} pontos.</div>`:'');
- const hand=`<p class="hand-label">Suas cartas — toque para jogar a vaza.</p>`+handHTML(r,my,{disabled:!isTurn||!!s.trucoPending});
+ const hand=`<p class="hand-label">Suas cartas — toque para jogar a vaza.</p>`+helpDrawer('truco',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',teamGame?'<p>Duplas: p1+p3 (A) contra p2+p4 (B) — a vaza é da dupla.</p>':'','<p>Jogue a carta mais forte para levar a vaza. Leve 2 vazas para levar a mão. A manilha é a carta acima da vira.</p>'])+handHTML(r,my,{disabled:!isTurn||!!s.trucoPending});
  // v21: Pedir/Aceitar/Correr na barra de ação (sempre visível).
  const bar=(s.trucoPending&&seatOf(r)&&teamOf(seatOf(r))!==teamOf(s.trucoPending.by))?`<div class="action-bar"><button data-a="truco-accept">Aceitar</button><button class="ghost" data-a="truco-decline">Correr</button></div>`:(isTurn&&!s.trucoPending&&s.stake<12?`<div class="action-bar"><button class="gold" data-a="truco-call">📣 Pedir truco! (vale ${s.stake===1?3:s.stake===3?6:12})</button></div>`:'');
  return {table,hand,bar}}
@@ -1399,12 +1419,10 @@ function meldGameV(r){
  (g==='buraco'?seatList(s).map(x=>{const ms=s.melds?.[x]||[];const mine=x===my&&isTurn&&s.drawn;
   const body=ms.length?ms.map((m,i)=>mine?`<button class="meld-chip" data-a="meld-add" data-m="${i}">${m.map(cardLabel).join(' ')}</button>`:`<span class="meld-chip">${m.map(cardLabel).join(' ')}</span>`).join(' '):'nenhum';
   return `<p class="melds"><b>Jogos na mesa — ${esc(seatName(r,x))}:</b> ${body}</p>`}).join(''):'')+
- (g==='buraco'&&isTurn&&s.drawn?`<p class="mut">💡 Para aumentar um jogo seu: selecione 1 carta na mão e toque no jogo na mesa.</p>`:'')+
  `</div>`;
  const groups=meldGroups(s.hands[my]||[],g);
  const meldNote=groups.starts.size?`<p class="meld-note">✨ Você já tem ${groups.starts.size} jogo(s) formado(s) na mão${g==='buraco'?' — selecione as cartas e toque em Baixar jogo.':' — descarte uma carta para bater!'}</p>`:'';
- const hand=`<p class="hand-label">${!s.drawn?'Toque numa carta do monte ou do descarte para comprar.':'Toque nas cartas para selecionar.'}</p><p class="mut">💡 Toque numa carta para selecionar; <b>segure e arraste</b> uma carta para movê-la (ou use ← → com 1 carta selecionada). A ordem fica guardada.</p>${meldNote}`+handHTML(r,my,{act:'sel-card',disabled:false,meldGroups:groups})+moveBarHTML(r)+
- (isTurn&&s.drawn?`<p class="mut">${g==='buraco'?'Baixe jogos com 3 ou mais cartas (trinca ou sequência do mesmo naipe). Se sua mão esvaziar, você bate.':`Para bater, descarte uma carta e deixe a mão formando ${g==='pife'?'3 jogos de 3 cartas':'jogos de 3 ou 4 cartas'} — a batida acontece na hora.`}</p>`:'');
+ const hand=`<p class="hand-label">${!s.drawn?'Toque numa carta do monte ou do descarte para comprar.':'Toque nas cartas para selecionar.'}</p>`+helpDrawer(g,[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',`<p>💡 Toque numa carta para selecionar; <b>segure e arraste</b> uma carta para movê-la (ou use ← → com 1 carta selecionada). A ordem fica guardada.</p>`,(isTurn&&s.drawn)?`<p>${g==='buraco'?'Baixe jogos com 3 ou mais cartas (trinca ou sequência do mesmo naipe). Se sua mão esvaziar, você bate.':`Para bater, descarte uma carta e deixe a mão formando ${g==='pife'?'3 jogos de 3 cartas':'jogos de 3 ou 4 cartas'} — a batida acontece na hora.`}</p>`:'',g==='buraco'?'<p>Para aumentar um jogo seu: selecione 1 carta na mão e toque no jogo na mesa.</p>':''])+`${meldNote}`+handHTML(r,my,{act:'sel-card',disabled:false,meldGroups:groups})+moveBarHTML(r);
  // v21: Comprar / Baixar / Descartar na barra de ação (sempre visível).
  // As duas fileiras são excludentes (antes ou depois de comprar), então só
  // existe uma barra por vez.
@@ -1549,10 +1567,10 @@ function loveV(r){
  const rows=seatList(s).map(x=>{
   const alive=s.alive?.[x]!==false;
   const chips=(s.discards?.[x]||[]).length?(s.discards[x]||[]).map((c,ci)=>`<span class="ll-chip lv${(LL[c]||{}).v||''}${LAST_PLAY&&LAST_PLAY.key==='love:'+x&&ci===s.discards[x].length-1?' last-play':''}">${esc(llLabel(c))}</span>`).join(' '):'<span class="mut">—</span>';
-  return `<div class="ll-row${alive?'':' ll-dead'}"><span class="ll-who"><b>${esc(seatName(r,x))}</b>${x===s.turn?'<span class="ll-turn">● vez</span>':''}${s.prot?.[x]?'<span class="ll-prot">🛡️ Aia</span>':''}${alive?'':'<span class="ll-dead-tag">eliminado</span>'}</span><span class="ll-disc">${chips}</span></div>`}).join('');
+  return `<div class="ll-row${alive?'':' ll-dead'}${x===s.turn?' ll-turn-row':''}"><span class="ll-who"><b>${esc(seatName(r,x))}</b>${x===s.turn?'<span class="ll-turn">● vez</span>':''}${s.prot?.[x]?'<span class="ll-prot">🛡️ Aia</span>':''}${alive?'':'<span class="ll-dead-tag">eliminado</span>'}${alive?'<span class="ll-hand">🃏 1 carta</span>':''}</span><span class="ll-disc">${chips}</span></div>`}).join('');
  const table=`<div class="table-area"><p><b>Monte:</b> ${s.deck.length} carta(s) · <b>Oculta:</b> 1 carta fora do jogo</p><p class="mut">Descartes de cada jogador:</p>${rows}</div>`;
  const peek=(s.peek&&s.peek.by===my)?`<p class="peek-banner">🔍 Você espiou com o Padre: <b>${esc(llLabel(s.peek.card))}</b> na mão de ${esc(seatName(r,s.peek.target))}.</p>`:'';
- const hand=`<p class="hand-label">${isTurn?'Sua vez — toque numa carta para ver a ação dela e jogar.':'Aguarde sua vez — toque numa carta para ver a ação dela.'}</p>`+peek+handHTML(r,my,{love:true,act:'love-preview',disabled:false});
+ const hand=`<p class="hand-label">${isTurn?'Sua vez — toque numa carta para ver a ação dela e jogar.':'Aguarde sua vez — toque numa carta para ver a ação dela.'}</p>`+peek+helpDrawer('loveletter',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'','<p>Na sua vez, compre 1 e jogue 1 seguindo o efeito. Você escolhe o alvo entre os jogadores vivos — quem está protegido pela Aia não pode ser alvo. Toque numa carta para ver a ação dela antes de jogar.</p>'])+handHTML(r,my,{love:true,act:'love-preview',disabled:false});
  return {table,hand}}
 function loveEndRound(s,winnerSeat,reason){
  s.pts[winnerSeat]=(s.pts[winnerSeat]||0)+1;s.log=reason;
@@ -1567,9 +1585,13 @@ function loveCompareEnd(s){ // monte acabou: maior carta entre os vivos vence
  const winners=alive.filter(x=>(LL[s.hands[x][0]]?.v||0)===best);
  if(winners.length!==1)return loveEndTie(s,'Monte acabou e empatou na carta maior — rodada sem pontos.');
  return loveEndRound(s,winners[0],'Monte acabou: carta maior venceu a rodada.')}
-function lovePlay(s,seat,idx,guess){
+function lovePlay(s,seat,idx,guess,target){
  const hand=s.hands[seat],card=hand[idx];if(!card)return {over:false,err:'Carta inválida.'};
- const opp=nextAliveSeat(s,seat); // alvo: próximo jogador vivo (documentado nas regras)
+ // v22: o alvo é escolhido por quem joga (modal na UI, heurística na IA).
+ // Sem alvo informado (compat.: chamadas antigas), usa o próximo jogador
+ // vivo; alvo morto, protegido ou a si mesmo também recai no próximo vivo
+ // — a proteção da Aia continua valendo no efeito.
+ const opp=(target&&target!==seat&&aliveList(s).includes(target))?target:nextAliveSeat(s,seat);
  if((card==='K'||card==='Pr')&&hand.includes('C'))return {over:false,err:'Com a Condessa na mão, você é obrigado a jogá-la.'};
  hand.splice(idx,1);s.discards[seat].push(card);
  if(card==='Prs'){s.alive[seat]=false;const alive=aliveList(s);if(alive.length===1)return loveEndRound(s,alive[0],'A Princesa foi descartada e só resta 1 jogador vivo!');s.turn=nextAliveSeat(s,seat);if(!s.deck.length)return loveCompareEnd(s);s.hands[s.turn].push(s.deck.pop());return {over:false}}
@@ -1595,20 +1617,28 @@ function lovePlay(s,seat,idx,guess){
  s.hands[s.turn].push(s.deck.pop());
  return {over:false}}
 function loveAiAction(s,seat,level){
- const hand=s.hands[seat],opp=nextAliveSeat(s,seat);
+ const hand=s.hands[seat];
  // Nunca joga a Princesa se tiver outra carta; Condessa obrigatória com Rei/Príncipe.
  let choices=hand.map((c,i)=>i).filter(i=>hand[i]!=='Prs');
  if(!choices.length)choices=[0];
- if(hand.includes('C')&&(hand.includes('K')||hand.includes('Pr')))return {type:'play',idx:hand.indexOf('C')};
- if(level==='facil')return {type:'play',idx:rnd(choices)};
+ // v22: a IA também escolhe o alvo — prefere o líder em fichas, ou o alvo
+ // cuja mão ela espiou com o Padre, quando a carta depende de saber a mão.
+ const targets=aliveList(s).filter(x=>x!==seat&&!s.prot?.[x]);
+ function pickTarget(preferKnown){
+  if(!targets.length)return nextAliveSeat(s,seat);
+  if(preferKnown&&s.peek?.by===seat&&targets.includes(s.peek.target))return s.peek.target;
+  const byPts=[...targets].sort((a,b)=>(s.pts?.[b]||0)-(s.pts?.[a]||0));
+  return level==='facil'?rnd(targets):byPts[0]}
+ if(hand.includes('C')&&(hand.includes('K')||hand.includes('Pr')))return {type:'play',idx:hand.indexOf('C'),target:pickTarget(false)};
+ if(level==='facil')return {type:'play',idx:rnd(choices),target:pickTarget(false)};
  // Médio/difícil: Barão se a outra carta for alta, Guarda com palpite provável, Príncipe se o rival pode ter Princesa.
  const other=hand.find(c=>c!=='B');
- if(hand.includes('B')&&other&&LL[other].v>=5)return {type:'play',idx:hand.indexOf('B')}
- if(hand.includes('G')){const guess=level==='dificil'?'Prs':rnd(['P','B','H','Pr','K']);return {type:'play',idx:hand.indexOf('G'),guess}}
- if(hand.includes('Pr'))return {type:'play',idx:hand.indexOf('Pr')};
- if(hand.includes('K')&&LL[hand.find(c=>c!=='K')||'G'].v<4)return {type:'play',idx:hand.indexOf('K')};
+ if(hand.includes('B')&&other&&LL[other].v>=5)return {type:'play',idx:hand.indexOf('B'),target:pickTarget(true)}
+ if(hand.includes('G')){const t=pickTarget(true);const guess=(s.peek?.by===seat&&s.peek.target===t)?s.peek.card:(level==='dificil'?'Prs':rnd(['P','B','H','Pr','K']));return {type:'play',idx:hand.indexOf('G'),guess,target:t}}
+ if(hand.includes('Pr'))return {type:'play',idx:hand.indexOf('Pr'),target:pickTarget(false)};
+ if(hand.includes('K')&&LL[hand.find(c=>c!=='K')||'G'].v<4)return {type:'play',idx:hand.indexOf('K'),target:pickTarget(false)};
  const sorted=choices.map(i=>({i,v:LL[hand[i]].v})).sort((a,b)=>level==='dificil'?a.v-b.v:b.v-a.v);
- return {type:'play',idx:sorted[0].i}}
+ return {type:'play',idx:sorted[0].i,target:pickTarget(false)}}
 // --- Dominó ---
 function domPips(t){const [a,b]=t.split('-').map(Number);return a+b}
 function domFits(s,tile){if(!s.board.length)return true;const [a,b]=tile.split('-').map(Number);return a===s.ends.l||b===s.ends.l||a===s.ends.r||b===s.ends.r}
@@ -1702,7 +1732,7 @@ function dominoV(r){
  const playable=isTurn?s.hands[my].filter(t=>domFits(s,t)):[];
  const counts=seatList(s).map(x=>esc(seatName(r,x))+': <b>'+(s.hands[x]||[]).length+'</b> pedra(s)').join(' · ');
  const table=`<div class="table-area"><p><b>Mesa — o trem de pedras:</b></p>${s.board.length?domTrainHTML(s.board,s.ends):'<span class="mut">Mesa vazia — jogue qualquer pedra para começar o trem.</span>'}<p class="mut">Pontas abertas: <b>◀ ${s.ends.l<0?'—':s.ends.l}</b> · <b>${s.ends.r<0?'—':s.ends.r} ▶</b> · ${counts} · Monte: ${s.deck.length} pedras · Passes seguidos: ${s.passes||0} de ${seatList(s).length}</p></div>`;
- const hand=`<p class="hand-label">Suas pedras — toque numa pedra que encaixe nas pontas${s.board.length?` (só valem pedras com ${s.ends.l} ou ${s.ends.r})`:''}.</p>`+handHTML(r,my,{domino:true,disabled:!isTurn})+`<p><button class="ghost" data-a="organize">${ORGANIZE?'✓ Concluir organização':'↔️ Organizar mão'}</button></p>`+moveBarHTML(r)+(isTurn&&playable.length?`<p><span class="mut">${playable.length} pedra(s) jogável(is) — as levantadas encaixam.</span></p>`:'');
+ const hand=`<p class="hand-label">Suas pedras — toque numa pedra que encaixe nas pontas.</p>`+helpDrawer('domino',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',(s.board.length?`<p>Na mesa, só valem pedras com ${s.ends.l} ou ${s.ends.r} (as pontas do trem).</p>`:'') ,(isTurn&&playable.length)?`<p>${playable.length} pedra(s) jogável(is) — as levantadas encaixam.</p>`:'','<p>Jogue uma pedra que encaixe numa ponta do trem; sem pedra, passe a vez. Quem esvaziar a mão vence; mesa fechada, vence quem tem menos pontos.</p>'])+handHTML(r,my,{domino:true,disabled:!isTurn})+`<p><button class="ghost" data-a="organize">${ORGANIZE?'✓ Concluir organização':'↔️ Organizar mão'}</button></p>`+moveBarHTML(r);
  // v21: Passar a vez na barra de ação (sempre visível); quando há pedra
  // jogável, não há botão — só o texto, que fica na mão.
  const bar=(isTurn&&!playable.length)?`<div class="action-bar"><span class="mut">Sem pedra para jogar.</span><button data-a="dom-pass">Passar a vez</button></div>`:'';
@@ -2038,7 +2068,7 @@ function aiStep(r,s){
   if(s.phase==='over')return {over:true,winner:s._winner};
   return res}
  if(g==='buraco'||g==='pife'||g==='cacheta'){const act=meldAiAction(s,seat,level,g);return meldApply(s,seat,act,g)}
- if(g==='loveletter'){const act=loveAiAction(s,seat,level);return lovePlay(s,seat,act.idx,act.guess)}
+ if(g==='loveletter'){const act=loveAiAction(s,seat,level);return lovePlay(s,seat,act.idx,act.guess,act.target)}
  if(g==='domino'){const act=domAiAction(s,seat,level);
   if(act.type==='pass')return domPass(s,seat);
   return domPlay(s,seat,act.tile,act.side)}
@@ -2661,10 +2691,8 @@ function damasV(r){
   // peça quando a casa tem peça de verdade.
   const piece=p&&p!=='-'?`<span class="dm-piece ${p==='w'||p==='W'?'w':'b'}">${(p==='W'||p==='B')?'👑':''}</span>`:'';
   const dot=isDest&&(!p||p==='-')?'<span class="dm-dot"></span>':'';
-  return `<button class="${cls}" data-a="damas-cell" data-i="${i}" ${(!isTurn||!dark)?'disabled':''} aria-label="Casa ${rr+1},${cc+1}${isDest?' — destino possível':p&&p!=='-'?' — peça':''}">${piece}${dot}</button>`}).join('')}</div>
-  <p class="board-legend"><span class="lg-dot"></span> casa verde = para onde você pode ir &nbsp;·&nbsp; <span class="lg-ring"></span> anel dourado = peça que pode mover &nbsp;·&nbsp; casa sem marca = vazia</p>
-  <p class="mut">Suas peças: ${my?damasOwnerPieces(s.board,my).length:'—'} · Peças do rival: ${my?damasOwnerPieces(s.board,oppSeat).length:'—'} · Capturas: você ${s.caps?.[my]||0} × ${s.caps?.[oppSeat]||0} rival</p></div>`;
- const hand=`<p class="hand-label">${s.mid?'Continue capturando com a mesma peça!':(isTurn?`Sua vez: você tem ${allMoves.length} lance(s)${nCaps?` — ${nCaps} captura(s) obrigatória(s)`:''}. Toque numa peça com anel dourado e depois numa casa verde ●.`:'Aguarde sua vez.')}</p><p class="mut">Captura é obrigatória — para frente e para trás. Capturas em sequência continuam no mesmo lance. Ao chegar na última fileira, a peça vira dama 👑 e anda qualquer distância na diagonal. Você joga com as peças claras (embaixo); o rival, com as escuras.</p>`;
+  return `<button class="${cls}" data-a="damas-cell" data-i="${i}" ${(!isTurn||!dark)?'disabled':''} aria-label="Casa ${rr+1},${cc+1}${isDest?' — destino possível':p&&p!=='-'?' — peça':''}">${piece}${dot}</button>`}).join('')}</div></div>`;
+ const hand=`<p class="hand-label">${s.mid?'Continue capturando com a mesma peça!':(isTurn?'Sua vez.':'Aguarde sua vez.')}</p>`+helpDrawer('damas',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',`<p class="board-legend"><span class="lg-dot"></span> casa verde = para onde você pode ir &nbsp;·&nbsp; <span class="lg-ring"></span> anel dourado = peça que pode mover &nbsp;·&nbsp; casa sem marca = vazia</p>`,`<p>Suas peças: ${my?damasOwnerPieces(s.board,my).length:'—'} · Peças do rival: ${my?damasOwnerPieces(s.board,oppSeat).length:'—'} · Capturas: você ${s.caps?.[my]||0} × ${s.caps?.[oppSeat]||0} rival</p>`,`<p>Captura é obrigatória — para frente e para trás. Capturas em sequência continuam no mesmo lance. Ao chegar na última fileira, a peça vira dama 👑 e anda qualquer distância na diagonal. Você joga com as peças claras (embaixo); o rival, com as escuras.</p>`]);
  return {table,hand}}
 function oncaV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
@@ -2684,10 +2712,8 @@ function oncaV(r){
   const cls=['onca-cell',BSEL===node?'sel':'',isDest?'dest':'',froms.has(node)?'can':'',lastCellIs('onca',node)?'last-play':''].filter(Boolean).join(' ');
   const piece=p==='J'?'<span class="onca-piece jag">🐆</span>':p==='D'?'<span class="onca-piece dog">🐕</span>':'';
   const dot=isDest&&!piece?'<span class="dm-dot"></span>':'';
-  return `<button class="${cls}" data-a="onca-cell" data-i="${node}" ${!isTurn?'disabled':''} aria-label="Ponto ${node+1}${isDest?' — destino possível':piece?' — peça':''}">${piece}${dot}</button>`}).join('')}</div>
-  <p class="board-legend"><span class="lg-dot"></span> ponto verde = para onde você pode ir &nbsp;·&nbsp; <span class="lg-ring"></span> anel dourado = peça que pode mover &nbsp;·&nbsp; ponto sem marca = vazio</p>
-  <p class="mut">Onça capturou ${s.captured||0} de 5 cachorros · Cachorros restantes: ${14-(s.captured||0)} · ${side==='onca'?'Você é a onça 🐆':side==='dog'?'Você é os cachorros 🐕':''}</p></div>`;
- const hand=`<p class="hand-label">${s.mid?'A onça continua capturando!':(isTurn?`Sua vez: você tem ${allMoves.length} lance(s) possível(is). Toque numa peça com anel dourado e depois num ponto verde ●.`:'Aguarde sua vez.')}</p><p class="mut">A onça anda 1 ponto e captura pulando sobre um cachorro para um ponto vazio logo atrás — pode encadear capturas. Os cachorros andam 1 ponto e não capturam: o objetivo é cercar a onça até ela não ter lance.</p>`;
+  return `<button class="${cls}" data-a="onca-cell" data-i="${node}" ${!isTurn?'disabled':''} aria-label="Ponto ${node+1}${isDest?' — destino possível':piece?' — peça':''}">${piece}${dot}</button>`}).join('')}</div></div>`;
+ const hand=`<p class="hand-label">${s.mid?'A onça continua capturando!':(isTurn?'Sua vez.':'Aguarde sua vez.')}</p>`+helpDrawer('onca',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',`<p class="board-legend"><span class="lg-dot"></span> ponto verde = para onde você pode ir &nbsp;·&nbsp; <span class="lg-ring"></span> anel dourado = peça que pode mover &nbsp;·&nbsp; ponto sem marca = vazio</p>`,`<p>Onça capturou ${s.captured||0} de 5 cachorros · Cachorros restantes: ${14-(s.captured||0)} · ${side==='onca'?'Você é a onça 🐆':side==='dog'?'Você é os cachorros 🐕':''}</p>`,`<p>A onça anda 1 ponto e captura pulando sobre um cachorro para um ponto vazio logo atrás — pode encadear capturas. Os cachorros andam 1 ponto e não capturam: o objetivo é cercar a onça até ela não ter lance.</p>`]);
  return {table,hand}}
 function ludoV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
@@ -2735,8 +2761,7 @@ function ludoV(r){
  <div class="ludo-controls"><button class="gold" data-a="ludo-roll" ${isTurn&&s.ludoPhase==='roll'?'':'disabled'}>🎲 Rolar o dado</button><span class="dice-face" aria-label="Dado">${s.dice?diceFace[s.dice]:'🎲'}</span></div>
  <div class="pawn-btns">${pawnBtns}</div>
  <div class="board-grid ludo-board">${cellsHtml}</div></div>`;
- const hand=`<p class="hand-label">${isTurn?(s.ludoPhase==='roll'?'Sua vez: role o dado.':`Você tirou ${s.dice} — ${moves.length} peão(ões) pode(m) andar. Toque num peão com anel dourado (a casa verde ● é o destino).`):'Aguarde sua vez.'}</p>
- <p class="mut">Precisa de 6 para sair da base. Cair na casa do rival (fora das ⭐) manda o peão dele de volta. 6, captura ou chegada em casa dão outra jogada. Três 6 seguidos passam a vez.</p>`;
+ const hand=`<p class="hand-label">${isTurn?(s.ludoPhase==='roll'?'Sua vez: role o dado.':`Você tirou ${s.dice}.`):'Aguarde sua vez.'}</p>`+helpDrawer('ludo',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',`<p>Precisa de 6 para sair da base. Cair na casa do rival (fora das ⭐) manda o peão dele de volta. 6, captura ou chegada em casa dão outra jogada. Três 6 seguidos passam a vez.</p>`]);
  return {table,hand}}
 function lig4V(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
@@ -2752,10 +2777,8 @@ function lig4V(r){
   const has=v&&v!=='-';
   const cls=has?`lig4-disc ${v==='p1'?'red':'yellow'}${winSet.has(i)?' win':''}${lastCellIs('lig4',i)?' last-play':''}`:'lig4-disc empty'+(nextCells.has(i)?' next':'');
   const dot=!has&&nextCells.has(i)?'<span class="lig4-nextdot"></span>':'';
-  return `<span class="${cls}">${dot}</span>`}).join('')}</div>
- <p class="board-legend"><span class="lg-dot"></span> ponto verde = onde o disco vai cair na coluna</p>
- <p class="mut">${esc(seatName(r,'p1'))} 🔴 × 🟡 ${esc(seatName(r,'p2'))}</p></div>`;
- const hand=`<p class="hand-label">${isTurn?'Sua vez: toque numa coluna (▼) para soltar o disco.':'Aguarde sua vez.'}</p><p class="mut">Vence quem alinhar 4 discos — na horizontal, na vertical ou na diagonal. Os discos caem na casa mais baixa livre da coluna.</p>`;
+  return `<span class="${cls}">${dot}</span>`}).join('')}</div></div>`;
+ const hand=`<p class="hand-label">${isTurn?'Sua vez.':'Aguarde sua vez.'}</p>`+helpDrawer('lig4',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',`<p class="board-legend"><span class="lg-dot"></span> ponto verde = onde o disco vai cair na coluna</p>`,`<p>${esc(seatName(r,'p1'))} 🔴 × 🟡 ${esc(seatName(r,'p2'))}</p>`,`<p>Vence quem alinhar 4 discos — na horizontal, na vertical ou na diagonal. Os discos caem na casa mais baixa livre da coluna.</p>`]);
  return {table,hand}}
 function reversiV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
@@ -2769,8 +2792,7 @@ function reversiV(r){
   const cls=['rv-cell',playable.has(i)?'playable':'',lastCellIs('reversi',i)?'last-play':''].filter(Boolean).join(' ');
   return `<button class="${cls}" data-a="reversi-cell" data-i="${i}" ${isTurn&&playable.has(i)?'':'disabled'} aria-label="Casa ${Math.floor(i/8)+1},${i%8+1}${v==='B'?' — disco preto':v==='W'?' — disco branco':playable.has(i)?' — jogada possível':''}">${disc||dot}</button>`}).join('')}</div>
  <p class="mut">⚫ ${esc(seatName(r,'p1'))}: <b>${c.B}</b> disco(s) · ⚪ ${esc(seatName(r,'p2'))}: <b>${c.W}</b> disco(s) · Casas vazias: ${64-c.B-c.W}</p></div>`;
- const hand=`<p class="hand-label">${isTurn?(moves.length?'Sua vez: toque num ponto ● para colocar seu disco e virar os discos do rival.':'Você não tem jogada — passe a vez.'):'Aguarde sua vez.'}</p>
- <p class="mut">Você joga com as ${my==='p1'?'pretas ⚫':'brancas ⚪'} — o disco colocado precisa “sanduichar” discos do rival em linha (horizontal, vertical ou diagonal) para virá-los. Os pontos ● marcam as casas jogáveis. Dica: os cantos nunca mais viram — valem ouro; as casas vizinhas aos cantos são perigosas.</p>`;
+ const hand=`<p class="hand-label">${isTurn?(moves.length?'Sua vez.':'Você não tem jogada — passe a vez.'):'Aguarde sua vez.'}</p>`+helpDrawer('reversi',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',`<p>Você joga com as ${my==='p1'?'pretas ⚫':'brancas ⚪'} — o disco colocado precisa “sanduichar” discos do rival em linha (horizontal, vertical ou diagonal) para virá-los. Os pontos ● marcam as casas jogáveis. Dica: os cantos nunca mais viram — valem ouro; as casas vizinhas aos cantos são perigosas.</p>`]);
  // v21: Passar a vez na barra de ação (sempre visível).
  const bar=(isTurn&&!moves.length)?`<div class="action-bar"><button class="gold" data-a="reversi-pass">⏭️ Passar a vez (sem jogada)</button></div>`:'';
  return {table,hand,bar}}
@@ -2782,10 +2804,8 @@ function navalV(r){
   const table=`<div class="table-area"><p><b>Seu tabuleiro — posicione a frota</b></p><div class="board-grid naval-board">${Array.from({length:100},(_,i)=>{
    const si=my?navalShipAt(myShips,i):-1;
    const cls=['nv-cell',si>=0?'ship':'',NAVSEL===si&&si>=0?'sel':''].filter(Boolean).join(' ');
-   return `<button class="${cls}" data-a="naval-own" data-i="${i}" ${my?'':'disabled'}>${si>=0?'🚢':''}</button>`}).join('')}</div>
-  <p class="mut">${myShips.map(sh=>`${sh.name} (${sh.len})`).join(' · ')}</p></div>`;
-  const hand=`<p class="hand-label">${s.placed?.[my]?'Você já posicionou. Aguardando o outro jogador…':'Toque em Embaralhar, ou toque num navio e depois numa casa vazia para movê-lo.'}</p>
-  <p class="mut">Navios: Porta-aviões (5), Encouraçado (4), Cruzador (3), Submarino (3), Contratorpedeiro (2). ${seatList(s).map(x=>esc(seatName(r,x))+': '+(s.placed[x]?'pronto ✅':'posicionando…')).join(' · ')}</p>`;
+   return `<button class="${cls}" data-a="naval-own" data-i="${i}" ${my?'':'disabled'}>${si>=0?'🚢':''}</button>`}).join('')}</div></div>`;
+  const hand=`<p class="hand-label">${s.placed?.[my]?'Você já posicionou. Aguardando o outro jogador…':'Posicione seus navios.'}</p>`+helpDrawer('naval',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',`<p>Toque em Embaralhar, ou toque num navio e depois numa casa vazia para movê-lo. Navios: Porta-aviões (5), Encouraçado (4), Cruzador (3), Submarino (3), Contratorpedeiro (2).</p>`,`<p>${seatList(s).map(x=>esc(seatName(r,x))+': '+(s.placed[x]?'pronto ✅':'posicionando…')).join(' · ')}</p>`,`<p>${myShips.map(sh=>`${sh.name} (${sh.len})`).join(' · ')}</p>`]);
   // v21: Embaralhar/Girar/Pronto na barra de ação (sempre visível).
   const bar=`<div class="action-bar"><button data-a="naval-shuffle" ${my&&!s.placed[my]?'':'disabled'}>🔀 Embaralhar</button><button data-a="naval-rotate" ${my&&!s.placed[my]&&NAVSEL!=null?'':'disabled'}>↻ Girar</button><button class="gold" data-a="naval-ready" ${my&&!s.placed[my]?'':'disabled'}>✅ Pronto</button></div>`;
   return {table,hand,bar}}
@@ -2796,23 +2816,35 @@ function navalV(r){
   const cls=['nv-cell',mk==='miss'?'miss':mk==='hit'?'hit':mk==='sunk'?'sunk':'',LAST_CELL&&LAST_CELL.g==='naval'&&LAST_CELL.cell===i&&LAST_CELL.scope==='enemy'&&Date.now()-LAST_CELL.ts<30000?'last-play':''].filter(Boolean).join(' ');
   const mark=mk==='miss'?'💧':mk==='hit'?'🎯':mk==='sunk'?'💥':'';
   return `<button class="${cls}" data-a="naval-cell" data-i="${i}" ${my&&s.turn===my&&r.status!=='done'&&!mk?'':'disabled'}>${mark}</button>`}).join('')}</div></div>`;
- const ownBoard=`<details class="naval-own"><summary>🚢 Seu tabuleiro — ${my!=null?navalAfloat(s,my):'—'} navio(s) restantes</summary><div class="table-area"><p><b>🚢 Seu tabuleiro</b> <span class="mut">Seus navios: ${my!=null?navalAfloat(s,my):'—'} restantes</span></p><div class="board-grid naval-board">${Array.from({length:100},(_,i)=>{
+ const ownBoard=`<details class="naval-own"${NAVAL_OWN_OPEN?' open':''}><summary>🚢 Seu tabuleiro — ${my!=null?navalAfloat(s,my):'—'} navio(s) restantes</summary><div class="table-area"><p><b>🚢 Seu tabuleiro</b> <span class="mut">Seus navios: ${my!=null?navalAfloat(s,my):'—'} restantes</span></p><div class="board-grid naval-board">${Array.from({length:100},(_,i)=>{
   const si=my?navalShipAt(s.ships[my],i):-1;
   const mk=oppShots[i];
   const cls=['nv-cell',si>=0?'ship':'',mk==='miss'?'miss':mk==='hit'?'hit':mk==='sunk'?'sunk':'',LAST_CELL&&LAST_CELL.g==='naval'&&LAST_CELL.cell===i&&LAST_CELL.scope==='own'&&Date.now()-LAST_CELL.ts<30000?'last-play':''].filter(Boolean).join(' ');
   const mark=mk==='miss'?'💧':mk==='hit'?'🎯':mk==='sunk'?'💥':(si>=0?'🚢':'');
   return `<span class="${cls}">${mark}</span>`}).join('')}</div></div></details>`;
- const hand=`<p class="hand-label">${my&&s.turn===my?'Sua vez: toque numa casa do tabuleiro inimigo para atirar.':'Aguarde sua vez.'}</p><p class="mut">💧 água · 🎯 acerto · 💥 navio afundado. Depois de um acerto, a IA procura ao redor do acerto — proteja seus navios!</p>`;
+ const hand=`<p class="hand-label">${my&&s.turn===my?'Sua vez.':'Aguarde sua vez.'}</p>`+helpDrawer('naval',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',`<p>💧 água · 🎯 acerto · 💥 navio afundado. Depois de um acerto, a IA procura ao redor do acerto — proteja seus navios!</p>`]);
  return {table:enemyBoard+ownBoard,hand}}
 // Joga uma carta do Love Letter: palpite da Guarda (se for o caso), aplica o
 // efeito e passa a vez (com o loop da IA). Usado pelo play-card e pelo
 // love-preview (após confirmar no modal de ação). Devolve false se cancelado.
 async function playLoveCard(r,s,my,i){
- const card=s.hands[my][i];if(!card)return false;let guess=null;
- if(card==='G'&&!s.prot[nextAliveSeat(s,my)]){
-  const g2=await showDlg('Guarda — adivinhe a carta','<p>Qual carta o rival tem na mão? (não vale Guarda)</p>',[{v:'P',label:'Padre (2)'},{v:'B',label:'Barão (3)'},{v:'H',label:'Aia (4)'},{v:'Pr',label:'Príncipe (5)'},{v:'K',label:'Rei (6)'},{v:'C',label:'Condessa (7)'},{v:'Prs',label:'Princesa (8)'},{v:'cancel',label:'Cancelar',cls:'ghost'}]);
+ const card=s.hands[my][i];if(!card)return false;
+ let target=null;
+ // v22: cartas com alvo (Guarda, Padre, Barão, Príncipe, Rei) pedem para
+ // ESCOLHER o jogador alvo entre os oponentes vivos. Aia protege: quem
+ // está protegido não aparece como opção; se todos estiverem protegidos,
+ // a carta é jogada e o efeito falha, como antes.
+ if(['G','P','B','Pr','K'].includes(card)){
+  const valid=aliveList(s).filter(x=>x!==my&&!s.prot?.[x]);
+  if(valid.length>=2){
+   const t=await showDlg('Escolha o alvo','<p>Em quem você quer usar <b>'+esc(llName(card))+'</b>?</p>',valid.map(x=>({v:x,label:esc(seatName(r,x))+' — '+(s.pts?.[x]||0)+' ficha(s)'})).concat([{v:'cancel',label:'Cancelar',cls:'ghost'}]));
+   if(!t||t==='cancel')return false;target=t}
+  else if(valid.length===1)target=valid[0]}
+ let guess=null;
+ if(card==='G'&&target){
+  const g2=await showDlg('Guarda — adivinhe a carta','<p>Qual carta '+esc(seatName(r,target))+' tem na mão? (não vale Guarda)</p>',[{v:'P',label:'Padre (2)'},{v:'B',label:'Barão (3)'},{v:'H',label:'Aia (4)'},{v:'Pr',label:'Príncipe (5)'},{v:'K',label:'Rei (6)'},{v:'C',label:'Condessa (7)'},{v:'Prs',label:'Princesa (8)'},{v:'cancel',label:'Cancelar',cls:'ghost'}]);
   if(!g2||g2==='cancel')return false;guess=g2}
- const res=lovePlay(s,my,i,guess);
+ const res=lovePlay(s,my,i,guess,target);
  if(res.err){toast(res.err,'err');return false}
  await afterHumanCard(r,s,res);return true}
 document.addEventListener('click',async e=>{
@@ -2960,8 +2992,10 @@ document.addEventListener('click',async e=>{
    sfx('select');
    const m=LL[card]||{n:card,v:'?'},det=LL_DETAIL[card]||{e:'',d:''};
    const isTurn=s0.turn===my;
-   const opp=nextAliveSeat(s0,my);
-   const protNote=(opp&&s0.prot?.[opp])?'<p class="mut">🛡️ O rival está protegido pela Aia — efeitos contra ele não funcionam agora.</p>':'';
+   // v22: o alvo é escolhido — a nota de proteção só aparece quando TODOS
+   // os rivais vivos estão protegidos (antes citava só o próximo vivo).
+   const validTargets=aliveList(s0).filter(x=>x!==my&&!s0.prot?.[x]);
+   const protNote=!validTargets.length?'<p class="mut">🛡️ Todos os rivais estão protegidos pela Aia — os efeitos não funcionam agora.</p>':'';
    const body=`<div class="love-preview"><div class="pcard love-card lv${m.v}">${loveCardHTML(card)}</div><p><b>${esc(m.n)} (${m.v})</b> — ${esc(det.e)}</p><p>${esc(det.d)}</p>${protNote}${card==='Prs'?'<p><b>⚠️ Cuidado:</b> jogar a Princesa elimina você da rodada.</p>':''}${isTurn?'':'<p class="mut">Você só pode jogar na sua vez — agora é só para ver a ação.</p>'}</div>`;
    const btns=isTurn?[{v:'play',label:'▶️ Jogar esta carta'},{v:'cancel',label:'Fechar',cls:'ghost'}]:[{v:'cancel',label:'Fechar',cls:'ghost'}];
    const ch=await showDlg(m.n+' ('+m.v+')',body,btns);
@@ -3186,6 +3220,14 @@ document.addEventListener('pointercancel',()=>{
  DRAG=null});
 document.addEventListener('contextmenu',e=>{
  if(dragEnabled()&&e.target.closest&&e.target.closest('.hand .pcard, .hand .domino'))e.preventDefault()});
+// v22: as gavetas de ajuda e o próprio tabuleiro do Naval lembram se
+// estavam abertos. O evento 'toggle' não borbulha: o listener é em captura.
+document.addEventListener('toggle',e=>{
+ const d=e.target&&e.target.closest?e.target.closest('details[data-help],details.naval-own'):null;
+ if(!d)return;
+ if(d.classList.contains('naval-own'))navalOwnSet(d.open);
+ else if(d.dataset.help)helpSet(d.dataset.help,d.open);
+},true);
 const appDlg=$('#appDlg');
 // O 'close' só resolve quando o usuário fecha com Esc: se o fechamento foi
 // feito por closeDlg(), o evento chega atrasado e deve ser ignorado, senão
