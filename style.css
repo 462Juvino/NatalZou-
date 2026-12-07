@@ -366,9 +366,18 @@ button.meld-chip:active{transform:scale(.97)}
 .pawn-btns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .pawn-btns button{flex:1 1 45%}
 /* Lig 4 */
-.lig4-cols{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:min(100%,420px);margin:10px 0 0}
-.lig4-colbtn{min-height:48px;background:var(--pine2);color:var(--gold);font-size:1.2rem}
-.lig4-board{grid-template-columns:repeat(7,1fr);max-width:min(100%,420px);background:#123524;border-radius:12px;padding:8px}
+/* Lig 4 (v28): botões ▼ e tabuleiro num só contêiner de largura única — antes
+   a fileira de botões tinha o mesmo teto (420px) mas SEM o padding de 8px do
+   tabuleiro e SEM os tetos dos breakpoints (340px retrato / 300px paisagem
+   curta), e o padding global do botão (10px 18px) fazia o conteúdo mínimo
+   da fileira passar de 400px: os botões ficavam mais largos que as colunas
+   e o 7º botão saía cortado na borda da tela. Agora os dois herdam a largura
+   do .lig4-wrap e a fileira tem o mesmo recuo lateral de 8px que o interior
+   do tabuleiro, então cada botão fica centrado sobre a sua coluna. */
+.lig4-wrap{max-width:min(100%,420px);margin:10px 0}
+.lig4-cols{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:0;padding:0 8px}
+.lig4-colbtn{min-height:48px;min-width:0;padding:10px 0;background:var(--pine2);color:var(--gold);font-size:1.2rem}
+.lig4-board{grid-template-columns:repeat(7,minmax(0,1fr));max-width:none;margin:10px 0 0;background:#123524;border-radius:12px;padding:8px}
 .lig4-disc{aspect-ratio:1;border-radius:50%;background:#0a2418;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
 .lig4-disc.red{background:radial-gradient(circle at 35% 30%,#ff6b81,#b3243b)}
 .lig4-disc.yellow{background:radial-gradient(circle at 35% 30%,#ffe98a,#f2c14e)}
@@ -394,7 +403,7 @@ button.meld-chip:active{transform:scale(.97)}
 .nv-cell.sel{box-shadow:0 0 0 3px var(--gold)}
 .nv-cell:disabled{opacity:1;cursor:default}
 @media(orientation:landscape) and (max-height:600px){
- .damas-board,.onca-board,.lig4-board,.reversi-board,.naval-board{max-width:300px}
+ .damas-board,.onca-board,.lig4-wrap,.reversi-board,.naval-board{max-width:300px}
  .ludo-board{max-width:340px}
  .dm-piece{font-size:1rem}
 }
@@ -505,7 +514,7 @@ button.meld-chip:active{transform:scale(.97)}
     diminuía entre lances. Sem dvh, o tamanho não muda nunca no mesmo
     aparelho. A Onça tem 5 colunas × 7 linhas: a largura é o limite — a
     340px as casas ficam com ~62px e o tabuleiro é a prioridade da tela. */
- .damas-board,.lig4-board,.reversi-board,.naval-board,.ludo-board,.board{max-width:min(100%,340px)}
+ .damas-board,.lig4-wrap,.reversi-board,.naval-board,.ludo-board,.board{max-width:min(100%,340px)}
  .onca-board{max-width:min(100%,340px)}
  /* Batalha Naval: o próprio tabuleiro fica recolhido num <details> — o
     tabuleiro inimigo (onde se atira) é o que precisa estar na tela. */

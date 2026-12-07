@@ -3048,7 +3048,10 @@ function lig4V(r){
  // v14: a casa mais baixa livre de cada coluna ganha um ponto verde — é
  // onde o disco vai parar quando você tocar na coluna.
  const nextCells=isTurn?new Set([0,1,2,3,4,5,6].map(c=>lig4Drop(s.board,c)).filter(i=>i>=0)) : new Set();
- const table=`<div class="table-area"><div class="lig4-cols">${[0,1,2,3,4,5,6].map(c=>`<button class="lig4-colbtn" data-a="lig4-col" data-c="${c}" ${isTurn?'':'disabled'}>▼</button>`).join('')}</div>
+ // v28: botões ▼ e tabuleiro dentro de .lig4-wrap (uma só largura) — antes
+ // a fileira de botões não acompanhava o padding nem os tetos do tabuleiro
+ // e o 7º botão ficava cortado na borda do celular.
+ const table=`<div class="table-area"><div class="lig4-wrap"><div class="lig4-cols">${[0,1,2,3,4,5,6].map(c=>`<button class="lig4-colbtn" data-a="lig4-col" data-c="${c}" ${isTurn?'':'disabled'}>▼</button>`).join('')}</div>
  <div class="board-grid lig4-board">${s.board.map((v,i)=>{
   // v14: o mesmo bug das Damas — `v?` é verdadeiro para '-' (casa vazia),
   // então TODAS as casas mostravam um disco amarelo. Agora só há disco
@@ -3056,7 +3059,7 @@ function lig4V(r){
   const has=v&&v!=='-';
   const cls=has?`lig4-disc ${v==='p1'?'red':'yellow'}${winSet.has(i)?' win':''}${lastCellIs('lig4',i)?' last-play':''}`:'lig4-disc empty'+(nextCells.has(i)?' next':'');
   const dot=!has&&nextCells.has(i)?'<span class="lig4-nextdot"></span>':'';
-  return `<span class="${cls}">${dot}</span>`}).join('')}</div></div>`;
+  return `<span class="${cls}">${dot}</span>`}).join('')}</div></div></div>`;
  const hand=`<p class="hand-label">${isTurn?'Sua vez.':'Aguarde sua vez.'}</p>`;
  const help=helpDrawer('lig4',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',`<p class="board-legend"><span class="lg-dot"></span> ponto verde = onde o disco vai cair na coluna</p>`,`<p>${esc(seatName(r,'p1'))} 🔴 × 🟡 ${esc(seatName(r,'p2'))}</p>`,`<p>Vence quem alinhar 4 discos — na horizontal, na vertical ou na diagonal. Os discos caem na casa mais baixa livre da coluna.</p>`]);
  return {table,hand,help}}
