@@ -224,8 +224,28 @@ function moveBarHTML(r){
 async function hash(u,p){const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(p),'PBKDF2',false,['deriveBits']);
  const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:e.encode('natalzou:'+u),iterations:150000,hash:'SHA-256'},k,256);
  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+// v26: a sessão anônima salva no aparelho pode ficar inválida (o token
+// não valida mais) — aí o banco recusa tudo com PERMISSION_DENIED. Para o
+// app se recuperar sozinho, o uid nunca é guardado de um `ready` já
+// resolvido: `anonUser` acompanha o usuário corrente via
+// onAuthStateChanged e `curUid()` sempre devolve o uid atual.
+let anonUser=null;
+A.onAuthStateChanged(u=>{anonUser=u||null});
 const ready=new Promise((res,rej)=>{A.onAuthStateChanged(u=>u&&res(u));A.signInAnonymously().catch(rej)});
-(async()=>{try{const u=await ready,s=await db.ref('sessions/'+u.uid+'/user').get();s.exists()?boot(s.val()):$('#auth').hidden=false}catch(e){$('#auth').hidden=false;say(why(e))}})();
+async function curUid(){const u=await ready;return (A.currentUser||anonUser||u).uid}
+function isDenied(e){const t=e?.code||e?.message||'';return typeof t==='string'&&t.indexOf('PERMISSION_DENIED')>=0}
+// v26: encerra a sessão anônima inválida e entra anonimamente de novo;
+// devolve o NOVO usuário. Cada operação tenta o reauth no máximo UMA
+// vez: se o reauth falhar, o erro aparece normalmente, sem nova tentativa.
+async function reauth(){await A.signOut();const c=await A.signInAnonymously();const u=(c&&c.user)||A.currentUser;if(u)anonUser=u;return u}
+async function bootCheck(){const uid=await curUid(),s=await db.ref('sessions/'+uid+'/user').get();s.exists()?boot(s.val()):$('#auth').hidden=false}
+(async()=>{try{await bootCheck()}catch(e){
+ // v26: PERMISSION_DENIED no boot = sessão anônima inválida: reautentica
+ // uma vez e refaz a leitura com o novo uid. Outro erro (ou a segunda
+ // falha) mostra a mensagem de sempre.
+ if(!isDenied(e)){$('#auth').hidden=false;say(why(e));return}
+ try{await reauth();await bootCheck()}catch(e2){$('#auth').hidden=false;say(why(e2))}
+}})();
 let amode='login',busy=false;
 const ERR={PERMISSION_DENIED:'O banco recusou o acesso. Publique as regras do Realtime Database (arquivo database.rules.json) e tente de novo.','auth/network-request-failed':'Sem conexão com a internet. Confira e tente de novo.','auth/configuration-not-found':'O login do Firebase não está ativado. Em Authentication, clique em Começar e ative o método Anônimo.','auth/operation-not-allowed':'O método de login Anônimo está desativado no Firebase.','auth/unauthorized-domain':'Este endereço não está autorizado. Adicione o domínio em Authentication > Configurações > Domínios autorizados.'};
 function why(e){if(typeof e==='string')return e;const t=e?.code||e?.message||'';const k=Object.keys(ERR).find(x=>t.includes(x));return k?ERR[k]:'Não foi possível concluir. Detalhe: '+t}
@@ -243,13 +263,26 @@ async function enter(reg){
   if(!p)bad('#p','Digite a sua senha.');
   if(reg){if(p.length<4)bad('#p','A senha precisa ter pelo menos 4 caracteres.');if(p!==$('#p2').value)bad('#p2','As duas senhas não são iguais.')}
   busy=btn.disabled=true;btn.textContent=reg?'Criando conta…':'Entrando…';say('');
-  const uid=(await ready).uid,h=await hash(u,p),ud=(await db.ref('users/'+u).get()).val();
-  if(reg){if(ud)bad('#u','Esse usuário já existe. Escolha outro ou toque em "Já tenho conta".');await db.ref(`auth/${u}/${h}`).set(true)}
-  else{if(!ud)bad('#u','Usuário não encontrado. Confira o nome ou toque em "Criar conta".');
-   if(ud.banned)bad('#u','Esta conta foi bloqueada pelo administrador.');
-   if(!(await db.ref(`auth/${u}/${h}`).get()).exists())bad('#p','Senha incorreta. Tente de novo.')}
-  await db.ref('sessions/'+uid).set({user:u,proof:h,at:TS});
-  if(reg)await db.ref('users/'+u).set({name:($('#n').value.trim()||raw).slice(0,20),role:'player',created:TS});
+  // v26: o fluxo de banco roda numa função própria para poder ser refeito
+  // do zero (reler users, rechecar a senha, escrever a sessão sob o NOVO
+  // uid) depois de um reauth — nunca sob o uid velho.
+  const run=async()=>{
+   const uid=await curUid(),h=await hash(u,p),ud=(await db.ref('users/'+u).get()).val();
+   if(reg){if(ud)bad('#u','Esse usuário já existe. Escolha outro ou toque em "Já tenho conta".');await db.ref(`auth/${u}/${h}`).set(true)}
+   else{if(!ud)bad('#u','Usuário não encontrado. Confira o nome ou toque em "Criar conta".');
+    if(ud.banned)bad('#u','Esta conta foi bloqueada pelo administrador.');
+    if(!(await db.ref(`auth/${u}/${h}`).get()).exists())bad('#p','Senha incorreta. Tente de novo.')}
+   await db.ref('sessions/'+uid).set({user:u,proof:h,at:TS});
+   if(reg)await db.ref('users/'+u).set({name:($('#n').value.trim()||raw).slice(0,20),role:'player',created:TS});
+  };
+  try{await run()}
+  catch(e){
+   // v26: só o PERMISSION_DENIED (sessão anônima inválida) tenta o reauth,
+   // uma única vez; erro de validação (bad) ou de senha nunca reautentica.
+   if(e.ui||!isDenied(e))throw e;
+   await reauth();
+   await run();
+  }
   say(reg?'Conta criada! Entrando…':'Tudo certo! Entrando…',1);boot(u);
  }catch(e){say(e.ui?e.m:why(e));if(e.f)$(e.f)?.focus()}
  finally{busy=false;btn.disabled=false;btn.textContent=amode==='reg'?'Criar conta':'Entrar'}
