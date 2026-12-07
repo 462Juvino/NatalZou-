@@ -398,3 +398,65 @@ button.meld-chip:active{transform:scale(.97)}
 .end-win .end-emoji{animation:pop .6s ease-out}
 .end-lose{border-color:#e2703a}
 .end-draw{border-color:#7fb8d4}
+
+/* --- v21: tudo que precisa para jogar cabe na tela do celular (360×800) --- */
+/* Causa (print do Ludo): a sala empilhava cabeçalho + card da IA + 3 cartões
+   de oponentes em 2 fileiras + faixa de vez + tabuleiro 15×15 + linha de
+   informações + botão do dado no fim da página — o dado ficava ~1000px
+   abaixo do topo, fora da tela. O remédio é compactar o cromo (cabeçalho,
+   card da IA, oponentes) e limitar o tabuleiro pela ALTURA da tela. */
+/* Cabeçalho da sala numa linha só (voltar + nome): o nome corta com
+   reticências em vez de empurrar a mesa para baixo. */
+.room-head{display:flex;align-items:center;gap:10px;margin:4px 0}
+.room-head h2{margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room-head button{flex:0 0 auto;min-height:40px;padding:8px 12px}
+/* Card da IA numa linha só: o <small> do .card tem flex-basis:100% e o
+   <span> quebrava no mobile — o card virava 3 linhas. Aqui é 1 linha. */
+.ai-card{padding:6px 12px;gap:4px 10px;margin:6px 0}
+.ai-card small{flex-basis:auto}
+.ai-card>span{flex-basis:auto}
+/* Barra de ação (v21): os botões principais da vez (Comprar/Passar,
+   Baixar/Descartar, Pedir truco, Próxima pergunta, Embaralhar/Pronto...)
+   ficam numa barra com borda dourada no fim da sala. No retrato do celular
+   ela é sticky na base da tela (acima da navegação fixa), então o botão
+   principal nunca some — mesmo com mesa/mão altas. No desktop e em telas
+   grandes ela é só uma linha de botões no fim da sala. */
+.action-bar{display:flex;gap:8px;align-items:center;background:var(--pine3);border:2px solid var(--gold);border-radius:14px;padding:8px 10px;margin:10px 0;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.action-bar button{flex:1;min-width:0;padding:8px 6px;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.action-bar .mut{flex:1;font-size:.88rem}
+@media(max-width:559px) and (orientation:portrait){
+ .action-bar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:6}
+ /* Oponentes numa única fileira de mini-chips (nunca 2 fileiras): avatar
+    pequeno + nome curto + informação. Se os nomes forem longos, a fileira
+    rola na horizontal em vez de empurrar o tabuleiro para baixo. */
+ .opponents{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:6px 0}
+ .opponents::-webkit-scrollbar{display:none}
+ .opp{flex:0 0 auto;min-width:0;padding:4px 10px 4px 4px;border-radius:999px}
+ .opp-avatar{width:24px;height:24px;min-width:24px;font-size:.8rem}
+ .opp-info b{font-size:.82rem;max-width:60px}
+ .opp-info small{font-size:.72rem}
+ .opp-turn{display:none}
+ /* Placar compacto: o "Contra a IA · nível" já está no card da IA. */
+ .score-line .mut{display:none}
+ .score-line b{font-size:.8rem;padding:3px 8px}
+ /* Ludo: dado + peões ACIMA do tabuleiro (logo abaixo da faixa de vez) —
+    o botão do dado nunca fica abaixo da dobra. Peões numa única fileira. */
+ .ludo-controls{display:flex;gap:10px;align-items:center;margin:2px 0 8px}
+ .ludo-controls button{flex:1;min-height:44px}
+ .dice-face{font-size:2.4rem;line-height:1;min-width:44px;text-align:center}
+ .pawn-btns{flex-wrap:nowrap;gap:6px}
+ .pawn-btns button{flex:1 1 0;min-width:0;padding:8px 2px;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ /* Tabuleiros limitados pela ALTURA da tela (100dvh), não só pela largura:
+    com 100dvh=800 o quadrado fica em 320px e a Onça (11 linhas) em ~145px —
+    as casas continuam tocáveis (≥30px na Onça, ~21px no Ludo — igual ao
+    tabuleiro antigo de 336px) e a mesa cabe com faixa de vez, chips e barra. */
+ .damas-board,.lig4-board,.reversi-board,.naval-board,.ludo-board,.board{max-width:min(100%,340px,calc(100dvh - 480px))}
+ .onca-board{max-width:min(100%,320px,calc((100dvh - 480px)*5/11))}
+ /* Batalha Naval: o próprio tabuleiro fica recolhido num <details> — o
+    tabuleiro inimigo (onde se atira) é o que precisa estar na tela. */
+ .naval-own{margin:8px 0}
+ .naval-own summary{cursor:pointer;font-weight:600;padding:10px 4px;min-height:44px;list-style:none}
+ .naval-own summary::-webkit-details-marker{display:none}
+ .naval-own summary::before{content:'▸ ';color:var(--gold)}
+ .naval-own[open ] summary::before{content:'▾ '}
+}
