@@ -88,7 +88,7 @@ dialog p{margin:.6em 0}
 .hand .pcard,.hand .domino{flex:0 0 auto;scroll-snap-align:center}
 .hand .pcard+.pcard,.hand .domino+.domino{margin-left:-14px}
 .hand-label{font-weight:600;color:#eef5ef;margin:10px 0 0}
-.pcard{min-width:62px;min-height:88px;padding:0;border-radius:12px;background:#fff;color:var(--ink);border:2px solid #d8e2da;font-size:1.05rem;font-weight:700;box-shadow:0 3px 8px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;overflow:hidden}
+.pcard{min-width:62px;min-height:88px;padding:0;border-radius:12px;background:#fff;color:var(--ink);border:2px solid #d8e2da;font-size:1.05rem;font-weight:700;box-shadow:0 3px 8px rgba(0,0,0,.25);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;overflow:hidden}
 .pcard small{font-size:.75rem;font-weight:600}
 .pcard.sel{border-color:var(--gold);background:#fff8e1;transform:translateY(-8px)}
 /* --- Arrastar a carta / jogo feito / carta comprada (v11) --- */
@@ -182,6 +182,16 @@ dialog p{margin:.6em 0}
 .help-drawer .help-body{padding:2px 12px 10px;color:var(--mut);font-size:.92rem;line-height:1.45}
 .help-drawer .help-body p{margin:6px 0}
 .help-drawer .board-legend{color:var(--mut)}
+/* v23: painelzinho lateral de placar/status — chip pequeno e delicado no
+   canto direito da mesa; abre para mostrar as informações e lembra o
+   estado por jogo (mesmo padrão da gaveta de ajuda). */
+.score-panel{margin:0 0 4px auto;width:max-content;max-width:100%;font-size:.82rem}
+.score-panel summary{cursor:pointer;list-style:none;background:rgba(0,0,0,.25);border:1px solid rgba(242,193,78,.5);border-radius:999px;padding:4px 10px;font-weight:600;color:#eef5ef;white-space:nowrap}
+.score-panel summary::-webkit-details-marker{display:none}
+.score-panel summary::before{content:'▸ ';color:var(--gold)}
+.score-panel[open ] summary::before{content:'▾ '}
+.score-panel .score-body{padding:6px 4px 2px;color:var(--mut);font-size:.88rem;line-height:1.45}
+.score-panel .score-body p{margin:4px 0}
 .love-preview{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .love-preview .love-card{min-width:96px;min-height:132px;pointer-events:none}
 .love-preview p{margin:0}
@@ -306,7 +316,7 @@ button.meld-chip:active{transform:scale(.97)}
 .dom-train .domino.cross{flex-direction:column;min-width:56px;min-height:96px;padding:8px 6px}
 .dom-train .domino.cross .dom-mid{width:80%;height:2px}
 /* Jogo da Onça: 11 linhas x 5 colunas (grade 5x5 + triângulo embaixo) — v18: tabuleiro tradicional */
-.onca-board{grid-template-columns:repeat(5,1fr);max-width:min(100%,320px);gap:6px}
+.onca-board{grid-template-columns:repeat(5,1fr);max-width:min(100%,340px);gap:6px}
 .onca-empty{background:transparent}
 .onca-cell{aspect-ratio:1;border-radius:50%;background:#e8dcc0;border:2px solid #6b4a2b;box-shadow:none;display:flex;align-items:center;justify-content:center;font-size:1.5rem}
 .onca-cell.dest{background:var(--gold);box-shadow:0 0 0 3px #fff}
@@ -440,8 +450,8 @@ button.meld-chip:active{transform:scale(.97)}
    ela é sticky na base da tela (acima da navegação fixa), então o botão
    principal nunca some — mesmo com mesa/mão altas. No desktop e em telas
    grandes ela é só uma linha de botões no fim da sala. */
-.action-bar{display:flex;gap:8px;align-items:center;background:var(--pine3);border:2px solid var(--gold);border-radius:14px;padding:8px 10px;margin:10px 0;box-shadow:0 6px 20px rgba(0,0,0,.4)}
-.action-bar button{flex:1;min-width:0;padding:8px 6px;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.action-bar{display:flex;gap:8px;align-items:center;justify-content:center;background:var(--pine3);border:2px solid var(--gold);border-radius:14px;padding:8px 10px;margin:10px 0;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.action-bar button{flex:0 1 auto;min-width:0;min-height:36px;padding:6px 12px;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .action-bar .mut{flex:1;font-size:.88rem}
 @media(max-width:559px) and (orientation:portrait){
  .action-bar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:6}
@@ -465,14 +475,14 @@ button.meld-chip:active{transform:scale(.97)}
  .dice-face{font-size:2.4rem;line-height:1;min-width:44px;text-align:center}
  .pawn-btns{flex-wrap:nowrap;gap:6px}
  .pawn-btns button{flex:1 1 0;min-width:0;padding:8px 2px;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- /* Tabuleiros limitados pela ALTURA da tela (100dvh), não só pela largura:
-    v22: as legendas e dicas saíram de baixo do tabuleiro para a gaveta
-    "💡 Como jogar", então o teto afrouxou de 480px para 430px — com
-    100dvh=800 o quadrado fica em 340px (antes 320px) e a Onça em ~168px
-    de largura. As casas continuam tocáveis e a mesa cabe com faixa de
-    vez, chips e barra. */
- .damas-board,.lig4-board,.reversi-board,.naval-board,.ludo-board,.board{max-width:min(100%,340px,calc(100dvh - 430px))}
- .onca-board{max-width:min(100%,320px,calc((100dvh - 430px)*5/11))}
+ /* Tabuleiros GRANDES e ESTÁVEIS, dimensionados pela LARGURA (v23): o teto
+    antigo usava 100dvh, mas o dvh MUDA no Chrome do Android quando a barra
+    de endereço esconde/mostra ao rolar — o tabuleiro de Damas aumentava e
+    diminuía entre lances. Sem dvh, o tamanho não muda nunca no mesmo
+    aparelho. A Onça tem 5 colunas × 7 linhas: a largura é o limite — a
+    340px as casas ficam com ~62px e o tabuleiro é a prioridade da tela. */
+ .damas-board,.lig4-board,.reversi-board,.naval-board,.ludo-board,.board{max-width:min(100%,340px)}
+ .onca-board{max-width:min(100%,340px)}
  /* Batalha Naval: o próprio tabuleiro fica recolhido num <details> — o
     tabuleiro inimigo (onde se atira) é o que precisa estar na tela. */
  .naval-own{margin:8px 0}
