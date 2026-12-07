@@ -107,6 +107,19 @@ botão) — antes era .meld-badge, absolute por cima da carta, e tapava o
 valor da carta seguinte. O selo "Nova" (.fresh-badge) continua dentro da
 carta, embaixo no centro: zonas diferentes, sem colisão. */
 .meld-tag{background:var(--gold);color:var(--ink);font-size:.58rem;font-weight:700;border-radius:999px;padding:1px 6px;line-height:1.4;pointer-events:none;white-space:nowrap;margin:3px 0 0 2px}
+/* v25: faixa da Vira + manilhas — sempre visível na mesa do Truco, fora do
+painel recolhível (antes a vira só aparecia com o painel aberto). */
+.vira-strip{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:8px 0 0;font-size:.85rem;font-weight:600}
+.vira-strip .manilhas{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 4px}
+.vira-strip .manilha-item{white-space:nowrap}
+.vira-strip .manilha-item i{font-style:normal;color:#8a6d1b;font-size:.78rem}
+.vira-strip .manilha-sep{opacity:.6}
+/* v25: manilha na mão — anel dourado (o Zap com brilho mais forte) e selo
+abaixo da carta, na célula (nunca por cima do valor — lição da v24). */
+.pcard.manilha{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(242,193,78,.55)}
+.pcard.manilha.zap{border-color:#ffb703;box-shadow:0 0 0 2px #ffb703,0 0 16px rgba(255,183,3,.7)}
+.manilha-tag{background:var(--gold);color:var(--ink);font-size:.58rem;font-weight:700;border-radius:999px;padding:1px 6px;line-height:1.4;pointer-events:none;white-space:nowrap;margin:3px 0 0 2px}
+.zap-tag{background:#ffb703}
 .meld-note{background:rgba(242,193,78,.18);border:1px solid var(--gold);border-radius:12px;padding:8px 12px;margin:8px 0;font-weight:600}
 .pcard.fresh{border-color:#4ade80;box-shadow:0 0 0 2px #4ade80,0 0 14px rgba(74,222,128,.55)}
 .fresh-badge{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);background:#1f9d55;color:#fff;font-size:.58rem;font-weight:700;border-radius:999px;padding:1px 6px;z-index:2;line-height:1.4;pointer-events:none}

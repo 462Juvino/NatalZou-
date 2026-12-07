@@ -537,8 +537,19 @@ function patchKids(liveParent,tplParent,depth){
 function patchNode(liveEl,tplEl,depth){
  if(nodesEqual(liveEl,tplEl))return true;
  const cls=liveEl.classList;
- if(depth<4&&cls&&(cls.contains('game-layout')||cls.contains('game-col')||cls.contains('hand'))){
+ if(depth<4&&cls&&(cls.contains('game-layout')||cls.contains('game-col')||cls.contains('hand')||cls.contains('hand-cell'))){
   return patchKids(liveEl,tplEl,depth+1);
+ }
+ // v25: o botão da carta cuja única diferença é um atributo (ex.: disabled
+ // quando a vez volta ao humano) é atualizado no lugar, sem destruir o nó.
+ // Antes, o disabled virava e o patch trocava a célula inteira — a mão
+ // piscava a cada volta de vez no Truco, mesmo sem nada mudar nela. Só vale
+ // para o botão da carta (filhos com chaves únicas); se o patch dos filhos
+ // falhar, cai para a troca inteira de antes (nunca quebra o render).
+ if(liveEl.tagName===tplEl.tagName&&cls&&cls.contains('pcard')){
+  for(const a of [...liveEl.attributes]){if(!tplEl.hasAttribute(a.name))liveEl.removeAttribute(a.name)}
+  for(const a of [...tplEl.attributes]){if(liveEl.getAttribute(a.name)!==a.value)liveEl.setAttribute(a.name,a.value)}
+  if(patchKids(liveEl,tplEl,depth+1))return true;
  }
  const isHand=cls&&cls.contains('hand');
  const sc=isHand?liveEl.scrollLeft:0;
@@ -601,8 +612,11 @@ function render(){
   // toque que caísse no instante do rebuild era engolido (parecia que a
   // seleção "deselecionava"). Agora, dentro da mesma sala, só as seções
   // cujo HTML mudou são substituídas; a mão fica intacta enquanto ela
-  // mesma não mudar (comprar/descartar/virada de vez). Qualquer falha do
-  // patch cai para o innerHTML total de antes — nunca quebra o render.
+  // mesma não mudar (comprar/descartar). A virada de vez (só o disabled
+  // dos botões) também é sincronizada no lugar (v25) — antes, o disabled
+  // virando trocava a célula inteira e a mão piscava a cada volta de vez
+  // no Truco. Qualquer falha do patch cai para o innerHTML total de antes
+  // — nunca quebra o render.
   const patched=(viewKey===LAST_VIEW_KEY&&LAST_VIEW_HTML!=null)?patchView(html):false;
   LAST_VIEW_HTML=html;LAST_VIEW_KEY=viewKey;
   if(!patched)$('#view').innerHTML=html;
@@ -950,6 +964,18 @@ function cardLabel(c){if(c==='JK')return '🃏 Coringa';return cardRank(c)+SUIT_
 const TRUCO_FACE={1:'A',10:'J',11:'Q',12:'K'};
 function trucoRank(c){const r=cardRank(c);return TRUCO_FACE[r]||r}
 function trucoLabel(c){return trucoRank(c)+SUIT_SYM[cardSuit(c)]}
+// v25: as quatro manilhas em ordem de força — Paus (Zap) > Copas > Espadas
+// (Espadilha) > Ouros (Truco Paulista). Nomes clássicos: a de paus é o Zap;
+// 7 de copas é o Sete de Copas; Ás de espadas é a Espadilha.
+const TRUCO_MANILHA_SUITS=['C','H','S','D'];
+function trucoManilhaRank(vira){return TRUCO_ORDER[(TRUCO_ORDER.indexOf(parseInt(vira))+1)%TRUCO_ORDER.length]}
+function trucoManilhaName(rank,suit){
+ if(suit==='C')return 'Zap';
+ if(suit==='H'&&rank===7)return 'Sete de Copas';
+ if(suit==='S'&&rank===1)return 'Espadilha';
+ return ''}
+function trucoManilhasHTML(manRank){
+ return TRUCO_MANILHA_SUITS.map(s=>{const nm=trucoManilhaName(manRank,s);return `<span class="manilha-item">${trucoLabel(manRank+s)}${nm?` <i>${esc(nm)}</i>`:''}</span>`}).join('<span class="manilha-sep">›</span>')}
 function cardCls(c){return (cardSuit(c)==='H'||cardSuit(c)==='D')?'red':'black'}
 function buracoVal(c){if(c==='JK')return 20;const r=cardRank(c);if(r==='A')return 15;if(['J','Q','K'].includes(r))return 10;return RANK_VAL[r]}
 function isMeld(cards){
@@ -1459,10 +1485,19 @@ function handHTML(r,seat,opts){
   // embaixo no centro — zonas diferentes, sem colisão entre eles.
   const freshBadge=fresh.has(i)?'<span class="fresh-badge">Nova</span>':'';
   const meldTag=(groups&&groups.starts.has(i))?'<span class="meld-tag">✓ Jogo</span>':'';
+  // v25: no Truco, a manilha ganha anel dourado e selo abaixo da carta
+  // (ZAP na de paus, ★ Manilha nas outras). A vira não muda durante a mão,
+  // então o destaque é estável nos turnos da IA e o patch da v24 mantém
+  // os nós da mão. O selo vive na célula, fora do botão — nunca por cima
+  // do valor da carta (lição da v24).
+  const isManilha=opts.truco&&parseInt(c)===trucoManilhaRank(s.vira);
+  const manCls=isManilha?' manilha'+(cardSuit(c)==='C'?' zap':''):'';
+  const manTag=isManilha?(cardSuit(c)==='C'?'<span class="manilha-tag zap-tag">ZAP</span>':'<span class="manilha-tag">★ Manilha</span>'):'';
+  const manAria=isManilha?(cardSuit(c)==='C'?' — manilha Zap':' — manilha'):'';
   // v24: no Truco a carta mostra a figura (Q/K/J/A); nos outros jogos de
   // baralho padrão, o valor como é ('10' é o dez, não o Valete).
   const label=opts.truco?trucoLabel(c):cardLabel(c);
-  return `<span class="hand-cell"><button class="pcard std-card ${cardCls(c)}${sel}${inMeld}${isFresh}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''} aria-label="Carta ${esc(label)}">${freshBadge}${stdCardHTML(c,opts.truco?trucoRank:null)}</button>${meldTag}</span>`}).join('')}</div>`}
+  return `<span class="hand-cell"><button class="pcard std-card ${cardCls(c)}${sel}${inMeld}${isFresh}${manCls}" data-a="${opts.act||'play-card'}" data-i="${i}" ${opts.disabled?'disabled':''} aria-label="Carta ${esc(label)}${manAria}">${freshBadge}${stdCardHTML(c,opts.truco?trucoRank:null)}</button>${meldTag}${manTag}</span>`}).join('')}</div>`}
 function cardGameV(r){
  const s=r.s||{};if(!s.hands)return '<p class="mut">Preparando o jogo…</p>';
  const parts=r.g==='uno'?unoV(r):r.g==='truco'?trucoV(r):(r.g==='buraco'||r.g==='pife'||r.g==='cacheta')?meldGameV(r):r.g==='loveletter'?loveV(r):dominoV(r);
@@ -1516,10 +1551,23 @@ function unoAiAction(s,seat,level){
  if(card==='W'||card==='W4'){const counts={};hand.forEach(c=>{if(c[0]!=='W')counts[c[0]]=(counts[c[0]]||0)+1});color=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0]?.[0]||'R'}
  return {type:'play',idx,color}}
 // --- Truco ---
-const TRUCO_ORDER=[4,5,6,7,10,11,12,1,2,3];
+// Truco Paulista — ordem das cartas comuns, da mais fraca para a mais
+// forte: 4, 5, 6, 7, Q (Dama), J (Valete), K (Rei), A, 2, 3. O VALETE
+// ganha da Dama (por isso 11 vem antes de 10 na lista: os valores
+// internos são 11=Dama, 10=Valete). A manilha é o próximo valor da lista
+// depois da vira: vira 7 → manilha Dama; vira Dama → manilha Valete;
+// vira Valete → manilha Rei; vira Rei → manilha Ás.
+const TRUCO_ORDER=[4,5,6,7,11,10,12,1,2,3];
 function trucoStrength(card,vira){
  const r=parseInt(card),vr=parseInt(vira),man=TRUCO_ORDER[(TRUCO_ORDER.indexOf(vr)+1)%TRUCO_ORDER.length];
- const suitV={S:4,H:3,D:2,C:1}[card.slice(-1)]||0;
+ // v25: desempate da manilha pelo naipe — Truco Paulista: Paus (Zap) >
+ // Copas > Espadas (Espadilha) > Ouros. ANTES estava invertido (Espadas
+ // era a mais forte) e a v23/v24 chegaram a fixar a ordem errada nos
+ // testes (G5/D12) — corrigido aqui e lá. Sem essa correção, mostrar
+ // "K♣ Zap" na mesa seria mentira: o Zap perderia para a manilha de
+ // espadas. A ordem Dama/Valete em TRUCO_ORDER também foi corrigida
+ // (Valete ganha da Dama — ver o comentário de TRUCO_ORDER).
+ const suitV={C:4,H:3,S:2,D:1}[card.slice(-1)]||0;
  if(r===man)return 100+suitV;
  return TRUCO_ORDER.indexOf(r)+1}
 function trucoV(r){
@@ -1530,10 +1578,14 @@ function trucoV(r){
  const scoreSum=teamGame?`A ${teamSeats(s,'A').reduce((t,x)=>t+(s.roundWins[x]||0),0)} × ${teamSeats(s,'B').reduce((t,x)=>t+(s.roundWins[x]||0),0)} B`:`${s.roundWins.p1||0} × ${s.roundWins.p2||0}`;
  // v24: a manilha também é exibida com o nome da figura (Q/K/J/A), não o número interno.
  const manilha=TRUCO_ORDER[(TRUCO_ORDER.indexOf(parseInt(s.vira))+1)%TRUCO_ORDER.length];
- const table=`<div class="table-area">${scorePanel('truco',`📊 ${scoreSum} · Vale ${s.stake}`,`<p><b>Vira:</b> <span class="pcard std-card ${cardCls(s.vira)} mini">${stdCardHTML(s.vira,trucoRank)}</span> <b>Manilha:</b> ${TRUCO_FACE[manilha]||manilha}</p><p><b>Vale:</b> ${s.stake} ponto(s) · <b>Vazas:</b> ${vazas}</p>`)}
+ // v25: a Vira e a Manilha vivem numa faixa SEMPRE visível na mesa — antes
+ // estavam dentro do painel recolhível (fechado por padrão), então o jogador
+ // nunca via a vira. O painel fica só com pontos/aposta/vazas.
+ const table=`<div class="table-area">${scorePanel('truco',`📊 ${scoreSum} · Vale ${s.stake}`,`<p><b>Vale:</b> ${s.stake} ponto(s) · <b>Vazas:</b> ${vazas}</p>`)}
+ <p class="vira-strip">🃏 <b>Vira:</b> <span class="pcard std-card ${cardCls(s.vira)} mini">${stdCardHTML(s.vira,trucoRank)}</span> <b>Manilha:</b> ${TRUCO_FACE[manilha]||manilha} <span class="manilhas">${trucoManilhasHTML(manilha)}</span></p>
  <p><b>Mesa:</b> ${mesa}</p></div>`+
  (s.trucoPending?`<div class="turn-banner">📣 ${esc(seatName(r,s.trucoPending.by))} pediu TRUCO! Vale ${s.trucoPending.value} pontos.</div>`:'');
- const hand=`<p class="hand-label">Suas cartas — toque numa carta para jogar.</p>`+helpDrawer('truco',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',teamGame?'<p>Duplas: p1+p3 (A) contra p2+p4 (B) — a vaza é da dupla.</p>':'','<p>Jogue a carta mais forte para levar a vaza. Leve 2 vazas para levar a mão. A manilha é a carta acima da vira.</p>'])+handHTML(r,my,{disabled:!isTurn||!!s.trucoPending,truco:true});
+ const hand=`<p class="hand-label">Suas cartas — toque numa carta para jogar.</p>`+helpDrawer('truco',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',teamGame?'<p>Duplas: p1+p3 (A) contra p2+p4 (B) — a vaza é da dupla.</p>':'','<p>Jogue a carta mais forte para levar a vaza. Leve 2 vazas para levar a mão. A manilha é a carta acima da vira.</p>','<p><b>Força das cartas:</b> manilhas (Zap ♣ > ♥ > ♠ > ♦) > 3 > 2 > A > K > J > Q > 7 > 6 > 5 > 4 — sem o valor da manilha nessa mão.</p>'])+handHTML(r,my,{disabled:!isTurn||!!s.trucoPending,truco:true});
  // v21: Pedir/Aceitar/Correr na barra de ação (sempre visível).
  const bar=(s.trucoPending&&seatOf(r)&&teamOf(seatOf(r))!==teamOf(s.trucoPending.by))?`<div class="action-bar"><button data-a="truco-accept">Aceitar</button><button class="ghost" data-a="truco-decline">Correr</button></div>`:(isTurn&&!s.trucoPending&&s.stake<12?`<div class="action-bar"><button class="gold" data-a="truco-call">📣 Pedir truco! (vale ${s.stake===1?3:s.stake===3?6:12})</button></div>`:'');
  return {table,hand,bar}}
