@@ -225,6 +225,7 @@ abaixo da carta, na célula (nunca por cima do valor — lição da v24). */
 .code-chip{display:inline-flex;gap:8px;align-items:center;background:rgba(0,0,0,.3);border:1px dashed var(--gold);border-radius:999px;padding:6px 12px;font-weight:700;letter-spacing:.12em}
 .lock{font-size:.9rem}
 .turn-banner{background:rgba(242,193,78,.18);border:1px solid var(--gold);border-radius:12px;padding:10px 14px;margin:10px 0;font-weight:600}
+.turn-banner.flash{background:rgba(242,193,78,.42)}
 .steps{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}
 .step{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:4px 10px;font-size:.85rem;font-weight:600;color:#cfe3d6}
 .step.on{background:var(--gold);border-color:var(--gold);color:var(--ink)}
