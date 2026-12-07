@@ -459,6 +459,9 @@ async function aiCatchUp(r){
 // está (o fantasma sobrevive, assim como foco e rolagem); o aiCatchUp e
 // os loops de fim de jogo continuam rodando a cada render.
 let LAST_VIEW_HTML=null,LAST_VIEW_KEY=null;
+// v19: sala para a qual a mesa já foi rolada ao centro (uma vez por
+// entrada). Volta a null ao sair da sala, para rolar de novo ao reentrar.
+let LAST_SCROLLED_RID=null;
 function render(){
  if(!me)return;
  if(rid&&!rooms[rid])rid=null;
@@ -485,6 +488,19 @@ function render(){
   // desde o render anterior. Roda depois do innerHTML, sobre o tabuleiro
   // já desenhado; não mexe no estado nem no save.
   if(rid&&rooms[rid])playBoardAnim(rooms[rid]);
+ }
+ // v19: ao ENTRAR numa sala, a mesa/tabuleiro rola para o centro da tela
+ // UMA vez — antes, a tela abria no topo (cabeçalho, card da IA, faixa de
+ // vez) e o tabuleiro ficava lá embaixo, cortado. Só rola na entrada: se
+ // rolasse a cada render, a tela puxaria a visão a cada lance do oponente.
+ // Só marca como rolada quando a mesa existe de fato (se os dados da sala
+ // ainda não chegaram, tenta de novo no próximo render).
+ if(!rid)LAST_SCROLLED_RID=null;
+ else if(rid!==LAST_SCROLLED_RID){
+  try{
+   const area=document.querySelector('#view .table-area')||document.querySelector('#view .board')||document.querySelector('#view .quiz-area');
+   if(area&&typeof area.scrollIntoView==='function'){area.scrollIntoView({block:'center'});LAST_SCROLLED_RID=rid}
+  }catch(e){}
  }
  // Se a sala aberta é contra a IA e a vez é dela, ela joga sozinha. É a rede
  // de segurança para salas que nasceram (ou ficaram) com a vez da IA — ex.:
@@ -690,7 +706,10 @@ function admV(){
 function aiCard(r){
  const s=r.s||{};if(!s.ai)return '';
  const st=aiStats(r.g),lvl=s.aiLevel||aiLevel(r.g),sug=aiSuggestion(r.g);
- return `<div class="card"><b>🤖 Contra a IA</b><span><label class="mut" for="ailevel">Nível:</label> <select id="ailevel" aria-label="Nível da IA">${Object.entries(AI_LEVELS).map(([v,l])=>`<option value="${v}"${v===lvl?' selected':''}>${l}</option>`).join('')}</select></span><small>Você ${st.wins||0} × ${st.losses||0} IA — ${st.draws||0} empate(s)${sug?'<br>💡 '+esc(sug):''}</small></div>`}
+ // v19: o nível é escolhido UMA vez, no modal de entrada — aqui ele é só
+ // texto fixo. Antes havia um <select> vivo que deixava trocar a
+ // dificuldade no meio da partida (e gravava s/aiLevel no Firebase).
+ return `<div class="card"><b>🤖 Contra a IA</b><span class="mut">Nível: <b>${esc(AI_LEVELS[lvl]||lvl)}</b></span><small>Você ${st.wins||0} × ${st.losses||0} IA — ${st.draws||0} empate(s)${sug?'<br>💡 '+esc(sug):''}</small></div>`}
 // v18: jogadores da sala = assentos do estado + jogadores que ainda não
 // têm assento no cache local. A entrada de um jogador pode não ter chegado
 // ao cache do anfitrião ainda — o Começar não pode depender só do estado,
@@ -760,7 +779,7 @@ function quizV(r,P,s,done){
  // mostrar — o placar fica, a pergunta não. (O render do saguão nem chama
  // quizV, mas a guarda evita estourar se o estado chegar sem qi.)
  const q=s.qi==null?null:QZ[quizCurrentIndex(s)],a=s.ans?.[me.k];
- let h=`<div class="card">${Object.keys(P).map(k=>esc(P[k])+': <b>'+(s.pts?.[k]||0)+'</b>').join(' &nbsp; ')}</div>`;
+ let h=`<div class="card quiz-area">${Object.keys(P).map(k=>esc(P[k])+': <b>'+(s.pts?.[k]||0)+'</b>').join(' &nbsp; ')}</div>`;
  if(done||!q)return h;
  h+=`<h3>Pergunta ${s.q||1} de ${QUIZ_LEN} · ${q[0]}</h3>`+q[1].map((o,i)=>`<button class="opt ${a!=null?(i===q[2]?'ok':i===a?'no':''):''}" data-a="ans" data-i="${i}" ${a!=null||!P[me.k]?'disabled':''}>${o}</button>`).join('');
  h+=`<p class="mut">Responderam ${Object.keys(s.ans||{}).length} de ${Object.keys(P).length}. Cada acerto vale 10 pontos. Banco com ${QZ.length} perguntas — ${(s.asked||[]).length} já sorteadas nesta partida, sem repetir.</p>`;
@@ -3136,12 +3155,6 @@ document.addEventListener('pointercancel',()=>{
  DRAG=null});
 document.addEventListener('contextmenu',e=>{
  if(dragEnabled()&&e.target.closest&&e.target.closest('.hand .pcard, .hand .domino'))e.preventDefault()});
-document.addEventListener('change',async e=>{
- if(e.target&&e.target.id==='ailevel'&&rid&&rooms[rid]){
-  const v=e.target.value;const s=aiStats(rooms[rid].g);s.level=v;aiSaveStats(rooms[rid].g,s);
-  try{await R().update({'s/aiLevel':v})}catch(x){toast(x?.message||'Não foi possível trocar o nível.','err')}
- }
-});
 const appDlg=$('#appDlg');
 // O 'close' só resolve quando o usuário fecha com Esc: se o fechamento foi
 // feito por closeDlg(), o evento chega atrasado e deve ser ignorado, senão
