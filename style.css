@@ -278,8 +278,8 @@ button.meld-chip:active{transform:scale(.97)}
 .dom-train .domino .dom-mid{width:2px;height:80%}
 .dom-train .domino.cross{flex-direction:column;min-width:56px;min-height:96px;padding:8px 6px}
 .dom-train .domino.cross .dom-mid{width:80%;height:2px}
-/* Jogo da Onça: 8 linhas x 5 colunas (triângulo + grade 5x5) */
-.onca-board{grid-template-columns:repeat(5,1fr);max-width:min(100%,380px);gap:6px}
+/* Jogo da Onça: 11 linhas x 5 colunas (grade 5x5 + triângulo embaixo) — v18: tabuleiro tradicional */
+.onca-board{grid-template-columns:repeat(5,1fr);max-width:min(100%,320px);gap:6px}
 .onca-empty{background:transparent}
 .onca-cell{aspect-ratio:1;border-radius:50%;background:#e8dcc0;border:2px solid #6b4a2b;box-shadow:none;display:flex;align-items:center;justify-content:center;font-size:1.5rem}
 .onca-cell.dest{background:var(--gold);box-shadow:0 0 0 3px #fff}

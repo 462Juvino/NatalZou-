@@ -13,15 +13,15 @@ const SEAT_GAMES=[...PLAYABLE,...BOARD];
 // Ludo e os jogos de cartas aceitam até 4 jogadores; os demais tabuleiros são 2.
 function maxSeats(g){return (g==='ludo'||PLAYABLE.includes(g))?4:2}
 const GAME_META={
- truco:{emoji:'🃏',grad:'linear-gradient(135deg,#b3243b,#7a1626)',nome:'Truco',desc:'3 cartas, manilha e truco. Vença 2 vazas e leve a mão. Até 12 pontos. Em duplas 2×2 com 4 jogadores.',tipo:'Jogável',jog:'2 a 4 jogadores'},
- buraco:{emoji:'🃏',grad:'linear-gradient(135deg,#1c4a34,#123524)',nome:'Buraco / Canastra',desc:'Compre, forme jogos na mesa e bata. Some pontos até 500. Em duplas 2×2 com 4 jogadores.',tipo:'Jogável',jog:'2 a 4 jogadores'},
+ truco:{emoji:'🃏',grad:'linear-gradient(135deg,#b3243b,#7a1626)',nome:'Truco',desc:'3 cartas, manilha e truco. Vença 2 vazas e leve a mão. Até 12 pontos. Com 2 jogadores é 1×1; com 4, em duplas 2×2.',tipo:'Jogável',jog:'2 a 4 jogadores'},
+ buraco:{emoji:'🃏',grad:'linear-gradient(135deg,#1c4a34,#123524)',nome:'Buraco / Canastra',desc:'Compre, forme jogos na mesa e bata. Some pontos até 500. Com 2 jogadores é 1×1; com 4, em duplas 2×2.',tipo:'Jogável',jog:'2 a 4 jogadores'},
  pife:{emoji:'🃏',grad:'linear-gradient(135deg,#f2c14e,#b3243b)',nome:'Pife',desc:'9 cartas, compre e descarte até formar 3 jogos e bater o pife.',tipo:'Jogável',jog:'2 a 4 jogadores'},
  cacheta:{emoji:'🃏',grad:'linear-gradient(135deg,#2a6b4a,#123524)',nome:'Cacheta',desc:'11 cartas, compre e descarte até formar os jogos e bater.',tipo:'Jogável',jog:'2 a 4 jogadores'},
  uno:{emoji:'🎴',grad:'linear-gradient(135deg,#b3243b,#f2c14e)',nome:'UNO',desc:'Descarte as cartas, use +2, pular, inverter e coringa. Zere a mão!',tipo:'Jogável',jog:'2 a 4 jogadores'},
  loveletter:{emoji:'💌',grad:'linear-gradient(135deg,#c94f7c,#7a1626)',nome:'Love Letter',desc:'Blefe na corte com 16 cartas. Elimine os rivais ou fique com a carta maior.',tipo:'Jogável',jog:'2 a 4 jogadores'},
  domino:{emoji:'🁣',grad:'linear-gradient(135deg,#f7f9f7,#b9d3c4)',nome:'Dominó',desc:'O trem vai se montando na mesa: encaixe as pedras nas pontas e bata. Some os pontos dos rivais até 100.',tipo:'Jogável',jog:'2 a 4 jogadores'},
  livre:{emoji:'🔢',grad:'linear-gradient(135deg,#1c4a34,#2a6b4a)',nome:'Placar livre',desc:'Qualquer jogo, qualquer pontuação. Você define os pontos.',tipo:'Placar',jog:'2 ou mais'},
- quiz:{emoji:'🎄',grad:'linear-gradient(135deg,#123524,#b3243b)',nome:'Quiz de Natal',desc:'Banco com mais de 600 perguntas de Natal, sem repetir. Cada acerto vale 10 pontos.',tipo:'Jogável',jog:'1 ou mais'},
+ quiz:{emoji:'🎄',grad:'linear-gradient(135deg,#123524,#b3243b)',nome:'Quiz de Natal',desc:'Banco com mais de 600 perguntas de Natal, sem repetir. Cada acerto vale 10 pontos. Partidas de 20 perguntas.',tipo:'Jogável',jog:'1 ou mais'},
  velha:{emoji:'⭕',grad:'linear-gradient(135deg,#f2c14e,#123524)',nome:'Jogo da Velha',desc:'Três em linha para vencer. Jogue com um amigo ou contra a IA, em 3 níveis.',tipo:'Jogo com IA',jog:'1 ou 2 jogadores'},
  damas:{emoji:'⚫',grad:'linear-gradient(135deg,#6b4a2b,#2a1c10)',nome:'Damas',desc:'Captura obrigatória, dama no fim do tabuleiro. Capture todas as peças do rival.',tipo:'Jogável',jog:'2 jogadores'},
  onca:{emoji:'🐆',grad:'linear-gradient(135deg,#c98a2b,#123524)',nome:'Jogo da Onça',desc:'A onça caça os cachorros; os cachorros cercam a onça. Tradição brasileira.',tipo:'Jogável',jog:'2 jogadores'},
@@ -38,10 +38,10 @@ const RULES={
  loveletter:{t:'Love Letter — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> vencer 4 rodadas. Vence a rodada quem for o último jogador vivo ou tiver a carta maior quando o monte acabar.</p><p><b>Como joga:</b> cada um tem 1 carta (1 carta fica oculta fora do jogo). Na sua vez, compre 1 e jogue 1, seguindo o efeito. O alvo dos efeitos é sempre o próximo jogador vivo: Guarda (1) adivinha a carta dele, Padre (2) vê a mão dele, Barão (3) compara as cartas, Aia (4) protege você até sua próxima vez, Príncipe (5) faz ele descartar e comprar outra, Rei (6) troca as mãos, Condessa (7) sem efeito, Princesa (8) — se você a jogar ou descartar, está fora.</p><p><b>Eliminação:</b> quem é eliminado pula a vez até a próxima rodada.</p><p><b>Fichas:</b> 1 por rodada vencida. Quem fizer 4, vence a partida.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
  domino:{t:'Dominó — regras (clássico, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> somar 100 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 7 pedras (com 4 jogadores são as 28 pedras do jogo, sem monte). O trem vai se montando na mesa: cada pedra jogada tem que encaixar numa das duas pontas abertas, com o mesmo número — a pedra entra com o valor que encaixa virado para dentro e a outra ponta fica aberta. A carroça (pedra dupla, ex.: 5-5) fica atravessada no trem, como no dominó de verdade. As duas pontas abertas estão marcadas em dourado na mesa.</p><p><b>Bater:</b> quem descartar todas as pedras vence a rodada e soma os pontos das pedras de todos os demais.</p><p><b>Fechou:</b> se todos passarem em sequência, vence quem tiver menos pontos na mão e soma a diferença entre o total dos demais e o seu. Empate no menor total: rodada sem pontos.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
  livre:{t:'Placar livre — regras',b:'<p><b>Objetivo:</b> você decide! Vale para qualquer jogo de mesa, cartas ou brincadeira.</p><p><b>Como usa:</b> crie a sala, adicione os jogadores ou times e some os pontos com os botões +10, +50, +100 e +500 (ou “Outro valor”).</p><p><b>Meta:</b> o host pode definir uma meta de pontos em “Mudar meta”.</p>'},
- quiz:{t:'Quiz de Natal — regras',b:'<p><b>Objetivo:</b> acertar o maior número de perguntas. Cada acerto vale 10 pontos.</p><p><b>Como joga:</b> as perguntas são sorteadas de um banco com mais de 600 perguntas de Natal — tradições, Papai Noel, ceia, músicas, filmes, história e curiosidades. Cada jogador responde uma vez por pergunta.</p><p><b>Sem repetir:</b> nenhuma pergunta se repete dentro da mesma sala até o banco acabar; aí o baralho é embaralhado de novo.</p><p><b>Próxima pergunta:</b> o host avança com “Próxima pergunta”. O host encerra quando quiser com “Encerrar partida” e o maior placar vence.</p><p><b>Sozinho:</b> dá para jogar sozinho, no seu ritmo.</p>'},
+ quiz:{t:'Quiz de Natal — regras',b:'<p><b>Objetivo:</b> acertar o maior número de perguntas. Cada acerto vale 10 pontos.</p><p><b>Como joga:</b> as perguntas são sorteadas de um banco com mais de 600 perguntas de Natal — tradições, Papai Noel, ceia, músicas, filmes, história e curiosidades. Cada jogador responde uma vez por pergunta.</p><p><b>Sem repetir:</b> nenhuma pergunta se repete dentro da mesma partida até o banco acabar; aí o baralho é embaralhado de novo.</p><p><b>Partida de 20 perguntas:</b> ao fim da 20ª pergunta a partida encerra sozinha e mostra o vencedor e o ranking de todos os jogadores. O host pode encerrar antes com “Encerrar partida” — e começar um quiz novo na mesma sala com “Iniciar novo quiz”.</p><p><b>Em sala:</b> o anfitrião começa o quiz com “Começar quiz” quando todos estiverem dentro. O host avança com “Próxima pergunta”.</p><p><b>Sozinho:</b> dá para jogar sozinho, no seu ritmo — também são 20 perguntas, e no fim aparece a sua pontuação com “Jogar novamente”.</p>'},
  velha:{t:'Jogo da Velha — regras',b:'<p><b>Objetivo:</b> fazer 3 em linha: na horizontal, na vertical ou na diagonal.</p><p><b>Como joga:</b> X começa. Cada jogador marca uma casa vazia por vez, alternando.</p><p><b>Empate:</b> se o tabuleiro encher sem ninguém completar a linha, deu velha (empate).</p><p><b>Contra a IA:</b> você é o X e a IA é o O. Escolha o nível: Fácil, Médio ou Difícil.</p>'},
  damas:{t:'Damas — regras (simplificado)',b:'<p><b>Objetivo:</b> capturar todas as peças do rival ou deixá-lo sem lance.</p><p><b>Como joga:</b> tabuleiro 8×8, 12 peças para cada lado, nas casas escuras. As peças andam 1 casa na diagonal, para frente. Toque numa peça com anel dourado e depois numa casa verde ● — só as casas verdes são destinos possíveis; as casas sem marca estão vazias.</p><p><b>Captura obrigatória:</b> se houver captura, você é obrigado a capturar — pulando por cima da peça rival para a casa vazia logo atrás, para frente <b>ou para trás</b>. Capturas em sequência continuam no mesmo lance: depois de capturar, a mesma peça tem que continuar se puder capturar de novo.</p><p><b>Dama:</b> ao chegar na última fileira, a peça vira dama 👑 e passa a andar e capturar a qualquer distância na diagonal. A promoção encerra o lance (a dama não continua capturando no mesmo lance).</p><p><b>Empate:</b> se a mesma posição se repetir 3 vezes ou passarem 60 lances sem nenhuma captura, a partida empata.</p><p><b>Contra a IA:</b> Fácil joga aleatório; Médio prefere capturas longas e promoção; Difícil evita deixar peça na mira do rival.</p>'},
- onca:{t:'Jogo da Onça — regras (simplificado)',b:'<p><b>Objetivo:</b> jogo tradicional brasileiro, assimétrico: 1 onça contra 14 cachorros.</p><p><b>Tabuleiro:</b> 31 pontos — uma grade 5×5 com um triângulo no topo. A onça começa no vértice do triângulo (a toca); os cachorros começam nas duas primeiras fileiras e nos 4 pontos externos da terceira.</p><p><b>A onça:</b> anda 1 ponto por vez pelas linhas e captura pulando sobre um cachorro para um ponto vazio logo atrás (pode encadear capturas). Vence ao capturar <b>5 cachorros</b>. A onça começa jogando.</p><p><b>Os cachorros:</b> andam 1 ponto por vez pelas linhas e <b>não capturam</b>. Vencem ao cercar a onça até ela não ter nenhum lance legal.</p><p><b>Escolha o lado:</b> contra a IA, você escolhe ser a Onça ou os Cachorros. Em sala, o anfitrião (p1) é a onça e o outro jogador é os cachorros.</p><p><b>Empate:</b> se a mesma posição se repetir 3 vezes ou passarem 60 lances sem nenhuma captura, a partida empata.</p><p><b>Contra a IA:</b> a onça da IA prefere as capturas mais longas; os cachorros da IA tentam fechar as saídas da onça.</p>'},
+ onca:{t:'Jogo da Onça — regras (simplificado)',b:'<p><b>Objetivo:</b> jogo tradicional brasileiro, assimétrico: 1 onça contra 14 cachorros.</p><p><b>Tabuleiro:</b> 31 pontos — uma grade 5×5 com um triângulo (a toca) na borda de baixo. A onça começa no <b>ponto central</b> da grade; os cachorros começam nas duas primeiras fileiras e nos 4 pontos externos da terceira.</p><p><b>A toca:</b> o triângulo é uma armadilha com poucas saídas — entrar nela é perigoso para a onça, que pode ficar presa lá dentro.</p><p><b>A onça:</b> anda 1 ponto por vez pelas linhas e captura pulando sobre um cachorro para um ponto vazio logo atrás (pode encadear capturas). Vence ao capturar <b>5 cachorros</b>. A onça começa jogando.</p><p><b>Os cachorros:</b> andam 1 ponto por vez pelas linhas e <b>não capturam</b>. Vencem ao cercar a onça até ela não ter nenhum lance legal.</p><p><b>Escolha o lado:</b> contra a IA, você escolhe ser a Onça ou os Cachorros. Em sala, o anfitrião (p1) é a onça e o outro jogador é os cachorros.</p><p><b>Empate:</b> se a mesma posição se repetir 3 vezes ou passarem 60 lances sem nenhuma captura, a partida empata.</p><p><b>Contra a IA:</b> a onça da IA prefere as capturas mais longas; os cachorros da IA tentam fechar as saídas da onça.</p>'},
  ludo:{t:'Ludo — regras (simplificado)',b:'<p><b>Objetivo:</b> levar os 4 peões da sua cor até o centro do tabuleiro. Quem levar os 4 primeiro vence.</p><p><b>Como joga:</b> toque em “Rolar o dado” e depois num peão com anel dourado para mover — a casa verde ● mostra onde ele vai parar. Os peões andam no sentido horário pelo caminho.</p><p><b>Sair da base:</b> só com 6 no dado. Cada peão precisa de um 6 para sair.</p><p><b>Captura:</b> cair na casa de um peão rival (fora das casas ⭐ seguras) manda o peão dele de volta para a base.</p><p><b>Casas seguras ⭐:</b> as casas de saída de cada cor e as 4 estrelas — nelas ninguém é capturado.</p><p><b>Jogada extra:</b> tirar 6, capturar um peão ou levar um peão para casa dá direito a rolar o dado de novo. Mas três 6 seguidos passam a vez!</p><p><b>Chegada exata:</b> para entrar no centro, o dado precisa ser exato — se sobrar, o peão não anda.</p><p><b>Contra a IA:</b> você + 3 IAs (4 jogadores). Em sala, de 2 a 4 jogadores.</p>'},
  lig4:{t:'Lig 4 — regras',b:'<p><b>Objetivo:</b> alinhar 4 discos seus — na horizontal, na vertical ou na diagonal.</p><p><b>Como joga:</b> toque numa coluna (▼) para soltar o disco; ele cai na casa mais baixa livre da coluna — o ponto verde mostra onde ele vai parar.</p><p><b>Empate:</b> se o tabuleiro encher sem ninguém alinhar 4, deu empate.</p><p><b>Contra a IA:</b> Fácil joga aleatório; Médio ganha quando pode e bloqueia a sua vitória; Difícil enxerga jogadas futuras e monta armadilhas.</p>'},
  naval:{t:'Batalha Naval — regras (simplificado)',b:'<p><b>Objetivo:</b> afundar todos os navios do rival antes que ele afunde os seus.</p><p><b>Frota:</b> Porta-aviões (5), Encouraçado (4), Cruzador (3), Submarino (3) e Contratorpedeiro (2).</p><p><b>Posicionamento:</b> os navios já nascem posicionados. Toque em “Embaralhar navios” para sortear de novo; para mover um navio, toque nele e depois numa casa vazia (ele mantém a direção); “Girar navio” troca a direção do navio selecionado. Quando estiver pronto, toque em “Pronto para a batalha” — a partida só começa quando os dois posicionarem.</p><p><b>Tiros:</b> na sua vez, toque numa casa do tabuleiro inimigo: 💧 água, 🎯 acerto, 💥 navio afundado. Os tiros alternam entre os jogadores.</p><p><b>Contra a IA:</b> a IA posiciona a frota aleatoriamente e atira no modo caça: depois de um acerto, ela procura ao redor do acerto.</p><p><b>Privacidade:</b> cada jogador só vê os próprios navios e os tiros no tabuleiro do rival.</p>'},
@@ -59,6 +59,9 @@ const QZ=(typeof globalThis!=='undefined'&&Array.isArray(globalThis.QZ)&&globalT
 // --- Quiz sem repetição (v10): s.asked guarda os índices já sorteados na sala;
 // s.qi é a pergunta atual; s.q é quantas já foram feitas na sala (não o total
 // do banco). Quando todas já saíram, o baralho recomeça (asked é zerado).
+// v18: cada partida de Quiz tem QUIZ_LEN perguntas; ao fim da última, a
+// partida encerra e mostra vencedor + ranking.
+const QUIZ_LEN=20;
 function quizCurrentIndex(s){if(s.qi!=null&&QZ[s.qi])return s.qi;return (s.q||0)%QZ.length}
 function quizDrawNext(s){let asked=Array.isArray(s.asked)?[...s.asked]:[];if(asked.length>=QZ.length)asked=[];let idx;do{idx=Math.floor(Math.random()*QZ.length)}while(asked.includes(idx));asked.push(idx);s.asked=asked;s.qi=idx;s.q=(s.q||0)+1;return idx}
 const AI_LEVELS={facil:'Fácil',medio:'Médio',dificil:'Difícil'};
@@ -514,7 +517,7 @@ async function openPlay(g){
   ${g==='quiz'?'':`${aiBtn}
   <div class="dlg-field"><label>Nível da IA</label><div class="seg" id="playSeg">${lvlBtns}</div></div>`}
   <button type="button" class="mode-opt" data-a="play-mp" data-g="${esc(g)}"><span class="mode-emoji">👥</span><span><b>Abrir sala</b><small>Crie uma sala para jogar com a família e os amigos, na mesma sala ou à distância.</small></span></button>
-  ${g==='quiz'?`<button type="button" class="mode-opt" data-a="play-solo" data-g="${esc(g)}"><span class="mode-emoji">🎄</span><span><b>Jogar sozinho</b><small>Responda as 8 perguntas no seu ritmo, sem sala.</small></span></button>`:''}
+  ${g==='quiz'?`<button type="button" class="mode-opt" data-a="play-solo" data-g="${esc(g)}"><span class="mode-emoji">🎄</span><span><b>Jogar sozinho</b><small>Responda as 20 perguntas no seu ritmo, sem sala.</small></span></button>`:''}
  </div>`;
  pendingPlay=g;await showDlg('Jogar — '+m.nome,body,[{v:'cancel',label:'Cancelar',cls:'ghost'}]);pendingPlay=null}
 function playLevel(){const b=document.querySelector('#playSeg .seg-btn.sel');return b?b.dataset.lvl:'medio'}
@@ -564,6 +567,10 @@ async function createFromDlg(g,mode,level){
  // cartas e de tabuleiro.
  let status='open',s=initialState(g,mode,level);
  if(mode==='mp'&&SEAT_GAMES.includes(g)){status='lobby';s={mode:'mp',p1:me.k,ai:false}}
+ // v18: sala multiplayer de Quiz nasce em saguão, SEM pergunta sorteada —
+ // antes, a primeira pergunta já ia ao ar na criação e não dava para
+ // esperar as pessoas entrarem. A pergunta só é sorteada no Começar.
+ else if(mode==='mp'&&g==='quiz'){status='lobby';s={mode:'mp',q:0,pts:{[me.k]:0},ans:{},asked:[]}}
  const players={[me.k]:me.name};if(mode==='ai')players.ia='🤖 IA NatalZou';
  if(g==='quiz'&&mode==='solo')s.solo=true;
  // v17: lembrar de onde a sala foi aberta (página do jogo ou do grupo).
@@ -603,6 +610,13 @@ async function restartRoom(){
  const seatsFromState=SEAT_GAMES.includes(r.g)?seatList(r.s):null;
  const seats=(seatsFromState&&seatsFromState.length?seatsFromState.map(x=>r.s[x]):Object.keys(r.players||{}).slice(0,maxSeats(r.g)));
  const s=initialState(r.g,r.s?.mode||(r.s?.ai?'ai':'mp'),r.s?.aiLevel||aiLevel(r.g),seats.length?seats:undefined,r.g==='onca'?{side:r.s?.side}:undefined);
+ // v18: o update() do Firebase funde folha a folha — o estado novo NÃO
+ // apaga sozinho as chaves que só existiam no estado antigo. A partida
+ // anterior deixou s._winner (ex.: 'empate'); sem apagá-lo aqui, o
+ // aiCatchUp/scheduleAi vê s._winner e nunca agenda a IA — a partida
+ // reiniciada trava com a vez da IA (o bug relatado: o jogo buga depois
+ // da primeira partida). O null vira delete de s/_winner no update.
+ s._winner=null;
  if(SEAT_GAMES.includes(r.g)&&r.g!=='onca'){s.turn='p1'} // na Onça, a vez é de quem é a onça
  if(r.g==='velha'){s.x=(r.s&&r.s.x)||r.host;s.o=(r.s&&r.s.ai)?'ia':((r.s&&r.s.o)||'')}
  if(r.g==='quiz'){s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0)}
@@ -677,13 +691,33 @@ function aiCard(r){
  const s=r.s||{};if(!s.ai)return '';
  const st=aiStats(r.g),lvl=s.aiLevel||aiLevel(r.g),sug=aiSuggestion(r.g);
  return `<div class="card"><b>🤖 Contra a IA</b><span><label class="mut" for="ailevel">Nível:</label> <select id="ailevel" aria-label="Nível da IA">${Object.entries(AI_LEVELS).map(([v,l])=>`<option value="${v}"${v===lvl?' selected':''}>${l}</option>`).join('')}</select></span><small>Você ${st.wins||0} × ${st.losses||0} IA — ${st.draws||0} empate(s)${sug?'<br>💡 '+esc(sug):''}</small></div>`}
+// v18: jogadores da sala = assentos do estado + jogadores que ainda não
+// têm assento no cache local. A entrada de um jogador pode não ter chegado
+// ao cache do anfitrião ainda — o Começar não pode depender só do estado,
+// senão o anfitrião vê "espere 2 jogadores" com 2 já dentro.
+function lobbyPlayers(r){
+ const s=r.s||{},seated=seatList(s).map(x=>s[x]).filter(Boolean);
+ const extra=Object.keys(r.players||{}).filter(k=>!seated.includes(k));
+ return [...seated,...extra]}
 function lobbyV(r){
- const s=r.s||{},n=seatList(s).length,ms=maxSeats(r.g);
+ const s=r.s||{},ms=maxSeats(r.g);
+ // v18: saguão do Quiz — sem assentos: lista os jogadores da sala e o
+ // host começa o quiz com o botão; a pergunta só é sorteada ao começar.
+ if(r.g==='quiz'){
+  const P=r.players||{},names=Object.keys(P),n=names.length;
+  const chips=names.map(k=>`<div class="opp"><span class="opp-avatar">${esc(((P[k]||'?').replace('🤖 ','')||'?')[0])}</span><span class="opp-info"><b>${esc(P[k])}</b><small>${k===r.host?'Anfitrião':'Jogador'}</small></span></div>`).join('');
+  return `<div class="card"><b>🚪 Saguão — aguardando jogadores</b><small>O anfitrião começa o quiz quando todos estiverem dentro. São ${QUIZ_LEN} perguntas por partida.</small></div><div class="opponents">${chips}</div><p class="mut">${n} jogador(es) na sala.</p>`+(r.host===me.k?`<p><button data-a="start-game" ${n<2?'disabled':''}>▶️ Começar quiz (${n} jogador${n>1?'es':''})</button></p>`:`<p class="mut">Aguardando o anfitrião começar…</p>`)}
+ const n=lobbyPlayers(r).length;
+ const seatedKeys=seatList(s).map(x=>s[x]);
+ const waiting=lobbyPlayers(r).filter(k=>!seatedKeys.includes(k));
  const seats=SEATS.slice(0,ms).map(seat=>{const k=s[seat];
-  const role=seat==='p1'?'Anfitrião':(r.g==='truco'||r.g==='buraco')?(seat==='p3'?'Parceiro de p1 (dupla A)':seat==='p2'?'Dupla B':seat==='p4'?'Parceiro de p2 (dupla B)':''):(r.g==='onca'?'Cachorros 🐕':(r.g==='ludo'?'Jogador':'Jogador'));
+  // v18: no Truco/Buraco os assentos 3 e 4 NÃO são obrigatórios — com 2
+  // jogadores é 1×1; só com 4 vira duplas. O rótulo antigo ("Dupla B")
+  // fazia parecer que 4 jogadores eram exigidos para jogar.
+  const role=seat==='p1'?'Anfitrião':(r.g==='truco'||r.g==='buraco')?(seat==='p2'?'Adversário — com 2 jogadores, é 1×1':seat==='p3'?'Parceiro de p1 — só com 4 jogadores (dupla A)':'Parceiro de p2 — só com 4 jogadores (dupla B)'):(r.g==='onca'?'Cachorros 🐕':(r.g==='ludo'?'Jogador':'Jogador'));
   const role1=r.g==='onca'&&seat==='p1'?'Anfitrião — Onça 🐆':role;
   return `<div class="opp${k?'':' empty'}"><span class="opp-avatar">${k?esc((seatName(r,seat).replace('🤖 ','')||'?')[0]):'?'}</span><span class="opp-info"><b>${k?esc(seatName(r,seat)):'Assento livre'}</b><small>${role1}</small></span></div>`}).join('');
- return `<div class="card"><b>🚪 Saguão — aguardando jogadores</b><small>Entre com o código ou pela lista de salas. O anfitrião pode começar com ${ms>2?'2, 3 ou 4':'2'} jogador${ms>2?'es':''}; quem entrar depois do início assiste.</small></div><div class="opponents">${seats}</div><p class="mut">${n} jogador(es) na sala.${(r.g==='truco'||r.g==='buraco')?' Com 4 jogadores, o jogo é em duplas 2×2: p1+p3 contra p2+p4.':''}${r.g==='onca'?' O anfitrião é a onça 🐆 e o outro jogador é os cachorros 🐕.':''}</p>`+(r.host===me.k?`<p><button data-a="start-game" ${n<2?'disabled':''}>▶️ Começar partida (${n} jogador${n>1?'es':''})</button></p>`:`<p class="mut">Aguardando o anfitrião começar a partida…</p>`)}
+ return `<div class="card"><b>🚪 Saguão — aguardando jogadores</b><small>Entre com o código ou pela lista de salas. O anfitrião pode começar com ${ms>2?'2, 3 ou 4':'2'} jogador${ms>2?'es':''}; quem entrar depois do início assiste.</small></div><div class="opponents">${seats}</div>${waiting.length?`<p class="mut">⏳ Na sala: ${waiting.map(k=>esc((r.players||{})[k]||k)).join(', ')}</p>`:''}<p class="mut">${n} jogador(es) na sala.${(r.g==='truco'||r.g==='buraco')?' Com 2 jogadores é 1×1; com 4 jogadores é em duplas 2×2: p1+p3 contra p2+p4.':''}${r.g==='onca'?' O anfitrião é a onça 🐆 e o outro jogador é os cachorros 🐕.':''}</p>`+(r.host===me.k?`<p><button data-a="start-game" ${n<2?'disabled':''}>▶️ Começar partida (${n} jogador${n>1?'es':''})</button></p>`:`<p class="mut">Aguardando o anfitrião começar a partida…</p>`)}
 function roomV(r){
  if(!r)return '<p class="mut">Sala não encontrada.</p>';
  if(!GAMES[r.g])return `<button class="ghost" data-a="back">Voltar aos jogos</button><h2>${esc(r.name||'Sala')}</h2><div class="card"><b>⚠️ Jogo desconhecido</b><small>Esta sala é de um jogo que não existe mais nesta versão. Apague a sala e crie outra.</small></div><p>${r.host===me.k||me.role==='admin'?`<button class="ghost" data-a="del" data-id="${esc(rid||'')}">Apagar sala</button>`:''}</p>`;
@@ -722,12 +756,15 @@ function placarV(P,s,done){
   return `<div class="card"><b>${esc(P[k])}</b><span class="big">${v}${g&&v>=g?' 🏆':''}</span>${done?'':`<span>${st.map(n=>`<button data-a="pt" ${q} data-d="${n}">+${n}</button>`).join('')}<button class="ghost" data-a="pt" ${q} data-d="-${st[0]}">−${st[0]}</button><button class="ghost" data-a="cu" ${q}>Outro valor</button></span>`}</div>`}).join('');
 }
 function quizV(r,P,s,done){
- const q=QZ[quizCurrentIndex(s)],a=s.ans?.[me.k];
+ // v18: sem pergunta sorteada ainda (s.qi vazio, ex.: saguão) não há o que
+ // mostrar — o placar fica, a pergunta não. (O render do saguão nem chama
+ // quizV, mas a guarda evita estourar se o estado chegar sem qi.)
+ const q=s.qi==null?null:QZ[quizCurrentIndex(s)],a=s.ans?.[me.k];
  let h=`<div class="card">${Object.keys(P).map(k=>esc(P[k])+': <b>'+(s.pts?.[k]||0)+'</b>').join(' &nbsp; ')}</div>`;
  if(done||!q)return h;
- h+=`<h3>Pergunta ${s.q||1} · ${q[0]}</h3>`+q[1].map((o,i)=>`<button class="opt ${a!=null?(i===q[2]?'ok':i===a?'no':''):''}" data-a="ans" data-i="${i}" ${a!=null||!P[me.k]?'disabled':''}>${o}</button>`).join('');
- h+=`<p class="mut">Responderam ${Object.keys(s.ans||{}).length} de ${Object.keys(P).length}. Cada acerto vale 10 pontos. Banco com ${QZ.length} perguntas — ${(s.asked||[]).length} já sorteadas nesta sala, sem repetir.</p>`;
- return h+(r.host===me.k?`<button data-a="next">Próxima pergunta</button>`:'');
+ h+=`<h3>Pergunta ${s.q||1} de ${QUIZ_LEN} · ${q[0]}</h3>`+q[1].map((o,i)=>`<button class="opt ${a!=null?(i===q[2]?'ok':i===a?'no':''):''}" data-a="ans" data-i="${i}" ${a!=null||!P[me.k]?'disabled':''}>${o}</button>`).join('');
+ h+=`<p class="mut">Responderam ${Object.keys(s.ans||{}).length} de ${Object.keys(P).length}. Cada acerto vale 10 pontos. Banco com ${QZ.length} perguntas — ${(s.asked||[]).length} já sorteadas nesta partida, sem repetir.</p>`;
+ return h+(r.host===me.k?`<button data-a="next">${(s.q||0)>=QUIZ_LEN?'🏁 Ver resultado':'Próxima pergunta'}</button>`:'');
 }
 function velhaV(P,s,done){
  const b=s.b||'---------',mine=s.x===me.k?'X':s.o===me.k?'O':'';
@@ -737,7 +774,10 @@ return `<p class="mut">X: ${esc(P[s.x]||'—')} | O: ${oLabel} | Vez de ${s.t}${
 }
 const R=()=>db.ref('rooms/'+rid);
 async function finish(){const p=rooms[rid].s.pts||{};
- await R().update({status:'done',winner:Object.keys(p).sort((a,b)=>p[b]-p[a])[0]||''})}
+ let winner=Object.keys(p).sort((a,b)=>p[b]-p[a])[0]||'';
+ // v18: no Quiz, empate no topo é empate — ninguém "vence" sozinho.
+ if(rooms[rid].g==='quiz'&&winner){const top=p[winner];if(Object.values(p).filter(v=>v===top).length>1)winner='empate'}
+ await R().update({status:'done',winner})}
 function finishCard(r,s,winnerSeat){
  // winnerSeat: 'p1'..'p4' | 'empate' — converte para chave de usuário / 'ia*'.
  const w=winnerSeat==='empate'?'empate':seatKey(r,winnerSeat);
@@ -842,10 +882,19 @@ function boardInitialState(g,mode,lv,seatsArg,extra){
   for(let r=0;r<3;r++)for(let c=0;c<8;c++)if((r+c)%2===1)board[r*8+c]='b';
   for(let r=5;r<8;r++)for(let c=0;c<8;c++)if((r+c)%2===1)board[r*8+c]='w';
   return {...base,board,caps:{p1:0,p2:0},hist:[board.join('')],quiet:0}}
- if(g==='onca'){const board=Array(31).fill('-');board[25]='J';
+ if(g==='onca'){const board=Array(31).fill('-');board[12]='J'; // v18: tabuleiro tradicional — a onça começa no CENTRO da grade 5×5 (12), e não mais presa na toca.
   // Cachorros: duas primeiras fileiras (10) + 4 pontos externos da terceira (4) = 14.
   [0,1,2,3,4,5,6,7,8,9,10,11,13,14].forEach(i=>{board[i]='D'});
-  const side=(extra&&extra.side)?{p1:extra.side,p2:extra.side==='onca'?'dog':'onca'}:{p1:'onca',p2:'dog'};
+  // v18: extra.side pode ser a string do lado de p1 ('onca'/'dog', como em
+  // createAiRoom) OU o mapeamento completo {p1,p2} (como restartRoom passa
+  // a partir de r.s.side). Antes, o mapeamento caía no ramo da string e
+  // p1 virava um OBJETO — depois do Reiniciar, a onça se movia como
+  // cachorro e a interface mostrava o lado errado.
+  const side=extra&&extra.side
+   ? (typeof extra.side==='string'
+    ? {p1:extra.side,p2:extra.side==='onca'?'dog':'onca'}
+    : {p1:extra.side.p1==='dog'?'dog':'onca',p2:extra.side.p2==='dog'?'dog':'onca'})
+   : {p1:'onca',p2:'dog'};
   const turn=Object.keys(side).find(k=>side[k]==='onca');
   return {...base,board,side,captured:0,turn,hist:[board.join('')],quiet:0}}
  if(g==='ludo'){const n=occupied.length,cols=n===2?[0,2]:n===3?[0,1,2]:[0,1,2,3];
@@ -989,7 +1038,9 @@ function drawUno(s,seat,n){for(let i=0;i<(n||1);i++){if(!s.deck.length)unoReshuf
 // 26 (-2,1), 27 (-2,3), 28 (-1,0), 29 (-1,2), 30 (-1,4).
 const ONCA_COORD=[];
 for(let i=0;i<25;i++)ONCA_COORD.push([Math.floor(i/5),i%5]);
-ONCA_COORD.push([-3,2],[-2,1],[-2,3],[-1,0],[-1,2],[-1,4]);
+// v18: tabuleiro tradicional — o triângulo (toca) fica na borda de BAIXO:
+// ápice em [7,2] e base ligada à fileira 4 da grade (20-24).
+ONCA_COORD.push([7,2],[6,1],[6,3],[5,0],[5,2],[5,4]);
 const ONCA_ADJ=(()=>{
  const adj={};for(let i=0;i<31;i++)adj[i]=[];
  const add=(a,b)=>{if(!adj[a].includes(b))adj[a].push(b);if(!adj[b].includes(a))adj[b].push(a)};
@@ -1000,7 +1051,8 @@ const ONCA_ADJ=(()=>{
  add(25,26);add(25,27);add(26,27);
  add(26,28);add(26,29);add(27,29);add(27,30);
  add(28,29);add(29,30);
- add(28,0);add(28,1);add(29,1);add(29,2);add(29,3);add(30,3);add(30,4);
+ // v18: a base do triângulo (28,29,30) liga-se à fileira 4 (20-24), não mais à fileira 0.
+ add(28,20);add(28,21);add(29,21);add(29,22);add(29,23);add(30,23);add(30,24);
  return adj})();
 function oncaNodeAt(r,c){for(let i=0;i<31;i++){const [rr,cc]=ONCA_COORD[i];if(rr===r&&cc===c)return i}return -1}
 function oncaSteps(board,pos,side){
@@ -2138,7 +2190,7 @@ async function afterHumanCard(r,s,res){
 // capturadas somem com um fade na casa onde estavam. Reversi já tem o
 // "pop" de virada e Naval é tiro, não peça — os dois ficam de fora.
 // Posição dos 31 pontos da Onça no grid 8×5 (também usada pelo render).
-const ONCA_POS=(()=>{const p={};for(let i=0;i<25;i++)p[i]=[3+Math.floor(i/5),i%5];p[25]=[0,2];p[26]=[1,1];p[27]=[1,3];p[28]=[2,0];p[29]=[2,2];p[30]=[2,4];return p})();
+const ONCA_POS=(()=>{const p={};for(let i=0;i<25;i++)p[i]=[3+Math.floor(i/5),i%5];p[25]=[10,2];p[26]=[9,1];p[27]=[9,3];p[28]=[8,0];p[29]=[8,2];p[30]=[8,4];return p})(); // v18: o triângulo (toca) fica ABAIXO da grade (linhas 8-10); a grade 5×5 continua nas linhas 3-7.
 let PREV_ANIM=null; // {rid,g,board,pawns,colors} — só local, nunca vai ao Firebase
 function noteMoveAnim(rec){
  const now=Date.now();
@@ -2475,6 +2527,8 @@ function lastCellIs(g,cell){
 function endResult(r){
  const s=r.s||{},my=seatOf(r),w=r.winner;
  if(w==='empate')return {emoji:'🤝',title:'Empate!',cls:'draw',won:null};
+ // v18: no Quiz solo não há rival — o fim é a pontuação final, não vitória.
+ if(r.g==='quiz'&&s.solo)return {emoji:'🎄',title:'Quiz concluído!',cls:'win',won:true};
  let won=false;
  if(w===me.k)won=true;
  else{const ws=SEATS.find(x=>seatKey(r,x)===w);
@@ -2484,6 +2538,10 @@ function endScoreText(r){
  const s=r.s||{},P=r.players||{};
  if(r.g==='velha')return `X: ${esc(P[s.x]||'—')} · O: ${esc(P[s.o]||'—')}`;
  const pts=s.pts||{};
+ // v18: ranking do Quiz — TODOS os jogadores, ordenados por pontos.
+ if(r.g==='quiz'){
+  const rows=Object.keys(pts).map(k=>({n:P[k]||k,v:pts[k]||0})).sort((a,b)=>b.v-a.v);
+  if(rows.length)return rows.map((x,i)=>`${i+1}º ${esc(x.n)}: ${x.v}`).join(' · ')}
  const rows=Object.keys(pts).map(k=>({n:seatName(r,k)||P[k]||k,v:pts[k]||0})).sort((a,b)=>b.v-a.v);
  if(rows.length)return rows.slice(0,4).map(x=>`${esc(x.n)}: ${x.v}`).join(' · ');
  if(r.g==='damas'){const my=seatOf(r),opp=my==='p1'?'p2':'p1';
@@ -2503,6 +2561,7 @@ function endOverlayHTML(r){
   ${score?`<p class="end-score">${score}</p>`:''}
   <p class="mut">${r.winner==='empate'?'Ninguém levou desta vez.':res.won?'Parabéns! 🎉':'Na próxima você ganha! 💪'}</p>
   <div class="end-btns"><button class="gold" data-a="back">🚪 Sair</button><button data-a="restart" ${isHost?'':'disabled'}>↻ Reiniciar</button></div>
+  ${r.g==='quiz'&&isHost?`<p><button class="gold" data-a="quiz-again">${r.s?.solo?'🔄 Jogar novamente':'▶️ Iniciar novo quiz'}</button></p>`:''}
   ${isHost?'':'<p class="mut">Só o anfitrião pode reiniciar a partida.</p>'}
   <p><button class="ghost end-peek" data-a="end-peek">👀 Ver a mesa final</button></p>
  </div></div>`}
@@ -2571,7 +2630,7 @@ function oncaV(r){
  const legal=isTurn&&BSEL!=null&&!s.mid?oncaMoves(s.board,side,BSEL):allMoves;
  const dests=new Set(legal.map(m=>m.to)),froms=new Set(legal.map(m=>m.from));
  const posOf=ONCA_POS;
- const grid=Array(40).fill(null);
+ const grid=Array(55).fill(null); // v18: 11 linhas × 5 colunas (grade 5×5 + triângulo embaixo)
  for(const [node,[rr,cc]] of Object.entries(posOf))grid[rr*5+cc]=+node;
  const table=`<div class="table-area"><div class="board-grid onca-board">${grid.map(node=>{
   if(node===null)return '<span class="onca-empty"></span>';
@@ -2735,12 +2794,21 @@ document.addEventListener('click',async e=>{
   case'play':return openPlay(el.dataset.g);
   case'play-ai':{const g=el.dataset.g,lv=playLevel();closeDlg(null);return createAiRoom(g,lv,el.dataset.side?{side:el.dataset.side}:undefined)}
   case'play-mp':{const g=el.dataset.g;closeDlg(null);return openCreate(g,'mp',null)}
-  case'play-solo':{const g=el.dataset.g;closeDlg(null);const s=initialState(g,'solo',null);const ref=db.ref('rooms').push();if(gamePage)lastPage={game:gamePage};else if(groupPage)lastPage={group:groupPage};await ref.set({g,name:GAME_META[g].nome+' solo de '+me.name,host:me.k,status:'open',created:TS,grp:null,players:{[me.k]:me.name},s});rid=ref.key;SEL=new Set();ORGANIZE=false;render();return}
+  case'play-solo':{const g=el.dataset.g;closeDlg(null);const s=initialState(g,'solo',null);if(g==='quiz')s.solo=true;const ref=db.ref('rooms').push();if(gamePage)lastPage={game:gamePage};else if(groupPage)lastPage={group:groupPage};await ref.set({g,name:GAME_META[g].nome+' solo de '+me.name,host:me.k,status:'open',created:TS,grp:null,players:{[me.k]:me.name},s});rid=ref.key;SEL=new Set();ORGANIZE=false;render();return}
   case'join-code':return openJoinCode();
   case'copy-code':{const code=el.dataset.code||'';try{await navigator.clipboard.writeText(code);toast('Código copiado: '+code,'ok')}catch(x){toast('Código: '+code,'ok')}return}
   case'rules':return openRules(el.dataset.g);
   case'rules-close':{const d=$('#rulesDlg');if(d)typeof d.close==='function'?d.close():d.hidden=true;return}
   case'restart':return restartRoom();
+  case'quiz-again':{if(!r||r.host!==me.k||r.status!=='done'||r.g!=='quiz')return;
+   // v18: nova partida de Quiz na MESMA sala — placar zerado, perguntas
+   // sorteadas de novo do zero (s.asked recomeça vazio, sem repetir dentro
+   // da partida nova).
+   const s=initialState('quiz','mp',null);
+   s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0);
+   if(r.s?.solo)s.solo=true;
+   delete END_HIDDEN[rid];
+   await R().update(stateUpdate({status:'open',winner:null,s}));SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;render();toast('Novo quiz começou! Boa sorte a todos.','ok');return}
   case'go':{const x=rooms[id];if(!x)return;const P=x.players||{};
    // v17: sala de grupo só abre para membros do grupo (a lista já filtra;
    // esta é a trava para quem chegar por outro caminho).
@@ -2759,10 +2827,21 @@ document.addEventListener('click',async e=>{
     await db.ref('rooms/'+id).update(u)}
    rid=id;SEL=new Set();ORGANIZE=false;return render()}
   case'start-game':{if(!r||r.host!==me.k)return;
-   // Assentos do estado; se a sala é antiga e o estado não os tem, usa os
-   // jogadores da sala (o saguão pode ter nascido sem estado).
-   const fromState=seatList(r.s);
-   const seats=fromState.length?fromState.map(x=>r.s[x]):Object.keys(r.players||{}).slice(0,maxSeats(r.g));
+   // v18: Quiz — o host sorteia a primeira pergunta na hora de começar e
+   // zera o placar com todos os jogadores da sala (antes, a pergunta já
+   // nascia na criação da sala).
+   if(r.g==='quiz'){
+    const s=clone(r.s)||{q:0,pts:{},ans:{},asked:[]};
+    s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0);
+    s.ans={};s.asked=[];s.q=0;
+    quizDrawNext(s);
+    await R().update(stateUpdate({status:'open',s}));SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;render();toast('Quiz começou! Boa sorte a todos.','ok');return}
+   // Assentos: UNIÃO dos assentos do estado com os jogadores da sala, na
+   // ordem dos assentos. Se o cache do anfitrião ainda não recebeu a
+   // entrada do segundo jogador, ele entra pela lista de jogadores — o
+   // Começar não pode depender só do estado (senão o anfitrião vê "espere
+   // 2 jogadores" com 2 já dentro).
+   const seats=lobbyPlayers(r).slice(0,maxSeats(r.g));
    if(seats.length<2){toast('Espere pelo menos 2 jogadores para começar.','err');return}
    const s=initialState(r.g,'mp',null,seats);
    await R().update(stateUpdate({status:'open',s}));SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;render();toast('Partida começou! Boa sorte a todos.','ok');return}
@@ -2770,8 +2849,12 @@ document.addEventListener('click',async e=>{
   case'pt':return R().child('s/pts/'+k).transaction(v=>(v||0)+ +el.dataset.d);
   case'cu':{const v=await inputDlg('Outro valor','Pontos a somar (use − para tirar)',{type:'number',placeholder:'Ex.: 25 ou -10',ok:'Somar'});const d=parseInt(v);if(!isNaN(d))return R().child('s/pts/'+k).transaction(x=>(x||0)+d);return}
   case'addp':{const n=await inputDlg('Adicionar jogador ou time','Nome do jogador ou time',{placeholder:'Ex.: Time Vermelho',ok:'Adicionar'});if(n){const key='l'+Date.now().toString(36);return R().update({['players/'+key]:n.slice(0,20),['s/pts/'+key]:0})}return}
-  case'ans':{await R().child('s/ans/'+me.k).set(i);if(i===QZ[quizCurrentIndex(r.s)][2])await R().child('s/pts/'+me.k).transaction(v=>(v||0)+10);return}
-  case'next':{const s=clone(r.s);s.ans=null;quizDrawNext(s);await R().update(stateUpdate({s}));return}
+  case'ans':{if(!r||r.status==='lobby'||r.status==='done'||r.s?.qi==null)return;await R().child('s/ans/'+me.k).set(i);if(i===QZ[quizCurrentIndex(r.s)][2])await R().child('s/pts/'+me.k).transaction(v=>(v||0)+10);return}
+  case'next':{if(!r||r.status==='lobby'||r.status==='done')return;
+   // v18: ao fim da 20ª pergunta não há 21ª — encerrar e mostrar vencedor
+   // + ranking em vez de sortear outra pergunta.
+   if((r.s?.q||0)>=QUIZ_LEN){await finish();return}
+   const s=clone(r.s);s.ans=null;quizDrawNext(s);await R().update(stateUpdate({s}));return}
   case'fin':return finish();
   case'gnew':{const n=await inputDlg('Criar grupo','Nome do grupo',{placeholder:'Ex.: Família Silva',ok:'Criar'});if(n)return db.ref('groups').push().set({name:n.slice(0,30),owner:me.k,created:TS,members:{[me.k]:Date.now()}});return}
   case'gopen':{const g=G[id];if(!g||!g.members?.[me.k]){toast('Você não faz parte deste grupo. Peça para participar.','err');return}groupPage=id;gamePage=null;lastPage=null;return render()}
