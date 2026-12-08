@@ -38,7 +38,7 @@ const RULES={
  loveletter:{t:'Love Letter — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> vencer 4 rodadas. Vence a rodada quem for o último jogador vivo ou tiver a carta maior quando o monte acabar.</p><p><b>Como joga:</b> cada um tem 1 carta (1 carta fica oculta fora do jogo). Na sua vez, compre 1 e jogue 1, seguindo o efeito. Você escolhe o alvo dos efeitos entre os jogadores vivos (quem está protegido pela Aia não pode ser alvo): Guarda (1) adivinha a carta dele, Padre (2) vê a mão dele, Barão (3) compara as cartas, Aia (4) protege você até sua próxima vez, Príncipe (5) faz ele descartar e comprar outra, Rei (6) troca as mãos, Condessa (7) sem efeito, Princesa (8) — se você a jogar ou descartar, está fora.</p><p><b>Eliminação:</b> quem é eliminado pula a vez até a próxima rodada.</p><p><b>Fichas:</b> 1 por rodada vencida. Quem fizer 4, vence a partida.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
  domino:{t:'Dominó — regras (clássico, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> somar 100 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 7 pedras (com 4 jogadores são as 28 pedras do jogo, sem monte). O trem vai se montando na mesa: cada pedra jogada tem que encaixar numa das duas pontas abertas, com o mesmo número — a pedra entra com o valor que encaixa virado para dentro e a outra ponta fica aberta. A carroça (pedra dupla, ex.: 5-5) fica atravessada no trem, como no dominó de verdade. As duas pontas abertas estão marcadas em dourado na mesa.</p><p><b>Bater:</b> quem descartar todas as pedras vence a rodada e soma os pontos das pedras de todos os demais.</p><p><b>Fechou:</b> se todos passarem em sequência, vence quem tiver menos pontos na mão e soma a diferença entre o total dos demais e o seu. Empate no menor total: rodada sem pontos.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
  livre:{t:'Placar livre — regras',b:'<p><b>Objetivo:</b> você decide! Vale para qualquer jogo de mesa, cartas ou brincadeira.</p><p><b>Como usa:</b> crie a sala, adicione os jogadores ou times e some os pontos com os botões +10, +50, +100 e +500 (ou “Outro valor”).</p><p><b>Meta:</b> o host pode definir uma meta de pontos em “Mudar meta”.</p>'},
- quiz:{t:'Quiz de Natal — regras',b:'<p><b>Objetivo:</b> acertar o maior número de perguntas. Cada acerto vale 10 pontos.</p><p><b>Tópicos:</b> escolha antes de jogar: 🎄 Natal (718 perguntas — tradições, Papai Noel, ceia, músicas, filmes, história e curiosidades), 📖 Bíblicas (887 perguntas — Antigo e Novo Testamento) ou 🎲 Geral, que mistura os dois bancos.</p><p><b>Como joga:</b> as perguntas são sorteadas do banco do tópico escolhido. Cada jogador responde uma vez por pergunta.</p><p><b>Sem repetir:</b> nenhuma pergunta se repete dentro da mesma partida até o banco acabar; aí o baralho é embaralhado de novo.</p><p><b>Partida de 20 perguntas:</b> ao fim da 20ª pergunta a partida encerra sozinha e mostra o vencedor e o ranking de todos os jogadores. O host pode encerrar antes com “Encerrar partida” — e começar um quiz novo na mesma sala com “Iniciar novo quiz”.</p><p><b>Em sala:</b> o anfitrião escolhe o tópico ao criar a sala e começa o quiz com “Começar quiz” quando todos estiverem dentro. O host avança com “Próxima pergunta”.</p><p><b>Sozinho:</b> dá para jogar sozinho, no seu ritmo — também são 20 perguntas, e no fim aparece a sua pontuação com “Jogar novamente”.</p>'},
+ quiz:{t:'Quiz de Natal — regras',b:'<p><b>Objetivo:</b> acertar o maior número de perguntas. Cada acerto vale 10 pontos.</p><p><b>Tópicos:</b> escolha antes de jogar: 🎄 Natal (718 perguntas — tradições, Papai Noel, ceia, músicas, filmes, história e curiosidades), 📖 Bíblicas (887 perguntas — Antigo e Novo Testamento) ou 🎲 Geral, que mistura os dois bancos.</p><p><b>Como joga:</b> as perguntas são sorteadas do banco do tópico escolhido. Cada jogador responde uma vez por pergunta.</p><p><b>Corrida:</b> quem acerta primeiro fecha a pergunta para todo mundo — os outros não podem mais responder aquela pergunta. A pergunta avança sozinha depois de uma pausa curta. Quem erra fica travado só naquela pergunta, mas os outros continuam podendo responder. Se ninguém acertar, a pergunta passa quando todos responderem (ou em 60 segundos).</p><p><b>Sem repetir:</b> nenhuma pergunta se repete dentro da mesma partida até o banco acabar; aí o baralho é embaralhado de novo.</p><p><b>Partida de 20 perguntas:</b> ao fim da 20ª pergunta a partida encerra sozinha e mostra o vencedor e o ranking de todos os jogadores. O host pode encerrar antes com “Encerrar partida” — e começar um quiz novo na mesma sala com “Iniciar novo quiz”.</p><p><b>Em sala:</b> o anfitrião escolhe o tópico ao criar a sala e começa o quiz com “Começar quiz” quando todos estiverem dentro.</p><p><b>Sozinho:</b> dá para jogar sozinho — também são 20 perguntas; depois de responder, a próxima pergunta vem sozinha, e no fim aparece a sua pontuação com “Jogar novamente”.</p>'},
  velha:{t:'Jogo da Velha — regras',b:'<p><b>Objetivo:</b> fazer 3 em linha: na horizontal, na vertical ou na diagonal.</p><p><b>Como joga:</b> X começa. Cada jogador marca uma casa vazia por vez, alternando.</p><p><b>Empate:</b> se o tabuleiro encher sem ninguém completar a linha, deu velha (empate).</p><p><b>Contra a IA:</b> você é o X e a IA é o O. Escolha o nível: Fácil, Médio ou Difícil.</p>'},
  damas:{t:'Damas — regras (simplificado)',b:'<p><b>Objetivo:</b> capturar todas as peças do rival ou deixá-lo sem lance.</p><p><b>Como joga:</b> tabuleiro 8×8, 12 peças para cada lado, nas casas escuras. As peças andam 1 casa na diagonal, para frente. Toque numa peça com anel dourado e depois numa casa verde ● — só as casas verdes são destinos possíveis; as casas sem marca estão vazias.</p><p><b>Captura obrigatória:</b> se houver captura, você é obrigado a capturar — pulando por cima da peça rival para a casa vazia logo atrás, para frente <b>ou para trás</b>. Capturas em sequência continuam no mesmo lance: depois de capturar, a mesma peça tem que continuar se puder capturar de novo.</p><p><b>Dama:</b> ao chegar na última fileira, a peça vira dama 👑 e passa a andar e capturar a qualquer distância na diagonal. A promoção encerra o lance (a dama não continua capturando no mesmo lance).</p><p><b>Empate:</b> se a mesma posição se repetir 3 vezes ou passarem 60 lances sem nenhuma captura, a partida empata. Também empata na hora por material insuficiente: se restarem só damas, 1 contra 1 ou 2 contra 2.</p><p><b>Contra a IA:</b> Fácil joga aleatório; Médio prefere capturas longas e promoção; Difícil evita deixar peça na mira do rival.</p>'},
  onca:{t:'Jogo da Onça — regras (simplificado)',b:'<p><b>Objetivo:</b> jogo tradicional brasileiro, assimétrico: 1 onça contra 14 cachorros.</p><p><b>Tabuleiro:</b> 31 pontos — uma grade 5×5 com um triângulo (a toca) na borda de baixo. A onça começa no <b>ponto central</b> da grade; os cachorros começam nas duas primeiras fileiras e nos 4 pontos externos da terceira.</p><p><b>A toca:</b> o triângulo é uma armadilha com poucas saídas — entrar nela é perigoso para a onça, que pode ficar presa lá dentro.</p><p><b>A onça:</b> anda 1 ponto por vez pelas linhas e captura pulando sobre um cachorro para um ponto vazio logo atrás (pode encadear capturas). Vence ao capturar <b>5 cachorros</b>. A onça começa jogando.</p><p><b>Os cachorros:</b> andam 1 ponto por vez pelas linhas e <b>não capturam</b>. Vencem ao cercar a onça até ela não ter nenhum lance legal.</p><p><b>Escolha o lado:</b> contra a IA, você escolhe ser a Onça ou os Cachorros. Em sala, o anfitrião (p1) é a onça e o outro jogador é os cachorros.</p><p><b>Empate:</b> se a mesma posição se repetir 3 vezes ou passarem 60 lances sem nenhuma captura, a partida empata.</p><p><b>Contra a IA:</b> a onça da IA prefere as capturas mais longas; os cachorros da IA tentam fechar as saídas da onça.</p>'},
@@ -83,7 +83,79 @@ function quizTopicOf(extra){return (extra&&QUIZ_TOPICS[extra.topic])?extra.topic
 function quizBank(s){const t=quizTopic(s);if(t==='biblia')return QZB;if(t==='geral')return QZ.concat(QZB);return QZ}
 function quizTopicLabel(s){const t=QUIZ_TOPICS[quizTopic(s)];return t.emoji+' '+t.nome}
 function quizCurrentIndex(s){const B=quizBank(s);if(s.qi!=null&&B[s.qi])return s.qi;return (s.q||0)%B.length}
-function quizDrawNext(s){const B=quizBank(s);let asked=Array.isArray(s.asked)?[...s.asked]:[];if(asked.length>=B.length)asked=[];let idx;do{idx=Math.floor(Math.random()*B.length)}while(asked.includes(idx));asked.push(idx);s.asked=asked;s.qi=idx;s.q=(s.q||0)+1;return idx}
+function quizDrawNext(s){const B=quizBank(s);let asked=Array.isArray(s.asked)?[...s.asked]:[];if(asked.length>=B.length)asked=[];let idx;do{idx=Math.floor(Math.random()*B.length)}while(asked.includes(idx));asked.push(idx);s.asked=asked;s.qi=idx;s.q=(s.q||0)+1;s.qAt=Date.now();
+// v31: sortear uma pergunta NOVA limpa o fechamento, a reivindicação e
+// as respostas da pergunta anterior. Isso importa no "Iniciar novo quiz"
+// e no Reiniciar, que constroem um estado novo e salvam com update():
+// o update() funde folha a folha, então um estado novo SEM essas chaves
+// deixaria o qClosed/qAdv/ans da partida anterior vivos — a pergunta 1
+// do novo quiz já nasceria fechada (e com os botões travados para quem
+// respondeu a última pergunta). O null vira delete no update.
+s.qClosed=null;s.qAdv=null;s.ans=null;return idx}
+// v31: corrida do Quiz — o primeiro acerto fecha a pergunta para todo
+// mundo e ela avança sozinha depois de uma pausa curta (não há mais o
+// botão "Próxima pergunta"). Marcadores no estado: s.qClosed={by,at}
+// (quem acertou) e s.qAdv={by,at} (reivindicação do avanço, com
+// expiração). s.qAt marca quando a pergunta foi sorteada: se ninguém
+// acertar e o tempo (60s) esgotar, a pergunta passa sem ponto.
+const QUIZ_ADV_MS=2500; // pausa para todo mundo ver o resultado antes de avançar
+const QUIZ_Q_TIMEOUT_MS=60000; // pergunta sem acerto passa sozinha após 60s
+const QUIZ_ADV_CLAIM_MS=10000; // reivindicação de avanço expira em 10s
+let QUIZ_ADV={sig:'',timer:null};
+function quizClosedInfo(r){
+ const s=r&&r.s;if(!s||s.qi==null)return null;
+ if(s.qClosed&&typeof s.qClosed==='object')return {by:s.qClosed.by||'',at:s.qClosed.at||0,marked:true,timeout:false};
+ // Sem acerto: fecha quando todos os jogadores da partida (chaves de
+ // s.pts, que nascem no início) já responderam — ou saíram da sala.
+ // Todos erraram: a pergunta passa sem ponto para ninguém.
+ const pts=Object.keys(s.pts||{}),ans=s.ans||{},pl=r.players||{};
+ if(pts.length&&pts.every(k=>ans[k]!=null||!pl[k]))return {by:'',at:0,marked:false,timeout:false};
+ // Tempo esgotado sem acerto: também fecha (a pergunta passa sem ponto).
+ if(s.qAt&&Date.now()-s.qAt>QUIZ_Q_TIMEOUT_MS)return {by:'',at:0,marked:false,timeout:true};
+ return null}
+// v31: no Node (suítes de teste sem relógio virtual), um timer pendente
+// seguraria o processo aberto até disparar; unref() deixa o processo
+// sair. No navegador setTimeout devolve número (sem unref) e nada muda.
+function quizTimer(fn,ms){const t=setTimeout(fn,ms);if(t&&typeof t.unref==='function')t.unref();return t}
+function quizMaybeAdvance(r){
+ try{
+  if(!r||r.g!=='quiz'||r.status!=='open'||!r.s||r.s.qi==null)return;
+  const info=quizClosedInfo(r);
+  const sig=rid+'|'+r.s.qi+'|'+(info?(info.by||'all'):'open');
+  if(QUIZ_ADV.sig===sig){
+   if(QUIZ_ADV.timer)return; // já agendado para este fechamento/pergunta
+   // O timer disparou e a pergunta continua fechada (quem reivindicou o
+   // avanço sumiu): tenta de novo depois do prazo da reivindicação.
+   const myRid=rid;
+   QUIZ_ADV.timer=quizTimer(()=>{QUIZ_ADV.timer=null;quizAdvanceAttempt(myRid)},QUIZ_ADV_CLAIM_MS);
+   return}
+  QUIZ_ADV.sig=sig;
+  if(QUIZ_ADV.timer)clearTimeout(QUIZ_ADV.timer);
+  const myRid=rid;
+  let delay=QUIZ_ADV_MS;
+  if(!info){ // pergunta aberta: acorda quando o tempo esgotar
+   const qAt=r.s.qAt||0;delay=qAt?Math.max(1000,QUIZ_Q_TIMEOUT_MS-(Date.now()-qAt)):QUIZ_Q_TIMEOUT_MS}
+  QUIZ_ADV.timer=quizTimer(()=>{QUIZ_ADV.timer=null;quizAdvanceAttempt(myRid)},delay);
+ }catch(e){}}
+async function quizAdvanceAttempt(myRid){
+ try{
+  if(myRid!==undefined&&myRid!==rid)return; // saiu da sala: cancela
+  const cur=rooms[rid];if(!cur||cur.g!=='quiz'||cur.status!=='open'||!cur.s)return;
+  if(cur.s.qi==null)return;
+  if(!quizClosedInfo(cur))return; // pergunta já avançou
+  // Reivindica o avanço: só um cliente avança. Reivindicação velha (o
+  // cliente sumiu no meio) expira e outro cliente assume.
+  const res=await R().child('s/qAdv').transaction(v=>{
+   if(!v||!v.at||Date.now()-(v.at||0)>QUIZ_ADV_CLAIM_MS)return {by:me.k,at:Date.now()};
+   return undefined});
+  if(!res||!res.committed)return; // outro cliente está avançando
+  // Releitura após reivindicar: a pergunta pode ter avançado nesse meio tempo.
+  const cur2=rooms[rid];if(!cur2||cur2.g!=='quiz'||cur2.status!=='open'||!cur2.s)return;
+  if(!quizClosedInfo(cur2)){await R().child('s/qAdv').set(null);return}
+  if((cur2.s.q||0)>=QUIZ_LEN){await R().child('s/qAdv').set(null);await finish();return}
+  const ns=clone(cur2.s);quizDrawNext(ns); // quizDrawNext limpa ans/qClosed/qAdv
+  await R().update(stateUpdate({s:ns}));
+ }catch(e){}}
 const AI_LEVELS={facil:'Fácil',medio:'Médio',dificil:'Difícil'};
 const WIN_LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const aiEmpty=b=>[...b].map((c,i)=>c==='-'?i:-1).filter(i=>i>=0);
@@ -378,6 +450,10 @@ function normalizeState(g,s){
  if(g==='quiz'){
   if(!s.ans||typeof s.ans!=='object')s.ans={};
   if(!Array.isArray(s.asked))s.asked=arrFrom(s.asked);
+  // v31: marcadores da corrida — formato errado de sala antiga some.
+  if(s.qClosed!=null&&typeof s.qClosed!=='object')delete s.qClosed;
+  if(s.qAdv!=null&&typeof s.qAdv!=='object')delete s.qAdv;
+  if(s.qAt!=null&&typeof s.qAt!=='number')delete s.qAt;
   // v29: tópico válido + qi dentro do banco DO TÓPICO (Bíblicas/Geral têm
   // tamanho diferente do de Natal — o teto antigo, QZ.length, cortava qi
   // válido de tópico bíblico/geral).
@@ -706,6 +782,10 @@ function render(){
  // Onça com você de cachorros, depois de um reinício. Só roda uma vez por
  // estado (AI_CATCH), para não jogar duas vezes o mesmo lance.
  if(rid&&rooms[rid])aiCatchUp(rooms[rid]);
+ // v31: Quiz em corrida — pergunta fechada (ou com o tempo esgotado)
+ // avança sozinha, com reivindicação anti-duplo-avanço (se o host dormir,
+ // outro cliente assume o avanço).
+ if(rid&&rooms[rid]){try{quizMaybeAdvance(rooms[rid])}catch(e){}}
  // v30: voz — saiu da sala (ou trocou de sala) desliga a voz da sala
  // antiga; dentro da sala, a sinalização anda a cada render. O indicador
  // de quem fala é repintado depois de cada patch do DOM.
@@ -965,17 +1045,21 @@ async function openPlay(g){
  const m=GAME_META[g];
  if(g==='livre')return openCreate(g,'mp',null);
  const lvlBtns=Object.entries(AI_LEVELS).map(([v,l])=>`<button type="button" class="seg-btn${v===aiLevel(g)?' sel':''}" data-lvl="${v}">${l}</button>`).join('');
- // Jogo da Onça: contra a IA, o jogador escolhe o lado antes de começar.
+ // v31: janela ÚNICA de escolha — aqui se decide Contra a IA ou sala
+ // online; no Quiz, o tópico (vale para solo e sala); nos outros jogos, a
+ // dificuldade da IA (vale só para Contra a IA); na Onça, o lado. A
+ // página do jogo só tem o botão "▶ Iniciar" (gameV) — os botões
+ // separados "Contra a IA" e "Abrir sala" saíram de lá.
  const aiBtn=g==='onca'
   ?`<button type="button" class="mode-opt" data-a="play-ai" data-g="onca" data-side="onca"><span class="mode-emoji">🐆</span><span><b>Ser a Onça</b><small>Você é a onça: capture 5 cachorros. A IA comanda os cachorros.</small></span></button>
   <button type="button" class="mode-opt" data-a="play-ai" data-g="onca" data-side="dog"><span class="mode-emoji">🐕</span><span><b>Ser os Cachorros</b><small>Você comanda os 14 cachorros: cerque a onça até ela não ter lance. A IA é a onça e começa.</small></span></button>`
   :`<button type="button" class="mode-opt" data-a="play-ai" data-g="${esc(g)}"><span class="mode-emoji">🤖</span><span><b>Contra a IA</b><small>Você contra a IA NatalZou, em 3 níveis. O placar do duelo fica salvo neste aparelho.</small></span></button>`;
  const body=`<p>Como você quer jogar <b>${esc(m.nome)}</b>?</p>
  <div class="mode-pick">
-  ${g==='quiz'?'':`${aiBtn}
-  <div class="dlg-field"><label>Nível da IA</label><div class="seg" id="playSeg">${lvlBtns}</div></div>`}
   ${g==='quiz'?`<div class="dlg-field"><label>Tópico das perguntas</label><div class="seg" id="topicSeg">${Object.entries(QUIZ_TOPICS).map(([v,t])=>`<button type="button" class="seg-btn${v===QUIZ_TOPIC_SEL?' sel':''}" data-topic="${v}">${t.emoji} ${t.nome}</button>`).join('')}</div><p class="mut">Natal: ${QZ.length} perguntas · Bíblicas: ${QZB.length} · Geral: mistura os dois bancos.</p></div>`:''}
-  <button type="button" class="mode-opt" data-a="play-mp" data-g="${esc(g)}"><span class="mode-emoji">👥</span><span><b>Abrir sala</b><small>Crie uma sala para jogar com a família e os amigos, na mesma sala ou à distância.</small></span></button>
+  ${g==='quiz'?'':`${aiBtn}
+  <div class="dlg-field"><label>Nível da IA</label><div class="seg" id="playSeg">${lvlBtns}</div><p class="mut">Vale só para "Contra a IA".</p></div>`}
+  <button type="button" class="mode-opt" data-a="play-mp" data-g="${esc(g)}"><span class="mode-emoji">👥</span><span><b>Sala online</b><small>Crie uma sala para jogar com a família e os amigos, na mesma sala ou à distância.</small></span></button>
   ${g==='quiz'?`<button type="button" class="mode-opt" data-a="play-solo" data-g="${esc(g)}"><span class="mode-emoji">🎄</span><span><b>Jogar sozinho</b><small>Responda as 20 perguntas no seu ritmo, sem sala.</small></span></button>`:''}
  </div>`;
  pendingPlay=g;await showDlg('Jogar — '+m.nome,body,[{v:'cancel',label:'Cancelar',cls:'ghost'}]);pendingPlay=null}
@@ -1200,7 +1284,7 @@ function gameV(g){
   <small>${r.status==='done'?'encerrada':'aberta'}, ${Object.keys(r.players||{}).length} jogador(es), host ${esc(r.host)}${r.grp&&G[r.grp]?', grupo '+esc(G[r.grp].name):''}</small></div>`).join('');
  return `<button class="ghost" data-a="back">← Voltar aos jogos</button>
  <article class="game-card" style="background:${m.grad}"><div class="game-emoji" aria-hidden="true">${m.emoji}</div><h3>${esc(m.nome)}</h3><p>${esc(m.desc)}</p><p class="game-tags"><span>${esc(m.tipo)}</span><span>${esc(m.jog)}</span></p></article>
- <p><button class="gold" data-a="play" data-g="${esc(g)}">🤖 Contra a IA</button> <button data-a="play-mp" data-g="${esc(g)}">👥 Abrir sala</button> <button class="ghost" data-a="rules" data-g="${esc(g)}">📖 Regras</button></p>
+ <p><button class="gold" data-a="play" data-g="${esc(g)}">▶ Iniciar</button> <button class="ghost" data-a="rules" data-g="${esc(g)}">📖 Regras</button></p>
  <h2>Salas abertas — ${esc(m.nome)}</h2>`+(rows||'<p class="mut">Nenhuma sala aberta para este jogo. Crie a primeira!</p>');
 }
 function meV(){
@@ -1323,11 +1407,14 @@ function quizV(r,P,s,done){
  const q=s.qi==null?null:quizBank(s)[quizCurrentIndex(s)],a=s.ans?.[me.k];
  let h=`<div class="card quiz-area">${Object.keys(P).map(k=>esc(P[k])+': <b>'+(s.pts?.[k]||0)+'</b>').join(' &nbsp; ')}</div><p class="mut">Tópico: ${quizTopicLabel(s)} · banco com ${quizBank(s).length} perguntas</p>`;
  if(done||!q)return h;
- h+=`<h3>Pergunta ${s.q||1} de ${QUIZ_LEN} · ${q[0]}</h3>`+q[1].map((o,i)=>`<button class="opt ${a!=null?(i===q[2]?'ok':i===a?'no':''):''}" data-a="ans" data-i="${i}" ${a!=null||!P[me.k]?'disabled':''}>${o}</button>`).join('');
- h+=helpDrawer('quiz',[`<p>Responderam ${Object.keys(s.ans||{}).length} de ${Object.keys(P).length}. Cada acerto vale 10 pontos. Banco com ${quizBank(s).length} perguntas (${quizTopicLabel(s)}) — ${(s.asked||[]).length} já sorteadas nesta partida, sem repetir.</p>`,'<p>Responda antes dos rivais — quem acerta ganha 10 pontos. A partida tem 20 perguntas e termina com o vencedor e o ranking.</p>']);
- // v21: "Próxima pergunta" na barra de ação (sempre visível) — antes ficava
- // no fim da página, abaixo das respostas e do rodapé.
- return h+(r.host===me.k?`<div class="action-bar"><button data-a="next">${(s.q||0)>=QUIZ_LEN?'🏁 Ver resultado':'Próxima pergunta'}</button></div>`:'');
+ // v31: corrida — o primeiro acerto fecha a pergunta para todo mundo
+ // (qClosed) e ela avança sozinha; sem acerto, fecha quando todos
+ // responderem ou o tempo esgotar. Não há mais botão "Próxima pergunta".
+ const closed=quizClosedInfo(r),show=closed||a!=null;
+ h+=`<h3>Pergunta ${s.q||1} de ${QUIZ_LEN} · ${q[0]}</h3>`+q[1].map((o,i)=>`<button class="opt ${show?(i===q[2]?'ok':i===a?'no':''):''}" data-a="ans" data-i="${i}" ${a!=null||closed||!P[me.k]?'disabled':''}>${o}</button>`).join('');
+ if(closed)h+=closed.by?`<p class="mut">✅ ${esc(P[closed.by]||closed.by)} acertou! A resposta certa é <b>${esc(q[1][q[2]])}</b>. Avançando…</p>`:`<p class="mut">${closed.timeout?'⏱️ Tempo esgotado!':'Ninguém acertou.'} A resposta certa é <b>${esc(q[1][q[2]])}</b>. Avançando…</p>`;
+ h+=helpDrawer('quiz',[`<p>Responderam ${Object.keys(s.ans||{}).length} de ${Object.keys(P).length}. Cada acerto vale 10 pontos. Banco com ${quizBank(s).length} perguntas (${quizTopicLabel(s)}) — ${(s.asked||[]).length} já sorteadas nesta partida, sem repetir.</p>`,'<p>Responda antes dos rivais — o primeiro acerto fecha a pergunta para todo mundo e vale 10 pontos. Se ninguém acertar, a pergunta passa quando todos responderem (ou em 60 segundos). A partida tem 20 perguntas e termina com o vencedor e o ranking.</p>']);
+ return h;
 }
 function velhaV(P,s,done){
  const b=s.b||'---------',mine=s.x===me.k?'X':s.o===me.k?'O':'';
@@ -3587,12 +3674,20 @@ document.addEventListener('click',async e=>{
   case'pt':return R().child('s/pts/'+k).transaction(v=>(v||0)+ +el.dataset.d);
   case'cu':{const v=await inputDlg('Outro valor','Pontos a somar (use − para tirar)',{type:'number',placeholder:'Ex.: 25 ou -10',ok:'Somar'});const d=parseInt(v);if(!isNaN(d))return R().child('s/pts/'+k).transaction(x=>(x||0)+d);return}
   case'addp':{const n=await inputDlg('Adicionar jogador ou time','Nome do jogador ou time',{placeholder:'Ex.: Time Vermelho',ok:'Adicionar'});if(n){const key='l'+Date.now().toString(36);return R().update({['players/'+key]:n.slice(0,20),['s/pts/'+key]:0})}return}
-  case'ans':{if(!r||r.status==='lobby'||r.status==='done'||r.s?.qi==null)return;await R().child('s/ans/'+me.k).set(i);if(i===quizBank(r.s)[quizCurrentIndex(r.s)][2])await R().child('s/pts/'+me.k).transaction(v=>(v||0)+10);return}
-  case'next':{if(!r||r.status==='lobby'||r.status==='done')return;
-   // v18: ao fim da 20ª pergunta não há 21ª — encerrar e mostrar vencedor
-   // + ranking em vez de sortear outra pergunta.
-   if((r.s?.q||0)>=QUIZ_LEN){await finish();return}
-   const s=clone(r.s);s.ans=null;quizDrawNext(s);await R().update(stateUpdate({s}));return}
+  case'ans':{if(!r||r.status==='lobby'||r.status==='done'||r.s?.qi==null)return;
+   // v31: corrida — quem já respondeu não responde de novo (antes, um
+   // segundo toque na resposta certa somava +10 outra vez) e pergunta já
+   // fechada não aceita mais resposta de ninguém.
+   if(r.s.ans?.[me.k]!=null||quizClosedInfo(r))return;
+   const correct=i===quizBank(r.s)[quizCurrentIndex(r.s)][2];
+   if(correct){
+    // Resposta + fechamento da pergunta num único update (atômico): os
+    // outros veem a pergunta fechada junto com a resposta — ninguém mais
+    // consegue responder. Os pontos chegam logo depois, na transação.
+    await R().update({['s/ans/'+me.k]:i,'s/qClosed':{by:me.k,at:Date.now()}});
+    await R().child('s/pts/'+me.k).transaction(v=>(v||0)+10);
+   }else await R().child('s/ans/'+me.k).set(i);
+   return}
   case'fin':return finish();
   case'gnew':{const n=await inputDlg('Criar grupo','Nome do grupo',{placeholder:'Ex.: Família Silva',ok:'Criar'});if(n)return db.ref('groups').push().set({name:n.slice(0,30),owner:me.k,created:TS,members:{[me.k]:Date.now()}});return}
   case'gopen':{const g=G[id];if(!g||!g.members?.[me.k]){toast('Você não faz parte deste grupo. Peça para participar.','err');return}groupPage=id;gamePage=null;lastPage=null;return render()}
