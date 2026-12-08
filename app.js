@@ -900,6 +900,17 @@ function voiceToggleMute(){
  VOICE.muted=!VOICE.muted;
  try{VOICE.stream.getAudioTracks().forEach(t=>{t.enabled=!VOICE.muted})}catch(e){}
  render()}
+function voiceTryPlay(el){
+ // O elemento de áudio remoto PRECISA de play() explícito: o `autoplay`
+ // do HTML não dispara quando a trilha chega segundos depois do toque
+ // (a ativação do usuário já expirou — regra contra autoplay do Chrome).
+ // Sem isso a conexão fica "conectada", o indicador mostra quem fala, mas
+ // nenhum som sai do alto-falante. A rejeição (autoplay bloqueado) é
+ // engolida aqui; o próximo toque tenta de novo (voiceResumeAudio).
+ try{el.muted=false;const pr=el.play();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
+function voiceResumeAudio(){
+ // Próximo toque do usuário retoma qualquer áudio remoto pausado.
+ try{for(const p of Object.keys(VOICE.audioEls)){const a=VOICE.audioEls[p];if(a&&a.paused)voiceTryPlay(a)}}catch(e){}}
 function voiceClosePeer(p){
  const pc=VOICE.pcs[p];if(pc){try{pc.close()}catch(e){}delete VOICE.pcs[p]}
  VOICE.offered.delete(p);
@@ -926,6 +937,7 @@ function voiceNewPC(p){
    let el=VOICE.audioEls[p];
    if(!el){el=document.createElement('audio');el.autoplay=true;try{el.playsInline=true}catch(e){}el.setAttribute('data-voice-audio',p);document.body.appendChild(el);VOICE.audioEls[p]=el}
    el.srcObject=stream;
+   voiceTryPlay(el);
    voiceAttachAnalyser(p,stream);
   }catch(e){}};
  pc.onconnectionstatechange=()=>{
@@ -3597,6 +3609,8 @@ document.addEventListener('click',async e=>{
  // v16: o primeiro toque do usuário desbloqueia o áudio (regra dos
  // navegadores contra autoplay). Sem tocar, sfx() é no-op.
  try{audioCtx()}catch(x){}
+ // v32: o mesmo toque retoma o áudio remoto da voz, se o autoplay o barrou.
+ try{voiceResumeAudio()}catch(x){}
  const dlgBtn=e.target.closest('[data-dlg]');
  if(dlgBtn){closeDlg(dlgBtn.dataset.dlg);return}
  const lvlBtn=e.target.closest('[data-lvl]');
