@@ -223,6 +223,18 @@ abaixo da carta, na célula (nunca por cima do valor — lição da v24). */
 .score-line b{background:rgba(0,0,0,.25);border-radius:999px;padding:6px 12px}
 .melds{font-size:.95rem;color:#eef5ef}
 .code-chip{display:inline-flex;gap:8px;align-items:center;background:rgba(0,0,0,.3);border:1px dashed var(--gold);border-radius:999px;padding:6px 12px;font-weight:700;letter-spacing:.12em}
+/* v30: lista de espera e voz na sala */
+.queue-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex-basis:100%;background:rgba(0,0,0,.25);border:2px solid rgba(255,255,255,.18);border-radius:12px;padding:8px 10px;margin:6px 0}
+.queue-row.me{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.queue-row b{font-size:.95rem}
+.queue-row small{color:var(--mut);font-size:.82rem}
+.queue-row span{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.voice-peers{display:flex;gap:8px;flex-wrap:wrap;flex-basis:100%;margin:10px 0}
+.voice-peer{flex:1 1 120px;min-width:120px;display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.25);border:2px solid rgba(255,255,255,.18);border-radius:14px;padding:8px 10px}
+.voice-peer.live{border-color:#7ee2a8}
+.voice-peer.speaking{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.voice-peer b{font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.voice-peer small{color:var(--mut);font-size:.82rem}
 .lock{font-size:.9rem}
 .turn-banner{background:rgba(242,193,78,.18);border:1px solid var(--gold);border-radius:12px;padding:10px 14px;margin:10px 0;font-weight:600}
 .turn-banner.flash{background:rgba(242,193,78,.42)}

@@ -311,13 +311,13 @@ function boot(k){
  offs.forEach(f=>f());offs=[];
  const L=(r,cb)=>{r.on('value',cb);offs.push(()=>r.off('value',cb))};
  L(db.ref('users'),s=>{U=s.val()||{};if(!U[k]||U[k].banned){out('Conta bloqueada ou inexistente.');return}me={k,...U[k]};render()});
- L(db.ref('rooms'),s=>{rooms=s.val()||{};Object.values(rooms).forEach(r=>{try{normalizeRoom(r)}catch(e){}});render()});
+ L(db.ref('rooms'),s=>{rooms=s.val()||{};ROOMS_LOADED=true;Object.values(rooms).forEach(r=>{try{normalizeRoom(r)}catch(e){}});render()});
  L(db.ref('history/'+k),s=>{H=s.val()||{};render()});
  L(db.ref('groups'),s=>{G=s.val()||{};render()});
  L(db.ref('stats'),s=>{ST=s.val()||{};render()});
  L(db.ref('gstats'),s=>{GS=s.val()||{};render()});
 }
-function out(m){offs.forEach(f=>f());offs=[];me=null;rid=null;
+function out(m){if(VOICE.on)voiceStop(VOICE.rid);offs.forEach(f=>f());offs=[];me=null;rid=null;
  if(A.currentUser)db.ref('sessions/'+A.currentUser.uid).remove();
  $('#main').hidden=true;$('#auth').hidden=false;say(m||'');$('#p').value=$('#p2').value=''}
 // --- Assentos v10: até 4 jogadores (p1..p4). Salas da v9 (só p1/p2) seguem
@@ -642,6 +642,9 @@ function patchView(html){
 // v19: sala para a qual a mesa já foi rolada ao centro (uma vez por
 // entrada). Volta a null ao sair da sala, para rolar de novo ao reentrar.
 let LAST_SCROLLED_RID=null;
+// v30: último estado de assento/fila deste aparelho — para avisar quem
+// estava na fila e sentou na partida (transição fila → assento).
+let LAST_SEAT={rid:null,seated:false,queued:false};
 function render(){
  if(!me)return;
  if(rid&&!rooms[rid])rid=null;
@@ -703,6 +706,21 @@ function render(){
  // Onça com você de cachorros, depois de um reinício. Só roda uma vez por
  // estado (AI_CATCH), para não jogar duas vezes o mesmo lance.
  if(rid&&rooms[rid])aiCatchUp(rooms[rid]);
+ // v30: voz — saiu da sala (ou trocou de sala) desliga a voz da sala
+ // antiga; dentro da sala, a sinalização anda a cada render. O indicador
+ // de quem fala é repintado depois de cada patch do DOM.
+ if(VOICE.on&&VOICE.rid&&VOICE.rid!==rid)voiceStop(VOICE.rid);
+ else if(VOICE.on&&rid&&rooms[rid]){try{voiceSync(rooms[rid])}catch(e){}}
+ if(rid&&rooms[rid])voicePaintSpeaking();
+ // v30: quem estava na fila e sentou na partida (reinício) é avisado.
+ if(rid&&rooms[rid]){
+  const rr=rooms[rid],seatedNow=roomSeatedKeys(rr).includes(me.k),queuedNow=queueOf(rr).includes(me.k);
+  if(LAST_SEAT.rid===rid&&LAST_SEAT.queued&&!LAST_SEAT.seated&&seatedNow&&rr.status==='open')toast('Sua vez! Você entrou na partida 🎉','ok');
+  LAST_SEAT={rid,seated:seatedNow,queued:queuedNow};
+ }else if(!rid)LAST_SEAT={rid:null,seated:false,queued:false};
+ // v30: link de convite ?sala= — processa uma vez, depois do login e com
+ // as salas carregadas (o processInvite consome o PENDING_INVITE).
+ if(PENDING_INVITE)processInvite();
  for(const[id,r]of Object.entries(rooms))if(r.status==='done'&&r.players?.[me.k]&&!r.saved?.[me.k]&&!SV.has(id)){
   SV.add(id);const w=r.winner===me.k,up=v=>({name:me.name,p:(v?.p||0)+1,w:(v?.w||0)+(w?1:0)});
   db.ref(`rooms/${id}/saved/${me.k}`).set(true);
@@ -712,6 +730,234 @@ function render(){
  for(const[id,r]of Object.entries(rooms))if(r.status==='done'&&r.s?.ai&&r.host===me.k&&!AI_DONE.has(id)){
   AI_DONE.add(id);
   if(r.winner==='empate')aiRecord(r.g,'draw');else if(r.winner===me.k)aiRecord(r.g,'win');else if(String(r.winner||'').indexOf('ia')===0)aiRecord(r.g,'loss')}
+}
+
+// --- Link de convite (v30): ?sala=<id da sala ou código de 6 letras> ---
+// O identificador do link é o rid (a chave da sala no Firebase): ele existe
+// para TODAS as salas (públicas, privadas e antigas) e é único. O código de
+// 6 letras só existe nas salas privadas, então o leitor também aceita o
+// código (para links curtos digitados à mão), mas o botão "Copiar link"
+// sempre gera o link com o rid. O service worker não quebra isso: a
+// navegação (HTML) é network-first, e o parâmetro vive só na URL.
+let PENDING_INVITE=null,ROOMS_LOADED=false;
+function inviteCodeFromURL(search){
+ try{
+  const s=search!=null?search:((typeof location!=='undefined'&&location.search)||'');
+  const m=String(s).match(/[?&]sala=([^&#]*)/);
+  if(!m)return null;
+  const v=decodeURIComponent(m[1].replace(/\+/g,' ')).trim().toUpperCase();
+  return v||null}catch(e){return null}}
+try{PENDING_INVITE=inviteCodeFromURL()}catch(e){PENDING_INVITE=null}
+function inviteLinkFor(id){
+ try{
+  const o=(typeof location!=='undefined'&&location.origin)?location.origin:'';
+  const p=(typeof location!=='undefined'&&location.pathname)?location.pathname:'/';
+  return (o||'')+p+'?sala='+encodeURIComponent(id)}catch(e){return '?sala='+encodeURIComponent(id)}}
+function resolveInvite(code){
+ if(!code)return null;
+ const c=String(code).trim();if(!c)return null;
+ if(rooms[c])return c;
+ const up=c.toUpperCase();
+ const found=Object.entries(rooms).find(([id,r])=>r.private&&String(r.code||'').toUpperCase()===up);
+ return found?found[0]:null}
+async function processInvite(){
+ if(!PENDING_INVITE||!me||!ROOMS_LOADED)return;
+ const code=PENDING_INVITE;PENDING_INVITE=null;
+ try{const h=(typeof window!=='undefined')?window.history:null;if(h&&h.replaceState)h.replaceState(null,'',(typeof location!=='undefined'&&location.pathname)||'/')}catch(e){}
+ const id=resolveInvite(code);
+ if(!id){toast('Link de convite inválido: essa sala não existe mais.','err');return}
+ const st=await joinRoom(id);
+ if(st==='ok')toast('Você entrou na sala pelo convite!','ok');
+ // 'cheia'/'grupo' já avisaram dentro do joinRoom.
+}
+// --- Chat de voz (v30): WebRTC ponto a ponto, sem servidor de mídia e sem
+// custo. A sinalização (oferta/resposta/candidatos ICE) viaja pelo Realtime
+// Database que o app já usa, em rooms/<rid>/voice/<de>/to/<para>/... —
+// dados efêmeros, apagados ao sair da sala, e cobertos pela regra de escrita
+// de rooms/$r que já existe (qualquer usuário com sessão pode escrever sob
+// uma sala existente). Só STUN público e gratuito (Google); NENHUM TURN
+// (relé pago): em redes restritas a voz pode não conectar — aí o painel
+// mostra "voz indisponível nesta rede" em vez de silêncio misterioso.
+// Regras de conexão: quem tem a chave menor inicia a oferta (evita oferta
+// dupla); espectadores também falam e ouvem (a voz é da sala, não do
+// assento). Nada é gravado nem armazenado. O microfone só é pedido quando
+// o jogador liga a voz — nunca na entrada da sala.
+const VOICE_ICE=[{urls:'stun:stun.l.google.com:19302'}];
+const VOICE_HELLO_TTL=90000,VOICE_BEAT_MS=20000;
+let VOICE={on:false,muted:false,state:'off',stream:null,pcs:{},seen:new Set(),offered:new Set(),speaking:new Set(),analysers:{},audioEls:{},failedPeers:new Set(),timer:null,lastBeat:0,rid:null};
+function voiceSupported(){try{return (typeof RTCPeerConnection!=='undefined')&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)}catch(e){return false}}
+function voiceRef(id){const r=id||rid;return r?db.ref('rooms/'+r+'/voice'):null}
+function voicePeers(r){return Object.keys(r.players||{}).filter(k=>k!==me.k&&!isAiKey(k))}
+function voiceIsLive(v){return !!(v&&v.hello&&(Date.now()-(v.hello.at||0)<VOICE_HELLO_TTL))}
+async function voiceStart(){
+ if(!me||!rid)return;
+ if(!voiceSupported()){VOICE.state='unsupported';render();return}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  VOICE.stream=stream;VOICE.on=true;VOICE.muted=false;VOICE.state='on';VOICE.failedPeers=new Set();VOICE.rid=rid;VOICE.lastBeat=0;
+  await voiceRef().child(me.k+'/hello').set({at:Date.now()});
+  VOICE.timer=setTimeout(voiceSampleTick,500);
+  voiceSync(rooms[rid]);
+  render();
+ }catch(e){
+  VOICE.on=false;VOICE.stream=null;
+  VOICE.state=(e&&e.name==='NotAllowedError')?'denied':(e&&e.name==='NotFoundError')?'no-mic':'failed';
+  render()}}
+async function voiceStop(roomId){
+ const id=roomId||VOICE.rid||rid;
+ VOICE.on=false;VOICE.state='off';VOICE.muted=false;VOICE.rid=null;
+ for(const p of Object.keys(VOICE.pcs))voiceClosePeer(p);
+ VOICE.seen=new Set();VOICE.offered=new Set();VOICE.speaking=new Set();VOICE.analysers={};
+ for(const p of Object.keys(VOICE.audioEls)){try{VOICE.audioEls[p].remove()}catch(e){}}
+ VOICE.audioEls={};
+ if(VOICE.stream){try{VOICE.stream.getTracks().forEach(t=>{try{t.stop()}catch(e){}})}catch(e){}}
+ VOICE.stream=null;
+ if(VOICE.timer){try{clearTimeout(VOICE.timer)}catch(e){}VOICE.timer=null}
+ if(id&&me){try{await voiceRef(id).child(me.k).remove()}catch(e){}}
+ render()}
+function voiceToggleMute(){
+ if(!VOICE.on||!VOICE.stream)return;
+ VOICE.muted=!VOICE.muted;
+ try{VOICE.stream.getAudioTracks().forEach(t=>{t.enabled=!VOICE.muted})}catch(e){}
+ render()}
+function voiceClosePeer(p){
+ const pc=VOICE.pcs[p];if(pc){try{pc.close()}catch(e){}delete VOICE.pcs[p]}
+ VOICE.offered.delete(p);
+ const el=VOICE.audioEls[p];if(el){try{el.remove()}catch(e){}delete VOICE.audioEls[p]}
+ if(VOICE.analysers[p])delete VOICE.analysers[p];
+ VOICE.speaking.delete(p)}
+function voicePeerFailed(p){
+ VOICE.failedPeers.add(p);
+ voiceClosePeer(p);
+ // Se TODOS os pares falharam, a voz fica indisponível nesta rede.
+ try{
+  const r=rooms[VOICE.rid||rid];
+  if(VOICE.on&&r){const ps=voicePeers(r);if(ps.length&&ps.every(x=>VOICE.failedPeers.has(x)))VOICE.state='failed'}
+ }catch(e){}
+ render()}
+function voiceNewPC(p){
+ const pc=new RTCPeerConnection({iceServers:VOICE_ICE});
+ pc.onicecandidate=ev=>{
+  if(ev&&ev.candidate){try{voiceRef().child(me.k+'/to/'+p+'/cands').push().set({candidate:ev.candidate,at:Date.now()})}catch(e){}}};
+ pc.ontrack=ev=>{
+  try{
+   const stream=(ev.streams&&ev.streams[0])||null;
+   if(!stream)return;
+   let el=VOICE.audioEls[p];
+   if(!el){el=document.createElement('audio');el.autoplay=true;try{el.playsInline=true}catch(e){}el.setAttribute('data-voice-audio',p);document.body.appendChild(el);VOICE.audioEls[p]=el}
+   el.srcObject=stream;
+   voiceAttachAnalyser(p,stream);
+  }catch(e){}};
+ pc.onconnectionstatechange=()=>{
+  try{const st=pc.connectionState;
+   if(st==='failed')voicePeerFailed(p);
+   else if(st==='connected')VOICE.failedPeers.delete(p);
+  }catch(e){}};
+ return pc}
+async function voiceMakeOffer(p){
+ if(!VOICE.stream||VOICE.pcs[p])return;
+ const pc=voiceNewPC(p);
+ VOICE.pcs[p]=pc;VOICE.offered.add(p);
+ try{
+  VOICE.stream.getTracks().forEach(t=>{try{pc.addTrack(t,VOICE.stream)}catch(e){}});
+  const offer=await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await voiceRef().child(me.k+'/to/'+p+'/offer').set({type:'offer',sdp:offer.sdp,at:Date.now()});
+ }catch(e){voicePeerFailed(p)}}
+async function voiceHandleRemote(p,mine){
+ if(!VOICE.on)return;
+ if(mine.offer&&!VOICE.seen.has('offer:'+p)&&!VOICE.pcs[p]){
+  VOICE.seen.add('offer:'+p);
+  try{
+   const pc=voiceNewPC(p);VOICE.pcs[p]=pc;
+   VOICE.stream.getTracks().forEach(t=>{try{pc.addTrack(t,VOICE.stream)}catch(e){}});
+   await pc.setRemoteDescription({type:'offer',sdp:mine.offer.sdp});
+   const ans=await pc.createAnswer();
+   await pc.setLocalDescription(ans);
+   await voiceRef().child(me.k+'/to/'+p+'/answer').set({type:'answer',sdp:ans.sdp,at:Date.now()});
+  }catch(e){voicePeerFailed(p)}}
+ if(mine.answer&&!VOICE.seen.has('answer:'+p)){
+  VOICE.seen.add('answer:'+p);
+  try{const pc=VOICE.pcs[p];if(pc)await pc.setRemoteDescription({type:'answer',sdp:mine.answer.sdp})}catch(e){voicePeerFailed(p)}}
+ if(mine.cands){
+  for(const [cid,c] of Object.entries(mine.cands)){
+   if(VOICE.seen.has('cand:'+p+':'+cid))continue;
+   VOICE.seen.add('cand:'+p+':'+cid);
+   try{const pc=VOICE.pcs[p];if(pc&&c&&c.candidate)await pc.addIceCandidate(c.candidate)}catch(e){}
+  }}}
+function voiceSync(r){
+ if(!VOICE.on||!r||!me)return;
+ if(!voiceSupported())return;
+ const now=Date.now();
+ // Presença: renova o hello a cada ~20s — sem isso, um hello de quem fechou
+ // o app ficaria para sempre e os outros achariam que ele ainda está na voz.
+ if(!VOICE.lastBeat||now-VOICE.lastBeat>VOICE_BEAT_MS){VOICE.lastBeat=now;try{voiceRef().child(me.k+'/hello').set({at:now})}catch(e){}}
+ const peers=voicePeers(r);
+ for(const p of peers){
+  const sig=(r.voice||{})[p]||{};
+  if(!voiceIsLive(sig)){voiceClosePeer(p);continue}
+  // Eu inicio a oferta quando minha chave é menor (evita oferta dupla).
+  if(me.k<p&&!VOICE.pcs[p]&&!VOICE.offered.has(p))voiceMakeOffer(p);
+  const mine=sig.to&&sig.to[me.k];
+  if(mine)voiceHandleRemote(p,mine);
+ }
+ // Fecha conexões de quem saiu da sala.
+ for(const p of Object.keys(VOICE.pcs))if(!peers.includes(p))voiceClosePeer(p);
+}
+// --- Indicador de quem está falando (v30): o volume de cada fluxo é lido
+// localmente com AnalyserNode — nada vai ao Firebase. A classe 'speaking'
+// é aplicada direto no DOM (fora do HTML do render), para não reconstruir
+// a view a cada mudança de volume.
+function voiceAttachAnalyser(p,stream){
+ try{
+  const ctx=audioCtx();if(!ctx||!ctx.createAnalyser||!ctx.createMediaStreamSource)return;
+  const src=ctx.createMediaStreamSource(stream);
+  const an=ctx.createAnalyser();an.fftSize=512;src.connect(an);
+  VOICE.analysers[p]={an,buf:new Uint8Array(an.fftSize)};
+ }catch(e){}}
+function voiceSampleLevels(){
+ try{
+  for(const p of Object.keys(VOICE.analysers)){
+   const a=VOICE.analysers[p];if(!a||!a.an.getByteTimeDomainData)continue;
+   a.an.getByteTimeDomainData(a.buf);
+   let sum=0;for(let i=0;i<a.buf.length;i++){const v=(a.buf[i]-128)/128;sum+=v*v}
+   voiceMarkSpeaking(p,Math.sqrt(sum/a.buf.length)>0.02)}
+ }catch(e){}}
+function voiceSampleTick(){
+ if(!VOICE.on)return;
+ voiceSampleLevels();
+ // Meu microfone também entra no indicador.
+ try{if(VOICE.stream&&!VOICE.analysers.me)voiceAttachAnalyser('me',VOICE.stream)}catch(e){}
+ VOICE.timer=setTimeout(voiceSampleTick,500)}
+function voiceMarkSpeaking(p,on){
+ if(on)VOICE.speaking.add(p);else VOICE.speaking.delete(p);
+ voicePaintSpeaking()}
+function voicePaintSpeaking(){
+ try{
+  document.querySelectorAll('[data-voice-peer]').forEach(el=>{
+   el.classList.toggle('speaking',VOICE.speaking.has(el.dataset.voicePeer))});
+ }catch(e){}}
+function voiceV(r){
+ if(!r||r.s?.ai||!me)return '';
+ const peers=voicePeers(r);
+ const st=VOICE.state;
+ let statusTxt='';
+ if(st==='on')statusTxt=VOICE.muted?'🎙️ Voz ligada · você está mudo':'🎙️ Voz ligada · falando com a sala';
+ else if(st==='failed')statusTxt='⚠️ Voz indisponível nesta rede — a conexão direta não funcionou aqui.';
+ else if(st==='denied')statusTxt='⚠️ Microfone não permitido — libere o microfone nas configurações do navegador para falar.';
+ else if(st==='no-mic')statusTxt='⚠️ Nenhum microfone encontrado neste aparelho.';
+ else if(st==='unsupported')statusTxt='⚠️ Voz não suportada neste navegador/aparelho.';
+ else statusTxt='🎙️ Voz desligada — ligue para falar com quem está na sala.';
+ const btns=VOICE.on
+  ?`<button data-a="voice-toggle">🎙️ Desligar voz</button> <button data-a="voice-mute">${VOICE.muted?'🔇 Mudo':'🔊 Com som'}</button>`
+  :`<button data-a="voice-toggle">🎙️ Ligar voz</button>`;
+ const rows=peers.map(p=>{
+  const live=voiceIsLive((r.voice||{})[p]);
+  const failed=VOICE.failedPeers.has(p);
+  const nm=esc((r.players||{})[p]||p);
+  return `<div class="voice-peer${live?' live':''}" data-voice-peer="${esc(p)}"><b>${nm}</b><small>${live?'🎙️ na voz':failed?'⚠️ sem conexão':'sem voz'}</small></div>`}).join('');
+ const meRow=`<div class="voice-peer${VOICE.on?' live':''}" data-voice-peer="me"><b>Você</b><small>${VOICE.on?(VOICE.muted?'🔇 mudo':'🎙️ falando'):'voz desligada'}</small></div>`;
+ return `<div class="card voice-card"><b>🎙️ Voz na sala</b><span>${btns}</span><small>${esc(statusTxt)}</small><div class="voice-peers">${meRow}${rows}</div><small class="mut">A voz vai direto de um celular para o outro, sem servidor. Em algumas redes a conexão direta pode não funcionar.</small></div>`;
 }
 
 // --- Fluxo de entrada no jogo ---
@@ -795,6 +1041,25 @@ async function createFromDlg(g,mode,level){
  if(priv)toast('Sala privada criada! Código: '+code,'ok');
  else toast('Sala criada. Bom jogo!','ok')}
 function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=A[Math.floor(Math.random()*A.length)];return c}
+// v30: entrar numa sala (usado pela lista de salas e pelo link de convite
+// ?sala=). Devolve 'ok' | 'cheia' | 'grupo' | 'sumiu'. Os avisos (toasts)
+// ficam aqui, para os dois caminhos avisarem do mesmo jeito.
+async function joinRoom(id){
+ const x=rooms[id];if(!x)return 'sumiu';
+ const P=x.players||{};
+ if(x.grp&&!G[x.grp]?.members?.[me.k]){toast('Essa sala é de um grupo do qual você não faz parte.','err');return 'grupo'}
+ if(!P[me.k]&&x.status!=='done'){
+  if(x.s?.ai){rid=id;SEL=new Set();ORGANIZE=false;render();return 'ok'}
+  if(x.g==='velha'&&Object.keys(P).length>=2){toast('Sala cheia (2 jogadores).','err');return 'cheia'}
+  const u={['players/'+me.k]:me.name};
+  if(x.g==='velha')u['s/o']=me.k;
+  else if(SEAT_GAMES.includes(x.g)){
+   if(x.status==='lobby'){const free=SEATS.slice(0,maxSeats(x.g)).find(y=>!x.s?.[y]);if(!free){toast('Essa sala já está cheia.','err');return 'cheia'}u['s/'+free]=me.k}
+   else if(x.s?.hands||x.status==='open'){/* jogo já começou: entra só para assistir */}
+   else{const free=SEATS.slice(0,maxSeats(x.g)).find(y=>!x.s?.[y]);if(!free){toast('Essa sala já está cheia.','err');return 'cheia'}u['s/'+free]=me.k}}
+  else u['s/pts/'+me.k]=0;
+  await db.ref('rooms/'+id).update(u)}
+ rid=id;SEL=new Set();ORGANIZE=false;render();return 'ok'}
 async function openJoinCode(){
  const v=await inputDlg('Entrar com código','Código da sala',{placeholder:'Ex.: K7M2Q9',ok:'Entrar',max:10});
  if(!v)return;const code=v.toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -815,14 +1080,89 @@ async function openJoinCode(){
  rid=id;render();toast('Você entrou na sala!','ok')}
 // Cria uma sala de um jogo (usado pelos cards e pelos modais).
 async function createRoom(g,mode,level){return createFromDlg(g,mode,level)}
+// --- Lista de espera (v30): r.queue é a lista de chaves de usuário em
+// ordem, no nível da sala (não dentro de s, para sobreviver ao reinício
+// da partida). Só vale para jogos com assentos (SEAT_GAMES); no Quiz não
+// há assentos limitados no meio da partida, então a fila não se aplica.
+// As mudanças usam transaction no caminho da fila (operação pura sobre o
+// valor atual), para duas pessoas não se sobrescreverem ao entrar juntas.
+function queueOf(r){
+ const q=r&&r.queue;
+ if(Array.isArray(q))return q.filter(k=>typeof k==='string'&&k);
+ if(q&&typeof q==='object')return Object.keys(q).sort((a,b)=>+a-+b).map(k=>q[k]).filter(k=>typeof k==='string'&&k);
+ return []}
+function queueRef(id){return db.ref('rooms/'+id+'/queue')}
+async function queueJoin(){
+ if(!rid||!me)return;const r=rooms[rid];
+ if(!r||r.s?.ai||!SEAT_GAMES.includes(r.g))return;
+ if(roomSeatedKeys(r).includes(me.k))return; // quem já está jogando não entra na fila
+ await queueRef(rid).transaction(cur=>{const a=Array.isArray(cur)?cur.filter(k=>typeof k==='string'&&k):[];if(!a.includes(me.k))a.push(me.k);return a});
+ toast('Você entrou na fila!','ok')}
+async function queueLeave(){
+ if(!rid||!me)return;
+ await queueRef(rid).transaction(cur=>{const a=Array.isArray(cur)?cur.filter(k=>typeof k==='string'&&k):[];return a.filter(k=>k!==me.k)});
+ toast('Você saiu da fila.','ok')}
+async function queueMove(key,dir){ // dir -1 sobe, +1 desce — só o anfitrião
+ if(!rid||!me)return;const r=rooms[rid];
+ if(!r||r.host!==me.k)return;
+ await queueRef(rid).transaction(cur=>{const a=Array.isArray(cur)?cur.filter(k=>typeof k==='string'&&k):[];const i=a.indexOf(key);if(i<0)return a;const j=i+dir;if(j<0||j>=a.length)return a;[a[i],a[j]]=[a[j],a[i]];return a})}
+async function queuePickNext(key){ // anfitrião põe alguém como próximo da fila (vai para a frente)
+ if(!rid||!me)return;const r=rooms[rid];
+ if(!r||r.host!==me.k)return;
+ await queueRef(rid).transaction(cur=>{const a=Array.isArray(cur)?cur.filter(k=>typeof k==='string'&&k):[];const i=a.indexOf(key);if(i<0)return a;a.splice(i,1);a.unshift(key);return a})}
+// Assentos ocupados agora (chaves de usuário): p1..p4 nos jogos com
+// assentos; X/O no Jogo da Velha.
+function roomSeatedKeys(r){
+ const s=r.s||{};
+ if(r.g==='velha')return [s.x,s.o].filter(k=>typeof k==='string'&&k);
+ if(SEAT_GAMES.includes(r.g))return seatList(s).map(x=>s[x]).filter(k=>typeof k==='string'&&k);
+ return []}
+// v30: assentos do reinício — primeiro quem já jogava e continua na sala
+// (na ordem dos assentos), depois a fila em ordem, depois os demais da
+// sala (na ordem em que o Firebase devolve os jogadores), até maxSeats.
+// Devolve {seats, queue}: a fila nova já sem quem sentou e sem quem saiu
+// da sala. Quem ficou de fora continua na fila para a próxima partida.
+function computeRestartSeats(r){
+ const P=r.players||{},ms=maxSeats(r.g);
+ const seated=roomSeatedKeys(r).filter(k=>P[k]);
+ const q=queueOf(r).filter(k=>P[k]&&!seated.includes(k));
+ const rest=Object.keys(P).filter(k=>!seated.includes(k)&&!q.includes(k));
+ const seats=[...seated,...q,...rest].slice(0,ms);
+ const newQueue=q.filter(k=>!seats.includes(k));
+ return {seats,queue:newQueue}}
+function queueV(r){
+ if(!r||r.s?.ai||!SEAT_GAMES.includes(r.g))return '';
+ const P=r.players||{};
+ const seated=new Set(roomSeatedKeys(r));
+ const q=queueOf(r).filter(k=>P[k]);
+ const specs=Object.keys(P).filter(k=>!seated.has(k)&&!isAiKey(k));
+ if(!q.length&&!specs.length)return '';
+ if(r.status==='lobby'&&!q.length)return '';
+ const isHost=r.host===me.k;
+ const myQ=q.indexOf(me.k);
+ const mySeat=seated.has(me.k);
+ let h=`<div class="card queue-card"><b>⏳ Lista de espera</b>`;
+ if(!mySeat&&r.status!=='lobby'){
+  h+=myQ>=0
+   ?`<span><button data-a="queue-leave">Sair da fila</button></span><small>⭐ Você é o ${myQ+1}º da fila — quando um lugar vagar no reinício, você entra na partida.</small>`
+   :`<span><button data-a="queue-join">Entrar na fila</button></span><small>Quem está assistindo entra na fila; no reinício, os lugares vagos vão para a fila em ordem.</small>`}
+ if(q.length){
+  h+=q.map((k,i)=>{
+   const mine=k===me.k;
+   return `<div class="queue-row${mine?' me':''}"><b>${i+1}º ${esc(P[k]||k)}</b>${mine?'<small>⭐ você</small>':''}${isHost?`<span><button class="ghost" data-a="queue-up" data-k="${esc(k)}" ${i===0?'disabled':''}>⬆️ Subir</button> <button class="ghost" data-a="queue-down" data-k="${esc(k)}" ${i===q.length-1?'disabled':''}>⬇️ Descer</button> <button class="gold" data-a="queue-next" data-k="${esc(k)}">▶ Próximo</button></span>`:''}</div>`}).join('');
+  if(isHost)h+=`<small class="mut">O anfitrião pode reordenar a fila ou escolher quem é o próximo.</small>`;
+ }else h+=`<small class="mut">Fila vazia.</small>`;
+ return h+'</div>'}
 async function restartRoom(){
  const r=rooms[rid];if(!r)return;
  if(!await confirmDlg('Reiniciar a partida?','Os pontos e o progresso serão zerados e o jogo será reembaralhado.','Reiniciar'))return;
- // Preserva os assentos (p1..p4, X/O) ao reiniciar — só o jogo é reembaralhado.
- // Se a sala é antiga e não tem estado, os assentos vêm dos jogadores.
- // No Jogo da Onça, preserva também o lado escolhido (onça/cachorros).
- const seatsFromState=SEAT_GAMES.includes(r.g)?seatList(r.s):null;
- const seats=(seatsFromState&&seatsFromState.length?seatsFromState.map(x=>r.s[x]):Object.keys(r.players||{}).slice(0,maxSeats(r.g)));
+ // v30: os assentos vão primeiro para quem já jogava e continua na sala,
+ // depois para a fila em ordem, depois para os demais da sala, até
+ // maxSeats — quem estava assistindo entra na próxima partida. A fila
+ // nova (sem quem sentou) vai no mesmo update; fila vazia vira null
+ // (apaga o nó, como o saved:null). No Jogo da Onça, preserva também o
+ // lado escolhido (onça/cachorros).
+ const {seats,queue}=computeRestartSeats(r);
  const s=initialState(r.g,r.s?.mode||(r.s?.ai?'ai':'mp'),r.s?.aiLevel||aiLevel(r.g),seats.length?seats:undefined,r.g==='quiz'?{topic:r.s?.topic}:r.g==='onca'?{side:r.s?.side}:undefined);
  // v18: o update() do Firebase funde folha a folha — o estado novo NÃO
  // apaga sozinho as chaves que só existiam no estado antigo. A partida
@@ -832,12 +1172,12 @@ async function restartRoom(){
  // da primeira partida). O null vira delete de s/_winner no update.
  s._winner=null;
  if(SEAT_GAMES.includes(r.g)&&r.g!=='onca'){s.turn='p1'} // na Onça, a vez é de quem é a onça
- if(r.g==='velha'){s.x=(r.s&&r.s.x)||r.host;s.o=(r.s&&r.s.ai)?'ia':((r.s&&r.s.o)||'')}
+ if(r.g==='velha'){s.x=seats[0]||r.host;s.o=seats[1]||''}
  if(r.g==='quiz'){s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0)}
  if(r.g==='livre'||GAMES[r.g][1]==='placar'){s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0)}
  // Mantém os jogadores e o modo; zera o placar do duelo local só se for IA? Não: mantém o histórico do duelo.
  SV.delete(rid);AI_DONE.delete(rid);SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;
- await R().update(stateUpdate({status:'open',winner:null,saved:null,s}));toast('Partida reiniciada!','ok')}
+ await R().update(stateUpdate({status:'open',winner:null,saved:null,s,queue:queue.length?queue:null}));toast('Partida reiniciada!','ok')}
 function homeV(){
  const n=new Date(),y=n.getFullYear(),d=t=>Math.max(0,Math.ceil((t-n)/864e5));
  const cards=Object.entries(GAMES).map(([k,g])=>{const m=GAME_META[k]||{emoji:'🎄',grad:'linear-gradient(135deg,#1c4a34,#123524)',nome:g[0],desc:'',tipo:g[1],jog:''};
@@ -856,7 +1196,7 @@ function gameV(g){
  if(!m)return homeV();
  const list=Object.entries(rooms).filter(([id,r])=>r.g===g&&!r.private&&(!r.grp||G[r.grp]?.members?.[me.k])).sort((a,b)=>(b[1].created||0)-(a[1].created||0));
  const rows=list.map(([id,r])=>
-  `<div class="card"><b>${esc(r.name)}</b><span><button data-a="go" data-id="${esc(id)}">${r.status==='done'?'Ver':'Entrar'}</button>${r.host===me.k||me.role==='admin'?`<button class="ghost" data-a="del" data-id="${esc(id)}">Apagar</button>`:''}</span>
+  `<div class="card"><b>${esc(r.name)}</b><span><button data-a="go" data-id="${esc(id)}">${r.status==='done'?'Ver':'Entrar'}</button><button class="ghost" data-a="copy-link" data-id="${esc(id)}">🔗</button>${r.host===me.k||me.role==='admin'?`<button class="ghost" data-a="del" data-id="${esc(id)}">Apagar</button>`:''}</span>
   <small>${r.status==='done'?'encerrada':'aberta'}, ${Object.keys(r.players||{}).length} jogador(es), host ${esc(r.host)}${r.grp&&G[r.grp]?', grupo '+esc(G[r.grp].name):''}</small></div>`).join('');
  return `<button class="ghost" data-a="back">← Voltar aos jogos</button>
  <article class="game-card" style="background:${m.grad}"><div class="game-emoji" aria-hidden="true">${m.emoji}</div><h3>${esc(m.nome)}</h3><p>${esc(m.desc)}</p><p class="game-tags"><span>${esc(m.tipo)}</span><span>${esc(m.jog)}</span></p></article>
@@ -889,7 +1229,7 @@ function groupV(gid){
  const members=Object.entries(g.members||{}).sort((a,b)=>(joinAt(a[1])-joinAt(b[1]))||(a[0]<b[0]?-1:1));
  const reqs=Object.entries(g.requests||{});
  const grooms=Object.entries(rooms).filter(([id,r])=>r.grp===gid&&!r.private).sort((a,b)=>(b[1].created||0)-(a[1].created||0));
- const roomRows=grooms.map(([id,r])=>`<div class="card"><b>${esc(r.name)}</b><span><button data-a="go" data-id="${esc(id)}">${r.status==='done'?'Ver':'Entrar'}</button>${r.host===me.k||me.role==='admin'?`<button class="ghost" data-a="del" data-id="${esc(id)}">Apagar</button>`:''}</span><small>${esc(GAME_META[r.g]?.nome||'')} — ${r.status==='done'?'encerrada':'aberta'}, ${Object.keys(r.players||{}).length} jogador(es)</small></div>`).join('');
+ const roomRows=grooms.map(([id,r])=>`<div class="card"><b>${esc(r.name)}</b><span><button data-a="go" data-id="${esc(id)}">${r.status==='done'?'Ver':'Entrar'}</button><button class="ghost" data-a="copy-link" data-id="${esc(id)}">🔗</button>${r.host===me.k||me.role==='admin'?`<button class="ghost" data-a="del" data-id="${esc(id)}">Apagar</button>`:''}</span><small>${esc(GAME_META[r.g]?.nome||'')} — ${r.status==='done'?'encerrada':'aberta'}, ${Object.keys(r.players||{}).length} jogador(es)</small></div>`).join('');
  let h=`<button class="ghost" data-a="back">← Voltar aos grupos</button><h2>👥 ${esc(g.name)}</h2><p class="mut">Host: ${esc(U[g.owner]?.name||g.owner)}${isHost?' (você)':''} · ${members.length} membro(s)</p>`;
  h+=`<h2>🏆 Ranking do grupo</h2>${podium(GS[gid])}`;
  h+=`<h2>Membros</h2>`+members.map(([k,v])=>`<div class="card"><b>${esc(U[k]?.name||k)}</b><span>${k===g.owner?'👑 Host':''}</span><small>${joinAt(v)?'desde '+new Date(joinAt(v)).toLocaleDateString('pt-BR'):'membro desde antes da v17'}</small></div>`).join('');
@@ -934,7 +1274,7 @@ function lobbyV(r){
   const role=seat==='p1'?'Anfitrião':(r.g==='truco'||r.g==='buraco')?(seat==='p2'?'Adversário — com 2 jogadores, é 1×1':seat==='p3'?'Parceiro de p1 — só com 4 jogadores (dupla A)':'Parceiro de p2 — só com 4 jogadores (dupla B)'):(r.g==='onca'?'Cachorros 🐕':(r.g==='ludo'?'Jogador':'Jogador'));
   const role1=r.g==='onca'&&seat==='p1'?'Anfitrião — Onça 🐆':role;
   return `<div class="opp${k?'':' empty'}"><span class="opp-avatar">${k?esc((seatName(r,seat).replace('🤖 ','')||'?')[0]):'?'}</span><span class="opp-info"><b>${k?esc(seatName(r,seat)):'Assento livre'}</b><small>${role1}</small></span></div>`}).join('');
- return `<div class="card"><b>🚪 Saguão — aguardando jogadores</b><small>Entre com o código ou pela lista de salas. O anfitrião pode começar com ${ms>2?'2, 3 ou 4':'2'} jogador${ms>2?'es':''}; quem entrar depois do início assiste.</small></div><div class="opponents">${seats}</div>${waiting.length?`<p class="mut">⏳ Na sala: ${waiting.map(k=>esc((r.players||{})[k]||k)).join(', ')}</p>`:''}<p class="mut">${n} jogador(es) na sala.${(r.g==='truco'||r.g==='buraco')?' Com 2 jogadores é 1×1; com 4 jogadores é em duplas 2×2: p1+p3 contra p2+p4.':''}${r.g==='onca'?' O anfitrião é a onça 🐆 e o outro jogador é os cachorros 🐕.':''}</p>`+(r.host===me.k?`<p><button data-a="start-game" ${n<2?'disabled':''}>▶️ Começar partida (${n} jogador${n>1?'es':''})</button></p>`:`<p class="mut">Aguardando o anfitrião começar a partida…</p>`)}
+ return `<div class="card"><b>🚪 Saguão — aguardando jogadores</b><small>Entre com o código ou pela lista de salas. O anfitrião pode começar com ${ms>2?'2, 3 ou 4':'2'} jogador${ms>2?'es':''}; quem entrar depois do início assiste — e entra na fila para jogar na próxima partida.</small></div><div class="opponents">${seats}</div>${waiting.length?`<p class="mut">⏳ Na sala: ${waiting.map(k=>esc((r.players||{})[k]||k)).join(', ')}</p>`:''}<p class="mut">${n} jogador(es) na sala.${(r.g==='truco'||r.g==='buraco')?' Com 2 jogadores é 1×1; com 4 jogadores é em duplas 2×2: p1+p3 contra p2+p4.':''}${r.g==='onca'?' O anfitrião é a onça 🐆 e o outro jogador é os cachorros 🐕.':''}</p>`+(r.host===me.k?`<p><button data-a="start-game" ${n<2?'disabled':''}>▶️ Começar partida (${n} jogador${n>1?'es':''})</button></p>`:`<p class="mut">Aguardando o anfitrião começar a partida…</p>`)}
 function roomV(r){
  if(!r)return '<p class="mut">Sala não encontrada.</p>';
  if(!GAMES[r.g])return `<button class="ghost" data-a="back">Voltar aos jogos</button><h2>${esc(r.name||'Sala')}</h2><div class="card"><b>⚠️ Jogo desconhecido</b><small>Esta sala é de um jogo que não existe mais nesta versão. Apague a sala e crie outra.</small></div><p>${r.host===me.k||me.role==='admin'?`<button class="ghost" data-a="del" data-id="${esc(rid||'')}">Apagar sala</button>`:''}</p>`;
@@ -948,7 +1288,8 @@ function roomV(r){
  const s=r.s||{},kind=GAMES[r.g][1],done=r.status==='done';
  const isHost=r.host===me.k||me.role==='admin';
  let h=`<div class="room-head"><button class="ghost" data-a="back">Voltar aos jogos</button><h2>${esc(r.name)}</h2></div>`;
- if(r.private)h+=`<p><span class="code-chip">🔐 Sala privada · Código: ${esc(r.code||'')} ${isHost?`<button class="ghost" data-a="copy-code" data-code="${esc(r.code||'')}">Copiar código</button>`:''}</span></p>`;
+ if(r.private)h+=`<p><span class="code-chip">🔐 Sala privada · Código: ${esc(r.code||'')} ${isHost?`<button class="ghost" data-a="copy-code" data-code="${esc(r.code||'')}">Copiar código</button>`:''} <button class="ghost" data-a="copy-link" data-id="${esc(rid||'')}">🔗 Copiar link</button></span></p>`;
+ else h+=`<p class="invite-line"><button class="ghost" data-a="copy-link" data-id="${esc(rid||'')}">🔗 Copiar link da sala</button></p>`;
  if(done)h+=`<div class="count">Partida encerrada: ${r.winner==='empate'?'deu empate!':'venceu <b>'+esc(P[r.winner]||r.winner)+'</b> 🏆'}</div>`;
  h+=aiCard(r);
  if(r.status==='lobby')h+=lobbyV(r);
@@ -957,7 +1298,10 @@ function roomV(r){
  else if(kind==='velha')h+=velhaV(P,s,done);
  else if(BOARD.includes(kind))h+=boardGameV(r);
  else h+=cardGameV(r);
+ h+=queueV(r);
+ h+=voiceV(r);
  h+=`<p><button class="ghost" data-a="rules" data-g="${r.g==='velha'&&s.ai?'velha-ia':esc(r.g)}">📖 Regras</button>${isHost&&r.status!=='lobby'?` <button class="ghost" data-a="restart">↻ Reiniciar partida</button>`:''}</p>`;
+ if(isHost&&r.status!=='lobby'&&SEAT_GAMES.includes(r.g)){const seated=new Set(roomSeatedKeys(r));const waiters=Object.keys(P).filter(k=>!seated.has(k)&&!isAiKey(k));if(waiters.length||queueOf(r).length)h+=`<p class="mut">↻ No reinício jogam quem já estava na partida + a fila, até ${maxSeats(r.g)}.</p>`}
  if(r.host===me.k&&!done){if(kind==='placar')h+=`<p><button class="ghost" data-a="addp">Adicionar jogador ou time</button> <button class="ghost" data-a="goal">Mudar meta</button></p>`;if(kind!=='velha'&&!SEAT_GAMES.includes(r.g))h+=`<p><button data-a="fin">Encerrar partida</button></p>`}
  // v16: tela de fim por cima do jogo — resultado, placar e Sair/Reiniciar,
  // fixos e visíveis sem rolar. "Ver a mesa final" esconde só neste aparelho.
@@ -3206,23 +3550,20 @@ document.addEventListener('click',async e=>{
    if(r.s?.solo)s.solo=true;
    delete END_HIDDEN[rid];
    await R().update(stateUpdate({status:'open',winner:null,s}));SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;render();toast('Novo quiz começou! Boa sorte a todos.','ok');return}
-  case'go':{const x=rooms[id];if(!x)return;const P=x.players||{};
+  case'go':{const x=rooms[id];if(!x)return;
    // v17: sala de grupo só abre para membros do grupo (a lista já filtra;
-   // esta é a trava para quem chegar por outro caminho).
-   if(x.grp&&!G[x.grp]?.members?.[me.k]){toast('Essa sala é de um grupo do qual você não faz parte.','err');return}
+   // esta é a trava para quem chegar por outro caminho — o joinRoom
+   // verifica de novo). lastPage lembra de onde a sala foi aberta.
    if(gamePage)lastPage={game:gamePage};else if(groupPage)lastPage={group:groupPage};else lastPage=null;
-   if(!P[me.k]&&x.status!=='done'){
-    if(x.s?.ai){rid=id;return render()} // sala contra a IA: só o host joga; os demais assistem
-    if(x.g==='velha'&&Object.keys(P).length>=2){toast('Sala cheia (2 jogadores).','err');return}
-    const u={['players/'+me.k]:me.name};
-    if(x.g==='velha')u['s/o']=me.k;
-    else if(SEAT_GAMES.includes(x.g)){
-     if(x.status==='lobby'){const free=SEATS.slice(0,maxSeats(x.g)).find(y=>!x.s?.[y]);if(!free){toast('Essa sala já está cheia.','err');return}u['s/'+free]=me.k}
-     else if(x.s?.hands||x.status==='open'){/* jogo já começou: entra só para assistir */}
-     else{const free=SEATS.slice(0,maxSeats(x.g)).find(y=>!x.s?.[y]);if(!free){toast('Essa sala já está cheia.','err');return}u['s/'+free]=me.k}}
-    else u['s/pts/'+me.k]=0;
-    await db.ref('rooms/'+id).update(u)}
-   rid=id;SEL=new Set();ORGANIZE=false;return render()}
+   await joinRoom(id);return}
+  case'copy-link':{const id2=el.dataset.id||rid;if(!id2)return;const link=inviteLinkFor(id2);try{await navigator.clipboard.writeText(link);toast('Link copiado! Cole no WhatsApp.','ok')}catch(x){toast('Link: '+link,'ok')}return}
+  case'queue-join':return queueJoin();
+  case'queue-leave':return queueLeave();
+  case'queue-up':return queueMove(el.dataset.k,-1);
+  case'queue-down':return queueMove(el.dataset.k,1);
+  case'queue-next':return queuePickNext(el.dataset.k);
+  case'voice-toggle':{if(VOICE.on)return voiceStop();return voiceStart()}
+  case'voice-mute':return voiceToggleMute();
   case'start-game':{if(!r||r.host!==me.k)return;
    // v18: Quiz — o host sorteia a primeira pergunta na hora de começar e
    // zera o placar com todos os jogadores da sala (antes, a pergunta já
@@ -3598,3 +3939,8 @@ if('serviceWorker' in navigator){
  });
 }
 updateInstallUI();
+
+// v30: fechar o app (ou a aba) com a voz ligada tenta apagar a presença
+// de voz da sala — melhor esforço: o hello dos outros expira sozinho
+// (VOICE_HELLO_TTL) se a remoção não chegar.
+try{const w=(typeof window!=='undefined')?window:null;if(w&&w.addEventListener)w.addEventListener('pagehide',()=>{if(VOICE.on)voiceStop(VOICE.rid)})}catch(e){}
