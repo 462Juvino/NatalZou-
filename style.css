@@ -649,3 +649,160 @@ button.meld-chip:active{transform:scale(.97)}
    pode ser editada). */
 @media(max-width:559px) and (orientation:portrait){.xr-board{max-width:min(100%,340px)}}
 @media(orientation:landscape) and (max-height:600px){.xr-board{max-width:300px}}
+
+/* --- v40: modo paisagem completo --- */
+/* Ideia: num celular deitado (~844×360) a ALTURA é o recurso escasso, não
+   a largura. O cromo acima da mesa (cabeçalho, título da sala, convite)
+   é compactado, o card da IA some dentro da partida (o nível já aparece
+   no placar), e cada tabuleiro passa a ter teto pela ALTURA (calc com
+   vh — a unidade dinâmica muda no Chrome Android quando a barra de
+   endereço esconde/mostra, e o tabuleiro pulava de tamanho). A mesa vai
+   para a coluna da esquerda e placar/vez/última jogada/oponentes/mão
+   para a da direita SEM MEXER NO DOM: o .game-col vira display:contents
+   em paisagem e os filhos dele são posicionados na grade do .game-layout
+   — a ordem no HTML continua placar → vez → mesa → mão (o teste da v16
+   prova isso), o patchNode continua igual e o retrato não muda NADA.
+   Com ~106px de cromo acima da mesa e ~48px de navegação embaixo, sobram
+   ~200px para a mesa a 360px de altura: o teto calc(100vh - 180px) dá
+   180px de tabuleiro e a mesa inteira cabe sem rolar. A barra de ação
+   fica grudada na base (sticky), então o botão principal nunca some.
+   Exceções honestas: o Ludo (15×15, com dado e botões de peão acima do
+   tabuleiro) e a Onça (11 linhas × 5 colunas — o tabuleiro é 2,2× mais
+   alto que largo) pedem uma rolagem curta a 360px; os dois também ganham
+   teto pela altura, com piso mínimo para as casas continuarem tocáveis. */
+@media(orientation:landscape) and (max-height:600px){
+ /* Cromo compacto: cabeçalho, navegação e títulos. A tela fica mais larga
+    (1020px) porque em paisagem há largura de sobra — no celular (844px)
+    isso não muda nada, só no desktop/tablet deitado. */
+ header,main{max-width:1020px}
+ header{padding:4px 12px}
+ .logo{font-size:1.15rem}
+ header button{min-height:32px;padding:4px 10px;font-size:.85rem}
+ nav{padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+ nav button{min-height:36px;padding:6px 4px;font-size:.85rem}
+ main{padding:4px 16px calc(60px + env(safe-area-inset-bottom))}
+ h2{font-size:1.2rem}
+ h3{margin:.5em 0 .3em;font-size:1.1rem}
+ /* Sala: título, convite e oponentes compactos. O card da IA some DENTRO
+    da partida (placar, vez e oponentes já mostram tudo); no saguão ele
+    continua, pois lá não há placar. Se o navegador não suportar :has(),
+    a regra é ignorada e o card só aparece — nada quebra. */
+ .room-head{margin:2px 0}
+ .room-head h2{font-size:1.1rem}
+ .room-head button{min-height:32px;padding:4px 10px;font-size:.85rem}
+ .invite-line{margin:2px 0}
+ .invite-line button{min-height:32px;padding:4px 12px;font-size:.82rem}
+ .code-chip{padding:4px 10px;font-size:.85rem}
+ #view:has(.game-layout) .ai-card,#view:has(.board) .ai-card,#view:has(.quiz-area) .ai-card{display:none}
+ .opponents{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:4px 0}
+ .opponents::-webkit-scrollbar{display:none}
+ .opp{flex:0 0 auto;min-width:0;padding:4px 10px 4px 4px;border-radius:999px}
+ .opp-avatar{width:24px;height:24px;min-width:24px;font-size:.8rem}
+ .opp-info b{font-size:.82rem;max-width:90px}
+ .opp-info small{font-size:.72rem}
+ .opp-turn{display:none}
+ .opp-bubble{font-size:.78rem;padding:3px 8px}
+ .score-line{gap:6px}
+ .score-line b{font-size:.82rem;padding:4px 9px}
+ .turn-banner{margin:4px 0;padding:6px 10px;font-size:.92rem}
+ .last-play-chip{margin:4px 0;padding:5px 10px;font-size:.9rem}
+ /* Login em 2 colunas: título e texto à esquerda, formulário à direita.
+    O formulário tem 6 linhas de ~44px e cabe nos 360px de altura. */
+ #auth{max-width:720px;grid-template-columns:1.05fr 1fr;gap:8px 28px;align-items:start;padding:16px 20px 20px}
+ #auth h1{grid-column:1;grid-row:1;font-size:2.1rem}
+ #auth>p:first-of-type{grid-column:1;grid-row:2}
+ #auth small.mut{grid-column:1}
+ #auth h2{grid-column:2;grid-row:1;margin:.2em 0}
+ #auth input,#auth label.chk,#auth button,#auth #msg{grid-column:2}
+ /* Portfólio: 4 colunas no celular deitado (antes 3) e cards compactos. */
+ .games-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+ .game-card{padding:12px;gap:7px}
+ .game-emoji{font-size:2.2rem}
+ .game-card h3{font-size:1.05rem}
+ .game-card p{font-size:.88rem;line-height:1.35}
+ .game-tags span{font-size:.78rem;padding:2px 8px}
+ .game-actions button{min-height:40px;padding:8px 10px;font-size:.9rem}
+ .count{padding:10px 14px;font-size:1rem}
+ /* Layout do jogo: a mesa vai para a coluna da esquerda e placar, vez,
+    última jogada, oponentes e mão para a da direita — sem mexer no DOM.
+    O .game-col vira display:contents (só some a caixa, o nó continua no
+    DOM para o patchNode) e os filhos dele viram itens da grade. O
+    .table-area ocupa a coluna 1; o resto cai na coluna 2, na ordem do
+    DOM (a regra genérica vem antes; as específicas vencem por ordem). */
+ .game-layout{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:4px 20px}
+ .game-layout .game-col{display:contents}
+ .game-layout .game-col>*{grid-column:2}
+ .game-layout .table-area{grid-column:1;grid-row:1 / span 5}
+ .game-layout .score-line{grid-column:2;grid-row:1}
+ .game-layout .turn-banner{grid-column:2;grid-row:2}
+ .game-layout .last-play-chip{grid-column:2;grid-row:3}
+ .game-layout .opponents{grid-column:2;grid-row:4}
+ .table-area{padding:8px 10px;margin:6px 0}
+ .hand{padding:6px 2px 10px;margin:6px 0}
+ .hand-label{margin:4px 0 0}
+ /* Tabuleiros com teto pela ALTURA (vh, sem a unidade dinâmica). O teto antigo de
+    300px continua valendo como máximo — a altura só aperta quando a
+    tela é curta. As listas antigas (linhas 420/651) não foram editadas:
+    estas regras vêm depois e vencem por ordem. */
+ .board{max-width:min(250px,calc(100vh - 240px))}
+ .damas-board,.reversi-board,.naval-board{max-width:min(300px,calc(100vh - 180px))}
+ .pontinhos-board,.trilha-wrap{max-width:min(300px,calc(100vh - 180px))}
+ .xr-board{max-width:min(300px,calc(100vh - 180px))}
+ .lig4-wrap{max-width:min(300px,calc(100vh - 220px))}
+ .ludo-board{max-width:min(340px,calc(100vh - 160px))}
+ .onca-board{max-width:min(300px,max(110px,calc((100vh - 180px) * 0.45)))}
+ /* Tabuleiros centralizados na coluna mais larga da paisagem. */
+ .damas-board,.reversi-board,.naval-board,.pontinhos-board,.xr-board,.lig4-wrap,.ludo-board{margin-left:auto;margin-right:auto}
+ /* Sem piso mínimo nas células: o min-height de 64px (velha) e 44px
+    (reversi) esticaria o tabuleiro além do teto de altura. Peças e
+    glifos encolhem junto para caber na casa menor. */
+ .cell{min-height:0;font-size:2rem}
+ .rv-cell{min-height:0}
+ .dm-piece{font-size:.9rem}
+ .xr-piece{font-size:1.4rem}
+ .onca-cell{font-size:1rem}
+ .ld-pawn{min-width:12px;min-height:12px;font-size:.55rem}
+ .ld-cell{font-size:.5rem}
+ .lig4-colbtn{min-height:36px;font-size:.85rem;padding:4px 0}
+ .ludo-controls button{min-height:36px}
+ .dice-face{font-size:1.9rem;min-width:36px}
+ .pawn-btns button{min-height:32px;padding:4px 2px;font-size:.72rem}
+ /* Cartas: mesa do Truco com cartas menores e faixa de últimas cartas
+    compacta, para a mesa inteira caber na altura curta. */
+ .vira-mini{margin:0 0 4px;font-size:.8rem}
+ .vira-strip{margin:4px 0 0}
+ .truco-mesa{min-height:0;padding:6px 0}
+ .truco-mesa .pcard{min-width:52px;min-height:74px;font-size:.9rem}
+ .table-area .last-cards{padding:6px 8px;margin:6px 0 2px}
+ .last-cards .pcard.mini{min-width:36px;min-height:52px;font-size:.72rem}
+ .last-cards .pcard.mini .std-center{font-size:1.2rem}
+ .domino-row{margin:6px 0}
+ /* Barra de ação grudada na base (acima da navegação): o botão da vez
+    nunca some, mesmo com mesa/mão altas. */
+ .action-bar{position:sticky;bottom:calc(56px + env(safe-area-inset-bottom));z-index:6}
+ .action-bar button{min-height:36px;padding:6px 10px;font-size:.85rem}
+ .help-drawer{margin:4px 0 2px}
+ .help-drawer summary{padding:6px 8px}
+ /* Quiz: pergunta em cima, 4 opções em 2 colunas — tudo visível sem rolar. */
+ .quiz-area{padding:6px 12px;margin:4px 0}
+ .opt{display:inline-block;width:calc(50% - 6px);margin:3px;min-height:44px;vertical-align:top}
+ /* Ranking, grupos, perfil e Admin: cartões compactos e painel do admin
+    com 6 colunas (antes 3) — usa a largura da paisagem. */
+ .card{padding:10px 12px;margin:6px 0}
+ .adm-stats{grid-template-columns:repeat(6,1fr);gap:6px}
+ .adm-stats .card b{font-size:1.15rem}
+ .adm-stats .card small{font-size:.72rem}
+ .big{font-size:1.6rem}
+ /* Diálogos, toasts e fim de partida sem corte na altura curta. */
+ dialog{padding:16px}
+ dialog h2{font-size:1.25rem}
+ .mode-opt{padding:10px}
+ .mode-pick{gap:8px;margin:8px 0}
+ .dlg-foot button{min-height:44px}
+ #toast{bottom:calc(60px + env(safe-area-inset-bottom));padding:10px 14px}
+ .end-card{padding:18px;max-height:calc(100vh - 32px);overflow:auto}
+ .end-card h2{font-size:1.4rem}
+ .end-emoji{font-size:2.2rem}
+ .end-btns button{min-height:48px}
+ .end-fab{bottom:calc(64px + env(safe-area-inset-bottom));padding:12px 16px;min-height:48px}
+}
