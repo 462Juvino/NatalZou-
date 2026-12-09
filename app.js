@@ -6,9 +6,9 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 // id:[rótulo, tipo, meta] — tipo é o jogo jogável, exceto 'placar' (livre) e 'quiz'.
-const GAMES={truco:['Truco','truco',12],buraco:['Buraco / Canastra','buraco',500],pife:['Pife','pife',3],cacheta:['Cacheta','cacheta',3],uno:['UNO','uno',500],loveletter:['Love Letter','loveletter',4],domino:['Dominó','domino',100],livre:['Placar livre','placar',0],quiz:['Quiz de Natal','quiz'],velha:['Jogo da Velha','velha'],damas:['Damas','damas',0],onca:['Jogo da Onça','onca',5],ludo:['Ludo','ludo',4],lig4:['Lig 4','lig4',4],naval:['Batalha Naval','naval',5],reversi:['Reversi','reversi',0],pontinhos:['Jogo dos Pontinhos','pontinhos',0],trilha:['Trilha','trilha',0]};
+const GAMES={truco:['Truco','truco',12],buraco:['Buraco / Canastra','buraco',500],pife:['Pife','pife',3],cacheta:['Cacheta','cacheta',3],uno:['UNO','uno',500],loveletter:['Love Letter','loveletter',4],domino:['Dominó','domino',100],livre:['Placar livre','placar',0],quiz:['Quiz de Natal','quiz'],velha:['Jogo da Velha','velha'],damas:['Damas','damas',0],onca:['Jogo da Onça','onca',5],ludo:['Ludo','ludo',4],lig4:['Lig 4','lig4',4],naval:['Batalha Naval','naval',5],reversi:['Reversi','reversi',0],pontinhos:['Jogo dos Pontinhos','pontinhos',0],trilha:['Trilha','trilha',0],xrelampago:['Xadrez Relâmpago','xrelampago',0]};
 const PLAYABLE=['truco','buraco','pife','cacheta','uno','loveletter','domino'];
-const BOARD=['damas','onca','ludo','lig4','naval','reversi','pontinhos','trilha'];
+const BOARD=['damas','onca','ludo','lig4','naval','reversi','pontinhos','trilha','xrelampago'];
 // v33: jogos de carta (o Dominó tem mesa própria e fica no ritmo normal).
 const CARD_GAMES=['truco','buraco','pife','cacheta','uno','loveletter'];
 const SEAT_GAMES=[...PLAYABLE,...BOARD];
@@ -32,7 +32,8 @@ const GAME_META={
  naval:{emoji:'🚢',grad:'linear-gradient(135deg,#1c4a6b,#123524)',nome:'Batalha Naval',desc:'Posicione a frota, atire e afunde todos os navios do rival.',tipo:'Jogável',jog:'2 jogadores'},
  reversi:{emoji:'🔄',grad:'linear-gradient(135deg,#1c6b3a,#0a2418)',nome:'Reversi',desc:'Vire os discos do rival e termine com mais discos no tabuleiro. Clássico jogo de estratégia 8×8.',tipo:'Jogável',jog:'2 jogadores'},
  pontinhos:{emoji:'▦',grad:'linear-gradient(135deg,#2b6cb0,#123524)',nome:'Jogo dos Pontinhos',desc:'Desenhe linhas entre os pontinhos e feche quadrados. Quem fechar mais quadrados vence. Cuidado com o terceiro lado!',tipo:'Jogável',jog:'2 jogadores'},
- trilha:{emoji:'♟️',grad:'linear-gradient(135deg,#6b4a2b,#2a1c10)',nome:'Trilha',desc:'Coloque 9 peças, forme moinhos de 3 em linha e remova as peças do rival até ele ficar com 2 ou sem lance.',tipo:'Jogável',jog:'2 jogadores'}};
+ trilha:{emoji:'♟️',grad:'linear-gradient(135deg,#6b4a2b,#2a1c10)',nome:'Trilha',desc:'Coloque 9 peças, forme moinhos de 3 em linha e remova as peças do rival até ele ficar com 2 ou sem lance.',tipo:'Jogável',jog:'2 jogadores'},
+ xrelampago:{emoji:'⚡',grad:'linear-gradient(135deg,#2b6cb0,#123524)',nome:'Xadrez Relâmpago',desc:'Xadrez sem peões num 6×6. Xeque-mate ou corrida do rei até o outro lado — partidas rápidas de 13 a 16 lances. Jogo criado pelo Rafael!',tipo:'Jogável',jog:'2 jogadores'}};
 const RULES={
  truco:{t:'Truco — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> fazer 12 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 3 cartas e vira uma carta na mesa — a carta seguinte a ela é a manilha, a mais forte. Jogam-se até 3 vazas por mão: quem jogar a carta mais forte leva a vaza. Quem levar 2 vazas leva a mão.</p><p><b>Duplas (4 jogadores):</b> p1 e p3 formam uma dupla, p2 e p4 a outra — parceiros sentam frente a frente. A vez gira p1→p2→p3→p4 e a vaza é da dupla: a dupla que levar 2 vazas leva a mão e os pontos valem para os dois parceiros.</p><p><b>Truco:</b> toque em “Pedir truco!” para valer 3 pontos (depois 6 e 12). Qualquer jogador pode pedir; qualquer jogador da dupla adversária pode aceitar ou correr. A IA aceita ou corre conforme a mão dela.</p><p><b>Empate na vaza:</b> ninguém leva; a próxima vaza decide.</p><p><b>Contra a IA:</b> por enquanto, só 1×1. As duplas são só em salas multiplayer.</p>'},
  buraco:{t:'Buraco / Canastra — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> somar 500 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 11 cartas. Na sua vez, compre do monte ou do descarte, depois baixe jogos (trincas ou sequências do mesmo naipe, com 3 ou mais cartas) e descarte 1 carta.</p><p><b>Bater:</b> quando sua mão esvaziar (após baixar e descartar), você bate e soma 100 pontos + os pontos das cartas que restaram na mão dos rivais.</p><p><b>Comprar o descarte todo:</b> no Buraco, você pode comprar o descarte inteiro de uma vez (botão “Comprar o descarte todo”) — ótimo quando a mão trava sem jogo, pois injeta cartas novas.</p><p><b>Duplas (4 jogadores):</b> p1+p3 contra p2+p4. Os jogos baixados são de cada jogador, mas os pontos da batida valem para a dupla inteira.</p><p><b>Monte vazio:</b> o descarte é reembaralhado (mantendo a carta do topo) e vira o novo monte.</p><p><b>Aumentar jogo na mesa:</b> você também pode somar cartas aos seus jogos já baixados: selecione 1 carta na mão e toque no jogo na mesa. Vale para sequências e trincas — e ajuda a esvaziar a mão para bater.</p><p><b>Monte esgotado:</b> se o monte precisar ser reembaralhado muitas vezes sem ninguém bater (3 vezes com 2 jogadores, 8 com 4), a rodada termina e contam-se os jogos baixados menos as cartas na mão de cada dupla — assim a partida nunca trava.</p><p><b>Pontos das cartas:</b> Ás 15, figuras 10, demais o valor da carta, coringa 20.</p><p><b>Contra a IA:</b> por enquanto, só 1×1. As duplas são só em salas multiplayer.</p>'},
@@ -52,6 +53,7 @@ const RULES={
  reversi:{t:'Reversi — regras',b:'<p><b>Objetivo:</b> terminar a partida com mais discos da sua cor no tabuleiro.</p><p><b>Como joga:</b> tabuleiro 8×8. Você joga com as pretas ⚫ e começa; o rival joga com as brancas ⚪. No centro já há 4 discos: 2 pretos e 2 brancos na diagonal.</p><p><b>A jogada:</b> na sua vez, toque num ponto ● — só valem as casas com ponto. Você coloca um disco numa casa vazia de modo a “sanduichar” discos do rival em linha (na horizontal, na vertical ou na diagonal): todos os discos sanduichados entre o seu disco novo e outro disco seu viram da sua cor.</p><p><b>Passar a vez:</b> se você não tiver nenhuma casa com ponto, não tem jogada — toque em “Passar a vez” e o rival joga de novo. Se nenhum dos dois tiver jogada, a partida termina na hora.</p><p><b>Fim de jogo:</b> quando o tabuleiro encher ou ninguém tiver jogada, vence quem tiver mais discos. Empate se os dois tiverem o mesmo número.</p><p><b>Dica:</b> os cantos são as casas mais fortes do jogo — um disco no canto nunca mais vira. Já as casas vizinhas aos cantos são perigosas: elas ajudam o rival a tomar o canto.</p><p><b>Contra a IA:</b> Fácil joga aleatório; Médio prefere cantos e bordas e captura mais discos; Difícil avalia a posição do tabuleiro (cantos valem muito, casas vizinhas aos cantos valem pouco) e pensa 1 lance à frente.</p>'},
  pontinhos:{t:'Jogo dos Pontinhos — regras',b:'<p><b>Objetivo:</b> fechar mais quadrados que o rival. São 16 quadrados (grade 5×5 de pontinhos, 40 linhas no total).</p><p><b>Como joga:</b> na sua vez, toque num traço entre dois pontinhos vizinhos (na horizontal ou na vertical) para desenhar a linha. Cada jogador desenha 1 linha por vez.</p><p><b>Fechou, jogou de novo:</b> quem fecha um quadrado marca o quadrado com a sua cor e joga de novo — dá para fechar vários quadrados numa só vez.</p><p><b>Cuidado com o terceiro lado:</b> deixar um quadrado com 3 lados desenhados é um convite: o rival fecha o quadrado na vez dele. Evite dar quadrados de presente!</p><p><b>Fim de jogo:</b> quando todas as 40 linhas forem desenhadas, vence quem fechou mais quadrados. Empate se os dois fecharem 8.</p><p><b>Contra a IA:</b> Fácil desenha linhas aleatórias; Médio fecha quadrados quando pode e evita dar o terceiro lado; Difícil pensa nas cadeias de quadrados — pega a cadeia inteira e entrega a menor cadeia possível ao rival.</p>'},
  trilha:{t:'Trilha — regras',b:'<p><b>Objetivo:</b> deixar o rival com 2 peças ou sem nenhum lance. Cada jogador tem 9 peças.</p><p><b>Tabuleiro:</b> 24 pontos — 3 quadrados ligados por linhas. As peças andam só pelas linhas.</p><p><b>1 · Colocar:</b> no começo, cada jogador coloca 1 peça por vez num ponto vazio, alternando, até os dois terem 9 peças no tabuleiro.</p><p><b>2 · Andar:</b> depois, toque numa peça sua e depois num ponto vazio vizinho (ligado por uma linha) para deslizá-la.</p><p><b>3 · Voar:</b> quem ficar com só 3 peças pode voar: mover a peça para QUALQUER ponto vazio do tabuleiro.</p><p><b>Moinho:</b> 3 peças suas em linha (numa das 16 linhas do tabuleiro) formam um moinho — e você remove 1 peça do rival na hora. Peças que estão num moinho não podem ser removidas, a não ser que TODAS as peças do rival estejam em moinhos.</p><p><b>Fim de jogo:</b> vence quem deixar o rival com 2 peças ou sem lance legal.</p><p><b>Contra a IA:</b> Fácil joga aleatório; Médio faz moinho quando pode, bloqueia o seu moinho e evita te entregar um; Difícil pensa 3 lances à frente (minimax) avaliando peças, moinhos, ameaças e mobilidade.</p>'},
+ xrelampago:{t:'Xadrez Relâmpago — regras',b:'<p><b>Objetivo:</b> dar xeque-mate OU vencer a corrida do rei. Jogo criado pelo Rafael: xadrez sem peões num tabuleiro 6×6, 5 peças cada (rei, rainha, torre, bispo e cavalo).</p><p><b>Peças:</b> andam e capturam exatamente como no xadrez normal. Sem roque, promoção ou en passant. O rei nunca pode ficar em xeque nem pisar numa casa atacada.</p><p><b>Corrida do rei:</b> leve seu rei até a última fileira do rival — fileira 6 para as brancas, fileira 1 para as pretas — e você vence na hora. Se as brancas chegarem primeiro, as pretas têm UMA última chance: se o rei preto também chegar à fileira 1 com esse lance, é empate.</p><p><b>Limite:</b> 30 lances por jogador. No limite, mais material vence (rainha 9, torre 5, bispo 3, cavalo 3, rei 0); material igual é empate.</p><p><b>Outros empates:</b> afogamento (sem lance legal e sem xeque) e posição repetida 3 vezes.</p><p><b>Contra a IA:</b> Fácil pensa 1 lance à frente; Médio, 2; Difícil, 3 (minimax) avaliando material e o avanço do rei na corrida.</p>'},
  'velha-ia':{t:'Jogo da Velha contra a IA — regras',b:'<p><b>Objetivo:</b> fazer 3 em linha antes da IA. Você é o X e começa; a IA é o O.</p><p><b>Fácil:</b> a IA joga em casas aleatórias. Bom para começar e para as crianças.</p><p><b>Médio:</b> a IA ganha quando pode e bloqueia a sua vitória. Quando não há lance óbvio, prefere o centro e os cantos.</p><p><b>Difícil:</b> a IA joga perfeito (minimax) e nunca perde — no máximo você empata. Desafio para quem já domina o jogo.</p><p><b>Adaptação:</b> com 2 vitórias seguidas, o app sugere subir de nível; com 2 derrotas seguidas, sugere descer. O placar do duelo (você × IA) fica salvo neste aparelho.</p>'}};
 const QZ_FALLBACK=[["Em que data se comemora o Natal?",["24 de dezembro","25 de dezembro","31 de dezembro","6 de janeiro"],1],
 ["Quantas renas puxam o trenó do Papai Noel, contando o Rodolfo?",["7","8","9","12"],2],
@@ -589,6 +591,19 @@ function normalizeState(g,s){
    if(s.phase!=='place'&&s.phase!=='play'&&s.phase!=='over')s.phase='place';
    if(s.phase==='play'&&(s.inHand.p1>0||s.inHand.p2>0))s.phase='place';
    if(s.mill&&!seatList(s).includes(s.mill))s.mill='';
+   break;
+  case 'xrelampago': // v38: tabuleiro 6×6, lances por lado (limite de
+   // 30), histórico de posições e flag da última chance.
+   s.board=toArr(s.board,36,'-');
+   s.board=s.board.map(c=>(c&&c!=='-'&&'KQRBNkqrbn'.includes(c))?c:'-');
+   if(!s.board.includes('K')||!s.board.includes('k')){
+    // Tabuleiro sem rei (sala corrompida): volta à posição inicial.
+    const b=xrInitialBoard();s.board=b;s.moves={p1:0,p2:0};s.hist=[xrKey(b,'p1')];s.lastChance=false}
+   if(!s.moves||typeof s.moves!=='object')s.moves={p1:0,p2:0};
+   ['p1','p2'].forEach(x=>{if(s.moves[x]==null)s.moves[x]=0});
+   if(!Array.isArray(s.hist))s.hist=arrFrom(s.hist);
+   if(!s.hist.length)s.hist=[xrKey(s.board,s.turn||'p1')];
+   if(s.lastChance==null)s.lastChance=false;
    break;
   case 'naval':
    if(!s.ships||typeof s.ships!=='object')s.ships={};
@@ -1659,6 +1674,12 @@ function boardInitialState(g,mode,lv,seatsArg,extra){
  // voar); mill é o assento que formou um moinho e precisa remover uma
  // peça do rival ('' = ninguém removendo).
  if(g==='trilha')return {...base,board:Array(24).fill('-'),inHand:{p1:9,p2:9},phase:'place',mill:''};
+ // v38: Xadrez Relâmpago — tabuleiro 6×6 com a posição inicial do
+ // Rafael (pretas GIRADAS 180°, não espelhadas). moves: lances feitos
+ // por cada lado (limite de 30 por jogador); hist: chaves de posição
+ // para a repetição tripla; lastChance: as brancas correram e as pretas
+ // têm um lance de resposta.
+ if(g==='xrelampago'){const board=xrInitialBoard();return {...base,board,moves:{p1:0,p2:0},hist:[xrKey(board,'p1')],lastChance:false}}
  if(g==='naval'){const ships={},placed={},shots={};
   SEATS.slice(0,occupied.length).forEach((x,i)=>{ships[x]=navalRandomShips();placed[x]=isAiKey(seats[i]);shots[x]={}});
   return {...base,ships,placed,shots,phase:'place'}}
@@ -2013,6 +2034,11 @@ function hintFor(r){
   const mv=trilhaMoves(s.board,s.inHand,'play',my);
   const flying=s.board.filter(p=>p===my).length===3;
   return 'Sua vez: '+(flying?'você tem 3 peças e pode VOAR para qualquer ponto vazio!':'toque numa peça sua e depois num ponto vizinho vazio.')+' Você tem '+mv.length+' lance(s) possível(is).'}
+ if(g==='xrelampago'){
+  const moves=xrMoves(s.board,my);
+  const check=xrInCheck(s.board,my);
+  const left=XR_LIMIT-(s.moves?.[my]||0);
+  return (check?'⚠️ Você está em XEQUE! ':'')+'Sua vez: você tem '+moves.length+' lance(s) possível(is). Toque numa peça com anel dourado e depois num ponto verde ●. Restam '+left+' lances para você.'}
  if(g==='naval')return 'Sua vez: toque numa casa do tabuleiro inimigo para atirar.';
  if(g==='uno'){if(s.drew){const dc=s.drewCard;return dc&&unoPlayable(dc,s.top,s.color)?'Você comprou '+esc(unoSym(dc))+' — toque nela para jogar, ou passe a vez.':'A carta comprada não é jogável — toque em Passar a vez.'}const playable=(s.hands[my]||[]).some(c=>unoPlayable(c,s.top,s.color));return playable?'Sua vez: toque numa carta levantada para jogar.':'Sem carta jogável — toque em Comprar carta.'}
  if(g==='truco')return s.trucoPending?'Truco pedido! Aguarde a resposta.':'Sua vez: toque numa carta para jogar.';
@@ -3215,6 +3241,204 @@ function trilhaAiAction(s,seat,level){
   const val=w.over?1000:trilhaMinimax(b,r.inHand,np,opp,depth-1,-1e9,1e9,seat);
   if(val>bestVal){bestVal=val;best=m}}
  return best}
+// --- Xadrez Relâmpago (v38) — jogo criado pelo Rafael: xadrez sem
+// peões num 6×6, 5 peças por lado. Xeque-mate OU corrida do rei até a
+// última fileira do rival. Regras v1.0 testadas por ele com ~400 mil
+// partidas simuladas (minimax 1–4): ~45% brancas / 44% pretas / 11%
+// empates. Tabuleiro: array de 36, índice = fileira*6 + coluna (fileira
+// 0 = rank 1, das brancas; fileira 5 = rank 6, das pretas). Peças: 'K',
+// 'Q','R','B','N' brancas (p1), minúsculas pretas (p2). Posição inicial
+// (pretas GIRADAS 180°, não espelhadas — é essa simetria que equilibra o
+// jogo, não "corrigir"): fileira 1: - K B N R Q · fileira 6: q r n b k -.
+const XR_GLYPH={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞'};
+const XR_VAL={Q:9,R:5,B:3,N:3,K:0};
+const XR_LIMIT=30; // lances por jogador
+function xrPieceSeat(p){if(!p||p==='-')return null;return p===p.toUpperCase()?'p1':'p2'}
+function xrPieceName(p){return {K:'o rei',Q:'a rainha',R:'a torre',B:'o bispo',N:'o cavalo',k:'o rei',q:'a rainha',r:'a torre',b:'o bispo',n:'o cavalo'}[p]||'a peça'}
+function xrCellName(i){return 'abcdefgh'[i%6]+(Math.floor(i/6)+1)}
+function xrKingSquare(board,seat){const k=seat==='p1'?'K':'k';return board.indexOf(k)}
+function xrInitialBoard(){const b=Array(36).fill('-');b[1]='K';b[2]='B';b[3]='N';b[4]='R';b[5]='Q';b[30]='q';b[31]='r';b[32]='n';b[33]='b';b[34]='k';return b}
+// Casas atacadas pelo assento: bispo/torre/rainha deslizam e param na
+// primeira peça; rei e cavalo atacam as casas ao redor/os saltos.
+function xrAttackSquares(board,seat){
+ const set=new Set();
+ for(let i=0;i<36;i++){
+  const p=board[i];if(!p||p==='-'||xrPieceSeat(p)!==seat)continue;
+  const r=Math.floor(i/6),c=i%6,t=p.toUpperCase();
+  if(t==='N'){for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<6&&cc>=0&&cc<6)set.add(rr*6+cc)}continue}
+  if(t==='K'){for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const rr=r+dr,cc=c+dc;if(rr>=0&&rr<6&&cc>=0&&cc<6)set.add(rr*6+cc)}continue}
+  const dirs=t==='R'?[[1,0],[-1,0],[0,1],[0,-1]]:t==='B'?[[1,1],[1,-1],[-1,1],[-1,-1]]:[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  for(const [dr,dc] of dirs){let rr=r+dr,cc=c+dc;while(rr>=0&&rr<6&&cc>=0&&cc<6){const j=rr*6+cc;set.add(j);if(board[j]!=='-')break;rr+=dr;cc+=dc}}}
+ return set}
+function xrInCheck(board,seat){const k=xrKingSquare(board,seat);if(k<0)return false;return xrAttackSquares(board,seat==='p1'?'p2':'p1').has(k)}
+// Lances pseudo-legais (sem filtrar o xeque próprio) — {from,to}.
+function xrPseudoMoves(board,seat){
+ const out=[];
+ for(let i=0;i<36;i++){
+  const p=board[i];if(!p||p==='-'||xrPieceSeat(p)!==seat)continue;
+  const r=Math.floor(i/6),c=i%6,t=p.toUpperCase();
+  const add=(rr,cc)=>{if(rr<0||rr>5||cc<0||cc>5)return false;const j=rr*6+cc,q=board[j];
+   // O rei nunca pode ser capturado (o jogo termina no xeque-mate antes):
+   // uma casa com o rei rival não é destino, nem se passa por ela.
+   if(q==='-'){out.push({from:i,to:j});return true}
+   if(xrPieceSeat(q)!==seat){if(q.toUpperCase()==='K')return false;out.push({from:i,to:j})}
+   return false};
+  if(t==='N'){for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])add(r+dr,c+dc);continue}
+  if(t==='K'){for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(dr||dc)add(r+dr,c+dc)}continue}
+  const dirs=t==='R'?[[1,0],[-1,0],[0,1],[0,-1]]:t==='B'?[[1,1],[1,-1],[-1,1],[-1,-1]]:[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  for(const [dr,dc] of dirs){let rr=r+dr,cc=c+dc;while(add(rr,cc)){rr+=dr;cc+=dc}}}
+ return out}
+// Lances legais: o pseudo-lance não pode deixar o próprio rei em xeque.
+function xrMoves(board,seat){
+ return xrPseudoMoves(board,seat).filter(m=>{
+  const nb=[...board];nb[m.to]=nb[m.from];nb[m.from]='-';
+  return !xrInCheck(nb,seat)})}
+function xrMaterial(board,seat){let s=0;for(const p of board)if(p!=='-'&&xrPieceSeat(p)===seat)s+=XR_VAL[p.toUpperCase()]||0;return s}
+// Peças que o assento CAPTUROU (peças do rival que faltam no tabuleiro):
+// cada lado começa com 1 rainha, 1 torre, 1 bispo e 1 cavalo.
+function xrCaptured(board,seat){
+ const opp=seat==='p1'?'p2':'p1';
+ const have={Q:0,R:0,B:0,N:0};
+ for(const p of board)if(p!=='-'&&xrPieceSeat(p)===opp)have[p.toUpperCase()]++;
+ const out=[];for(const k of ['Q','R','B','N']){const n=1-(have[k]||0);for(let i=0;i<n;i++)out.push(opp==='p1'?XR_GLYPH[k]:XR_GLYPH[k.toLowerCase()])}
+ return out}
+// O rei do assento chegou à última fileira do rival?
+function xrKingRace(board,seat){const k=xrKingSquare(board,seat);if(k<0)return false;return seat==='p1'?k>=30:k<6}
+// Chave da posição para a repetição tripla: tabuleiro + lado a mover.
+function xrKey(board,turn){return board.join('')+turn}
+// Diferença entre dois tabuleiros: 1 lance (com ou sem captura).
+// null se não for exatamente 1 lance — reinício ou bagunça.
+function xrMoveDiff(prev,next){
+ if(!Array.isArray(prev)||!Array.isArray(next)||prev.length!==next.length)return null;
+ const emptied=[],filled=[],changed=[];
+ for(let i=0;i<36;i++){const a=prev[i],b=next[i];if(a===b)continue;
+  if(a!=='-'&&b==='-')emptied.push(i);
+  else if(a==='-'&&b!=='-')filled.push(i);
+  else if(a!=='-'&&b!=='-'&&a!==b)changed.push(i);
+  else return null}
+ if(emptied.length!==1)return null;
+ if(filled.length===1&&!changed.length)return {moves:[{from:emptied[0],to:filled[0]}],removed:[]};
+ if(changed.length===1&&!filled.length&&xrPieceSeat(prev[emptied[0]])===xrPieceSeat(next[changed[0]]))return {moves:[{from:emptied[0],to:changed[0]}],removed:[changed[0]]};
+ return null}
+// Aplica o lance do assento no estado da sala (mutação + turno).
+// Ordem dos fins: corrida do rei (com a última chance) → xeque-mate /
+// afogamento → limite de 30 lances (material) → repetição tripla.
+function xrApply(s,seat,from,to){
+ const legal=xrMoves(s.board,seat);
+ const mv=legal.find(m=>m.from===from&&m.to===to);
+ if(!mv)return {over:false,err:'Lance inválido.'};
+ const piece=s.board[from],captured=s.board[to];
+ const nb=[...s.board];nb[to]=piece;nb[from]='-';
+ noteMoveAnim({game:'xrelampago',path:[from,to],caps:captured!=='-'?[to]:[]});
+ s.board=nb;
+ s.moves[seat]=(s.moves[seat]||0)+1;
+ const opp=seat==='p1'?'p2':'p1';
+ // 1. Corrida do rei.
+ if(xrKingRace(nb,seat)){
+  if(seat==='p1'){
+   s.lastChance=true;s.turn='p2';s.hist.push(xrKey(nb,'p2'));
+   s.log='🏁 Rei branco chegou à fileira 6! As pretas têm uma última chance.';
+   if(!xrMoves(nb,'p2').length){s.lastChance=false;s.log='As pretas não têm lance — o rei branco venceu a corrida!';return matchEnd(s,'p1')}
+   return {over:false}}
+  if(s.lastChance){s.lastChance=false;s.log='Empate! Os dois reis chegaram à última fileira.';return matchEnd(s,'empate')}
+  s.log='🏁 O rei preto chegou à fileira 1!';return matchEnd(s,'p2')}
+ // Última chance: as pretas jogaram sem chegar — o rei branco vence.
+ if(s.lastChance&&seat==='p2'){s.lastChance=false;s.log='O rei branco venceu a corrida!';return matchEnd(s,'p1')}
+ // 2. Xeque-mate / afogamento do rival.
+ const oppMoves=xrMoves(nb,opp);
+ if(!oppMoves.length){
+  if(xrInCheck(nb,opp)){s.log='Xeque-mate! '+xrPieceName(piece)+' deu o mate.';return matchEnd(s,seat)}
+  s.log='Afogamento — ninguém tem lance. Empate.';return matchEnd(s,'empate')}
+ // 3. Limite de 30 lances por jogador: mais material vence.
+ if((s.moves.p1||0)>=XR_LIMIT&&(s.moves.p2||0)>=XR_LIMIT){
+  const a=xrMaterial(nb,'p1'),b=xrMaterial(nb,'p2');
+  if(a>b){s.log='Limite de 30 lances — mais material vence!';return matchEnd(s,'p1')}
+  if(b>a){s.log='Limite de 30 lances — mais material vence!';return matchEnd(s,'p2')}
+  s.log='Limite de 30 lances — material igual. Empate.';return matchEnd(s,'empate')}
+ // 4. Repetição tripla (v38: melhoria aprovada — a v1.0 não tinha).
+ s.turn=opp;
+ const key=xrKey(nb,opp);
+ s.hist.push(key);
+ if(s.hist.filter(h=>h===key).length>=3){s.log='Posição repetida 3 vezes — empate.';return matchEnd(s,'empate')}
+ s.log='';
+ return {over:false}}
+// Avaliação (do ponto de vista de maxSeat): material (Q9 R5 B3 N3) +
+// progresso do rei na corrida — cada fileira avançada vale 30 pontos,
+// porque a corrida decide metade das partidas no nível 3 do Rafael.
+function xrEval(board,maxSeat){
+ const opp=maxSeat==='p1'?'p2':'p1';
+ let sc=(xrMaterial(board,maxSeat)-xrMaterial(board,opp))*100;
+ const wk=xrKingSquare(board,'p1'),bk=xrKingSquare(board,'p2');
+ const wAdv=wk>=0?Math.floor(wk/6):0, bAdv=bk>=0?5-Math.floor(bk/6):0;
+ sc+=(maxSeat==='p1'?wAdv-bAdv:bAdv-wAdv)*30;
+ return sc}
+// Aplicação de lance dentro da busca (estado leve, sem hist): devolve
+// {b,m,lc,over,win}. Mate/afogamento NÃO são testados aqui — o nó filho
+// do minimax os detecta ao gerar lances (testar em todo lance custaria
+// uma geração completa por filho). A repetição não entra na busca (rara,
+// e o jogo real a pega); o limite de 30 lances e a última chance entram.
+function xrSearchApply(st,seat,mv){
+ const nb=[...st.b];nb[mv.to]=nb[mv.from];nb[mv.from]='-';
+ const m={p1:st.m.p1,p2:st.m.p2};m[seat]++;
+ const opp=seat==='p1'?'p2':'p1';
+ let lc=st.lc;
+ if(xrKingRace(nb,seat)){
+  if(seat==='p1')return {b:nb,m,lc:true,over:false,win:null};
+  if(lc)return {b:nb,m,lc:false,over:true,win:'empate'};
+  return {b:nb,m,lc:false,over:true,win:'p2'}}
+ if(lc&&seat==='p2')return {b:nb,m,lc:false,over:true,win:'p1'};
+ if(m.p1>=XR_LIMIT&&m.p2>=XR_LIMIT){const a=xrMaterial(nb,'p1'),c=xrMaterial(nb,'p2');return {b:nb,m,lc:false,over:true,win:a>c?'p1':c>a?'p2':'empate'}}
+ return {b:nb,m,lc,over:false,win:null}}
+let XR_NODES=0;
+const XR_NODE_CAP=20000;
+function xrMinimax(st,seat,depth,alpha,beta,maxSeat){
+ XR_NODES++;
+ if(XR_NODES>XR_NODE_CAP||depth===0)return xrEval(st.b,maxSeat);
+ const moves=xrMoves(st.b,seat);
+ if(!moves.length){
+  // Sem lance: se as brancas já correram, as pretas não responderam —
+  // o rei branco vence; senão, mate (em xeque) ou afogamento.
+  if(st.lc)return maxSeat==='p1'?10000:-10000;
+  if(xrInCheck(st.b,seat))return seat===maxSeat?-10000:10000;
+  return 0}
+ if(seat===maxSeat){
+  let best=-1e9;
+  for(const mv of moves){
+   const r=xrSearchApply(st,seat,mv);
+   const val=r.over?(r.win==='empate'?0:r.win===maxSeat?10000+depth:-10000-depth):xrMinimax(r,seat==='p1'?'p2':'p1',depth-1,alpha,beta,maxSeat);
+   if(val>best)best=val;if(best>alpha)alpha=best;if(beta<=alpha)break}
+  return best}
+ let best=1e9;
+ for(const mv of moves){
+  const r=xrSearchApply(st,seat,mv);
+  const val=r.over?(r.win==='empate'?0:r.win===maxSeat?10000+depth:-10000-depth):xrMinimax(r,seat==='p1'?'p2':'p1',depth-1,alpha,beta,maxSeat);
+  if(val<best)best=val;if(best<beta)beta=best;if(beta<=alpha)break}
+ return best}
+// IA nos níveis do Rafael: Fácil = profundidade 1 com 30% de aleatório;
+// Médio = profundidade 2; Difícil = profundidade 3 com teto de 20 mil
+// nós (profundidade 4 foi descartada: no POCO ela passaria de 1s por
+// lance e travaria o ritmo do jogo; no nível 3 do Rafael, ~7 em 10
+// partidas já terminam por corrida).
+function xrAiAction(s,seat,level){
+ const moves=xrMoves(s.board,seat);
+ if(!moves.length)return null;
+ if(level==='facil'){
+  if(Math.random()<0.3)return rnd(moves);
+  const st={b:s.board,m:{p1:s.moves.p1||0,p2:s.moves.p2||0},lc:!!s.lastChance};
+  const scored=moves.map(m=>{const r=xrSearchApply(st,seat,m);return {m,v:r.over?(r.win==='empate'?0:r.win===seat?10000:-10000):xrEval(r.b,seat)}});
+  const best=Math.max(...scored.map(x=>x.v));
+  const top=scored.filter(x=>x.v===best);
+  return rnd(top).m}
+ const depth=level==='dificil'?3:2;
+ XR_NODES=0;
+ const st={b:s.board,m:{p1:s.moves.p1||0,p2:s.moves.p2||0},lc:!!s.lastChance};
+ let best=moves[0],bestVal=-1e9;
+ for(const m of moves){
+  const r=xrSearchApply(st,seat,m);
+  const val=r.over?(r.win==='empate'?0:r.win===seat?10000+depth:-10000-depth):xrMinimax(r,seat==='p1'?'p2':'p1',depth-1,-1e9,1e9,seat);
+  if(val>bestVal){bestVal=val;best=m}}
+ return best}
+
 // --- Batalha Naval (10x10; navios 5, 4, 3, 3 e 2) ---
 const NAVAL_SHIPS=[{n:'Porta-aviões',len:5},{n:'Encouraçado',len:4},{n:'Cruzador',len:3},{n:'Submarino',len:3},{n:'Contratorpedeiro',len:2}];
 function navalShipCells(anchor,len,horizontal){
@@ -3354,6 +3578,15 @@ function aiStep(r,s){
   const mv=trilhaAiAction(s,seat,level);
   if(!mv){s.log='IA sem lance!';return matchEnd(s,seat==='p1'?'p2':'p1')}
   return trilhaApply(s,seat,mv.from,mv.to)}
+ // v38: Xadrez Relâmpago — a IA joga um lance (minimax por nível).
+ if(g==='xrelampago'){
+  const mv=xrAiAction(s,seat,level);
+  if(!mv){
+   // Sem lance legal: se a última chance estava pendente, o rei branco
+   // venceu a corrida; senão, xeque-mate (em xeque) ou afogamento.
+   if(s.lastChance)return matchEnd(s,'p1');
+   return xrInCheck(s.board,seat)?matchEnd(s,seat==='p1'?'p2':'p1'):matchEnd(s,'empate')}
+  return xrApply(s,seat,mv.from,mv.to)}
  if(g==='naval'){const idx=navalAiAction(s,seat);return navalApplyShot(s,seat,idx)}
  return {over:false,noop:true}}
 function aiLoop(r,s){
@@ -3616,6 +3849,7 @@ function animCellEl(boardEl,g,cell){
  if(g==='ludo'){const c=cell;return boardEl.children[c[0]*15+c[1]]||null}
  if(g==='onca'){const pos=ONCA_POS[cell];if(!pos)return null;return boardEl.children[pos[0]*5+pos[1]]||null}
  if(g==='trilha'){const pos=TRILHA_POS[cell];if(!pos)return null;return boardEl.children[pos[0]*7+pos[1]]||null}
+ if(g==='xrelampago'){const r0=5-Math.floor(cell/6),c0=cell%6;return boardEl.children[r0*6+c0]||null}
  return boardEl.children[cell]||null}
 function animRect(boardEl,el){
  const br=boardEl.getBoundingClientRect(),r=el.getBoundingClientRect();
@@ -3660,6 +3894,9 @@ function animPieceHTML(g,s,mv,prevBoard){
  if(g==='trilha'){
   const v=(s.board&&s.board[mv.to])||(prevBoard&&prevBoard[mv.from])||'p1';
   return `<span class="tr-piece ${v==='p1'?'p1':'p2'}"></span>`}
+ if(g==='xrelampago'){
+  const v=(s.board&&s.board[mv.to])||(prevBoard&&prevBoard[mv.from])||'K';
+  return `<span class="xr-piece ${xrPieceSeat(v)==='p1'?'w':'b'}">${XR_GLYPH[v]||''}</span>`}
  return ''}
 // Diferença entre dois tabuleiros da Trilha: como boardMoveDiff, mas
 // também cobre a remoção pura do moinho (1 ponto esvazia sem preencher
@@ -3688,12 +3925,13 @@ function playBoardAnim(r){
   let diff=null;
   if(r.g==='ludo')diff=ludoMoveDiff(prev.pawns,cur.pawns,cur.colors);
   else if(r.g==='trilha')diff=trilhaMoveDiff(prev.board,cur.board);
+  else if(r.g==='xrelampago')diff=xrMoveDiff(prev.board,cur.board);
   else{
    const eq=r.g==='damas'?(a,b)=>a===b||damasPieceSeat(a)===damasPieceSeat(b):(a,b)=>a===b;
    diff=boardMoveDiff(prev.board,cur.board,eq);
   }
   if(!diff||(!diff.moves.length&&!diff.removed.length))return;
-  const boardEl=document.querySelector('.damas-board, .onca-board, .ludo-board, .lig4-board, .trilha-board');
+  const boardEl=document.querySelector('.damas-board, .onca-board, .ludo-board, .lig4-board, .trilha-board, .xr-board');
   if(!boardEl||typeof boardEl.getBoundingClientRect!=='function'||!boardEl.children||!boardEl.children.length)return;
   const now=Date.now();
   MOVE_QUEUE=MOVE_QUEUE.filter(q=>now-q.ts<10000);
@@ -3704,6 +3942,7 @@ function playBoardAnim(r){
    const v=prev.board?prev.board[cell]:null;
    const html=r.g==='onca'?`<span class="onca-piece">${v==='J'?'🐆':'🐕'}</span>`
     :r.g==='trilha'?`<span class="tr-piece ${v==='p1'?'p1':'p2'}"></span>`
+    :r.g==='xrelampago'?`<span class="xr-piece ${xrPieceSeat(v)==='p1'?'w':'b'}">${XR_GLYPH[v]||''}</span>`
     :`<span class="dm-piece ${damasPieceSeat(v)==='p1'?'w':'b'}">${damasIsKing(v)?'👑':''}</span>`;
    animFadeOut(boardEl,html,animRect(boardEl,el));
   }
@@ -3838,6 +4077,13 @@ function diffEvents(r,p,cur){
   if(cCount===pCount+1){const placed=cur.board.findIndex((v,i)=>p.board[i]==='-'&&v!=='-');if(placed>=0)evs.push({label:`colocou uma peça no ponto ${placed+1}`,key:'trilha:'+placed,cell:placed,kind:'play'})}
   else if(cCount===pCount){const from=p.board.findIndex((v,i)=>v!=='-'&&cur.board[i]==='-');const to=cur.board.findIndex((v,i)=>p.board[i]==='-'&&v!=='-');if(from>=0&&to>=0)evs.push({label:`moveu a peça do ponto ${from+1} para o ponto ${to+1}`,key:'trilha:'+to,cell:to,kind:'play'})}
   else if(cCount===pCount-1){const gone=p.board.findIndex((v,i)=>v!=='-'&&cur.board[i]==='-');if(gone>=0)evs.push({label:`removeu uma peça do ponto ${gone+1}`,key:'trilha-rem:'+gone,cell:gone,kind:'capture'})}
+  return evs}
+ // v38: Xadrez Relâmpago — um lance (com ou sem captura), pela diferença
+ // dos tabuleiros; a célula é o destino, para o anel dourado cair nele.
+ if(r.g==='xrelampago'&&p.board&&cur.board){
+  const d=xrMoveDiff(p.board,cur.board);
+  if(d&&d.moves.length){const mv=d.moves[d.moves.length-1];const piece=p.board[mv.from];const caps=d.removed.length;
+   evs.push({label:`moveu ${xrPieceName(piece)} de ${xrCellName(mv.from)} para ${xrCellName(mv.to)}${caps?` e capturou ${xrPieceName(p.board[d.removed[0]])}`:''}`,key:'xrelampago:'+mv.to,cell:mv.to,kind:caps?'capture':'play'})}
   return evs}
  if(r.g==='velha'&&p.b&&cur.b){
   const idx=cur.b.split('').findIndex((c,i)=>p.b[i]==='-'&&c!=='-');
@@ -3980,6 +4226,10 @@ function endScoreText(r){
  // de quadrados; Trilha — s.pts é 0×0, então o placar é o nº de peças.
  if(r.g==='pontinhos'&&rows.length)return rows.slice(0,2).map(x=>`${esc(x.n)}: ${x.v} quadrado${x.v===1?'':'s'}`).join(' · ');
  if(r.g==='trilha')return seatList(s).map(x=>`${esc(seatName(r,x))}: ${s.board.filter(p=>p===x).length} peça(s)`).join(' · ');
+ // v38: Xadrez Relâmpago — o placar é o material (rainha 9, torre 5,
+ // bispo 3, cavalo 3) e os lances feitos, pois é isso que decide o
+ // limite de 30 lances.
+ if(r.g==='xrelampago')return `⚡ Material — ${esc(seatName(r,'p1'))}: ${xrMaterial(s.board,'p1')} × ${esc(seatName(r,'p2'))}: ${xrMaterial(s.board,'p2')} · Lances: ${s.moves?.p1||0}/30 × ${s.moves?.p2||0}/30`;
  if(rows.length)return rows.slice(0,4).map(x=>`${esc(x.n)}: ${x.v}`).join(' · ');
  if(r.g==='damas'){const my=seatOf(r),opp=my==='p1'?'p2':'p1';
   return `Peças — você: ${damasOwnerPieces(s.board,my).length} · rival: ${damasOwnerPieces(s.board,opp).length} · Capturas: ${s.caps?.[my]||0} × ${s.caps?.[opp]||0}`}
@@ -4015,6 +4265,7 @@ function boardScoreLine(r){
   else if(r.g==='naval')info=`${navalAfloat(s,x)} navios`;
   else if(r.g==='pontinhos')info=`${s.pts?.[x]||0} quadrado(s)`;
   else if(r.g==='trilha')info=`${(s.board||[]).filter(v=>v===x).length} peças${s.inHand?.[x]?` (+${s.inHand[x]} na mão)`:''}`;
+  else if(r.g==='xrelampago')info=`⚡ ${xrMaterial(s.board,x)} pts · ${XR_LIMIT-(s.moves?.[x]||0)} lances`;
   return `<b>${esc(seatName(r,x))}: ${info}</b>`}).join('');
  return `<div class="score-line">${chips}<span class="mut">${s.ai?('Contra a IA · '+AI_LEVELS[s.aiLevel||'medio']+(n>2?' · você + '+(n-1)+' IAs':'')):'Sala com '+n+' jogador(es)'}</span></div>`}
 function boardOpponents(r){
@@ -4030,10 +4281,11 @@ function boardOpponents(r){
   else if(r.g==='naval')info=`${navalAfloat(s,seat)} navios`;
   else if(r.g==='pontinhos')info=`${s.pts?.[seat]||0} quadrado(s)`;
   else if(r.g==='trilha')info=`${(s.board||[]).filter(v=>v===seat).length} peças${s.inHand?.[seat]?` (+${s.inHand[seat]} na mão)`:''}`;
+  else if(r.g==='xrelampago')info=`⚡ ${xrMaterial(s.board,seat)} pts · ${XR_LIMIT-(s.moves?.[seat]||0)} lances`;
   return `<div class="opp${isTurn?' turn':''}"><span class="opp-avatar">${esc((name.replace('🤖 ','')||'?')[0])}</span><span class="opp-info"><b>${esc(name)}</b><small>${info}</small></span>${isTurn?'<span class="opp-turn">● vez</span>':''}</div>`}).join('')}</div>`}
 function boardGameV(r){
  const s=r.s||{};
- const parts=r.g==='damas'?damasV(r):r.g==='onca'?oncaV(r):r.g==='ludo'?ludoV(r):r.g==='lig4'?lig4V(r):r.g==='reversi'?reversiV(r):r.g==='pontinhos'?pontinhosV(r):r.g==='trilha'?trilhaV(r):navalV(r);
+ const parts=r.g==='damas'?damasV(r):r.g==='onca'?oncaV(r):r.g==='ludo'?ludoV(r):r.g==='lig4'?lig4V(r):r.g==='reversi'?reversiV(r):r.g==='pontinhos'?pontinhosV(r):r.g==='trilha'?trilhaV(r):r.g==='xrelampago'?xrelampagoV(r):navalV(r);
  let h=`<div class="game-layout"><div class="game-col">${boardScoreLine(r)+turnBanner(r)+lastPlayHTML(r)+boardOpponents(r)+parts.table}</div><div class="game-col">${parts.hand}</div></div>`;
  // v27: a gaveta "Como jogar" vive ABAIXO do tabuleiro — antes ela ficava
  // na coluna da mão, ao lado do tabuleiro nas telas largas.
@@ -4231,6 +4483,37 @@ function trilhaV(r){
  <p class="mut">${s.phase==='place'?'📍 Fase de colocar':s.board.filter(p=>p===my).length===3?'🕊️ Você tem 3 peças — pode VOAR!':'🚶 Fase de andar'} · ${esc(seatName(r,'p1'))}: <b>${s.board.filter(p=>p==='p1').length}</b> peça(s)${s.inHand?.p1?` (+${s.inHand.p1} na mão)`:''} · ${esc(seatName(r,'p2'))}: <b>${s.board.filter(p=>p==='p2').length}</b> peça(s)${s.inHand?.p2?` (+${s.inHand.p2} na mão)`:''}</p></div>`;
  const hand=`<p class="hand-label">${removing?'Moinho! 🎉 Toque numa peça do rival com anel vermelho para removê-la.':isTurn?(s.phase==='place'?'Sua vez: toque num ponto vazio para colocar uma peça.':BSEL!=null?'Toque num ponto verde para mover a peça selecionada.':'Sua vez: toque numa peça sua para mover.'):'Aguarde sua vez.'}</p>`;
  const help=helpDrawer('trilha',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',`<p>1º coloque as 9 peças em pontos vazios; depois deslize pelas linhas até um ponto vizinho vazio. Com 3 peças, você pode voar para qualquer ponto vazio. 3 em linha é moinho — e você remove 1 peça do rival.</p>`]);
+ return {table,hand,help}}
+// --- v38: Xadrez Relâmpago — 6×6, fileira 6 em cima, fileira 1
+// embaixo. O rei em xeque ganha anel vermelho pulsante (.check); as
+// casas de destino têm ponto verde e as peças que podem mover, anel
+// dourado. Embaixo do tabuleiro: material, peças capturadas e lances
+// restantes de cada lado (o que decide o limite de 30 lances).
+function xrelampagoV(r){
+ const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
+ const opp=my==='p1'?'p2':'p1';
+ const moves=isTurn?xrMoves(s.board,my):[];
+ const dests=new Set(),froms=new Set();
+ if(isTurn&&BSEL!=null){for(const m of moves)if(m.from===BSEL)dests.add(m.to)}
+ for(const m of moves)froms.add(m.from);
+ const checkSq=my&&xrInCheck(s.board,my)?xrKingSquare(s.board,my):-1;
+ const oppCheck=opp&&xrInCheck(s.board,opp)?xrKingSquare(s.board,opp):-1;
+ const cells=[];
+ for(let gr=0;gr<6;gr++)for(let gc=0;gc<6;gc++){
+  const i=(5-gr)*6+gc; // fileira 6 em cima, fileira 1 embaixo
+  const p=s.board[i],dark=(gr+gc)%2===1;
+  const isDest=dests.has(i);
+  const cls=['xr-cell',dark?'dark':'light',BSEL===i?'sel':'',isDest?'dest':'',froms.has(i)?'can':'',(i===checkSq||i===oppCheck)?'check':'',lastCellIs('xrelampago',i)?'last-play':''].filter(Boolean).join(' ');
+  const piece=p&&p!=='-'?`<span class="xr-piece ${xrPieceSeat(p)==='p1'?'w':'b'}">${XR_GLYPH[p]}</span>`:'';
+  const dot=isDest&&(!p||p==='-')?'<span class="dm-dot"></span>':'';
+  cells.push(`<button class="${cls}" data-a="xrelampago-cell" data-i="${i}" ${isTurn?'':'disabled'} aria-label="Casa ${xrCellName(i)}${isDest?' — destino possível':p&&p!=='-'?' — '+xrPieceName(p):''}">${piece}${dot}</button>`)}
+ const capW=xrCaptured(s.board,'p1'),capB=xrCaptured(s.board,'p2');
+ const matW=xrMaterial(s.board,'p1'),matB=xrMaterial(s.board,'p2');
+ const table=`<div class="table-area"><div class="board-grid xr-board">${cells.join('')}</div>
+ <p class="mut">⚪ ${esc(seatName(r,'p1'))}: <b>${matW}</b> pts · capturas ${capW.join(' ')||'—'} · <b>${XR_LIMIT-(s.moves?.p1||0)}</b> lances restantes</p>
+ <p class="mut">⚫ ${esc(seatName(r,'p2'))}: <b>${matB}</b> pts · capturas ${capB.join(' ')||'—'} · <b>${XR_LIMIT-(s.moves?.p2||0)}</b> lances restantes</p></div>`;
+ const hand=`<p class="hand-label">${isTurn?(xrInCheck(s.board,my)?'⚠️ Você está em xeque! ':'')+'Sua vez.':s.lastChance&&my==='p2'?'🏁 Última chance: leve seu rei à fileira 1 para empatar!':'Aguarde sua vez.'}</p>`;
+ const help=helpDrawer('xrelampago',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',`<p class="board-legend"><span class="lg-dot"></span> ponto verde = para onde a peça pode ir &nbsp;·&nbsp; <span class="lg-ring"></span> anel dourado = peça que pode mover &nbsp;·&nbsp; anel vermelho = rei em xeque</p>`,`<p>Xeque-mate ou corrida do rei até a última fileira do rival — quem chegar primeiro vence (se as brancas chegarem primeiro, as pretas têm uma última chance). 30 lances por jogador: no limite, mais material vence. Posição repetida 3 vezes é empate.</p>`]);
  return {table,hand,help}}
 function navalV(r){
  const s=r.s,my=seatOf(r);
@@ -4597,6 +4880,18 @@ document.addEventListener('click',async e=>{
      if(res.err){toast(res.err,'err');return}
      BSEL=null;await afterHumanCard(r,s,res);return}}
    if(s.board[pos]===my){BSEL=pos;sfx('select');render();return}
+   BSEL=null;render();return}
+  // v38: Xadrez Relâmpago — tocar na peça seleciona; tocar no destino move.
+  case'xrelampago-cell':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
+   if(!my||s.turn!==my){toast('Ainda não é a sua vez.','err');return}
+   const pos=+el.dataset.i;
+   if(BSEL!=null&&BSEL!==pos){
+    const legal=xrMoves(s.board,my).filter(m=>m.from===BSEL);
+    if(legal.some(m=>m.to===pos)){
+     const res=xrApply(s,my,BSEL,pos);
+     if(res.err){toast(res.err,'err');return}
+     BSEL=null;await afterHumanCard(r,s,res);return}}
+   if(xrPieceSeat(s.board[pos])===my){BSEL=pos;sfx('select');render();return}
    BSEL=null;render();return}
   case'naval-shuffle':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
    if(!my||s.phase!=='place'||s.placed[my])return;
