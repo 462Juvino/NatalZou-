@@ -404,7 +404,21 @@ function nextSeat(s,seat){const l=seatList(s);if(!l.length)return seat;const i=l
 function seatOf(r){const s=r.s||{};for(const x of SEATS)if(s[x]===me.k)return x;return ''}
 function oppSeat(seat){return seat==='p1'?'p2':'p1'} // só para jogos 1×1 (Velha/Truco/Buraco contra a IA)
 function seatKey(r,seat){return (r.s||{})[seat]}
-function seatName(r,seat){const k=seatKey(r,seat);if(isAiKey(k))return '🤖 IA NatalZou';return (r.players||{})[k]||'—'}
+// v35: cada nível da IA tem nome e emoji próprios — Pintinho (fácil),
+// Raposa (médio), Leão (difícil). Numa sala com várias IAs, a 2ª/3ª/4ª
+// ganham número (Raposa 2, Raposa 3) para diferenciar uma da outra.
+const AI_NAMES={facil:'🐣 Pintinho',medio:'🦊 Raposa',dificil:'🦁 Leão'};
+function aiNameFor(level,key){
+ const base=AI_NAMES[level||'medio']||AI_NAMES.medio;
+ if(!key||key==='ia')return base;
+ const n=key.slice(2); // 'ia2' -> '2'
+ return n?base+' '+n:base}
+function seatName(r,seat){const k=seatKey(r,seat);if(isAiKey(k))return aiNameFor(r.s&&r.s.aiLevel,k);return (r.players||{})[k]||'—'}
+// Nome curto para os placares: a IA já é curta ("🦊 Raposa"); o humano
+// usa só o primeiro nome ("RAFAEL BATISTA" -> "RAFAEL").
+function shortSeatName(r,seat){const nm=seatName(r,seat),k=seatKey(r,seat);return isAiKey(k)?nm:(nm.split(' ')[0]||nm)}
+// v35: mão de onze — 11 a 11 no Truco: a mão vale 3 e não aceita pedido.
+function isMaoDeOnze(s){return teamPts(s,'A')===11&&teamPts(s,'B')===11}
 function teamOf(seat){return seat==='p1'||seat==='p3'?'A':'B'}
 function teamSeats(s,team){return seatList(s).filter(x=>teamOf(x)===team)}
 // Pontos da dupla = o valor guardado em cada parceiro (os dois recebem o
@@ -472,6 +486,7 @@ function normalizeState(g,s){
    if(!s.table||typeof s.table!=='object')s.table={};
    seatList(s).forEach(x=>{if(s.table[x]==null)s.table[x]=''});
    if(!s.lastTable||typeof s.lastTable!=='object')s.lastTable={}; // v33: última vaza resolvida
+   if(!s.trickWins||typeof s.trickWins!=='object')s.trickWins={}; // v35: quem levou cada vaza (1ª/2ª/3ª)
    if(!s.roundWins||typeof s.roundWins!=='object')s.roundWins={};
    seatList(s).forEach(x=>{if(s.roundWins[x]==null)s.roundWins[x]=0});
    if(s.stake==null)s.stake=1;if(s.roundNo==null)s.roundNo=1;if(!s.first)s.first='p1';
@@ -573,7 +588,10 @@ function normalizeRoom(r){
  r.s=s; // null se o estado estiver irreconhecível → vista de reparo
  return r}
 // Nova rodada preservando assentos e pontos (usado por todos os jogos de cartas).
-function nextRoundState(g,s){const ns=initialState(g,s.mode,s.aiLevel,seatList(s).map(x=>s[x]));const pts={...ns.pts};seatList(s).forEach(x=>{pts[x]=s.pts?.[x]||0});ns.pts=pts;ns.log=s.log||'';return ns}
+function nextRoundState(g,s){const ns=initialState(g,s.mode,s.aiLevel,seatList(s).map(x=>s[x]));const pts={...ns.pts};seatList(s).forEach(x=>{pts[x]=s.pts?.[x]||0});ns.pts=pts;ns.log=s.log||'';
+// v35: mão de onze — 11 a 11 no Truco: cada mão vale 3 até acabar a partida.
+if(g==='truco'&&isMaoDeOnze(s))ns.stake=3;
+return ns}
 function aliveList(s){return seatList(s).filter(x=>s.alive?.[x]!==false)}
 function nextAliveSeat(s,seat){const l=aliveList(s);if(!l.length)return seat;const i=l.indexOf(seat);if(i<0)return l[0];const dir=s.dir===-1?-1:1;return l[(i+dir+l.length)%l.length]}
 // Rede de segurança (v12): se a sala aberta é contra a IA e a vez é dela,
@@ -667,13 +685,16 @@ function patchKids(liveParent,tplParent,depth){
  return true;
 }
 // Atualiza um nó vivo para ficar igual ao do template. Desce recursivamente
-// em .game-layout/.game-col/.hand (a mão é atualizada carta a carta — uma
-// carta que não mudou mantém o nó, o arraste e a seleção); qualquer outro
-// nó que mudou é substituído inteiro, preservando a rolagem da mão.
+// em .game-layout/.game-col/.hand-row/.hand (a mão é atualizada carta a
+// carta — uma carta que não mudou mantém o nó, o arraste e a seleção);
+// qualquer outro nó que mudou é substituído inteiro, preservando a rolagem
+// da mão. v35: o Truco embrulha a mão em .hand-row (botão Truco ao lado),
+// um nível a mais — o limite de profundidade subiu de 4 para 5 para a mão
+// continuar sendo atualizada carta a carta.
 function patchNode(liveEl,tplEl,depth){
  if(nodesEqual(liveEl,tplEl))return true;
  const cls=liveEl.classList;
- if(depth<4&&cls&&(cls.contains('game-layout')||cls.contains('game-col')||cls.contains('hand')||cls.contains('hand-cell'))){
+ if(depth<5&&cls&&(cls.contains('game-layout')||cls.contains('game-col')||cls.contains('hand')||cls.contains('hand-cell')||cls.contains('hand-row'))){
   return patchKids(liveEl,tplEl,depth+1);
  }
  // v25: o botão da carta cuja única diferença é um atributo (ex.: disabled
@@ -1068,7 +1089,7 @@ async function openPlay(g){
  const aiBtn=g==='onca'
   ?`<button type="button" class="mode-opt" data-a="play-ai" data-g="onca" data-side="onca"><span class="mode-emoji">🐆</span><span><b>Ser a Onça</b><small>Você é a onça: capture 5 cachorros. A IA comanda os cachorros.</small></span></button>
   <button type="button" class="mode-opt" data-a="play-ai" data-g="onca" data-side="dog"><span class="mode-emoji">🐕</span><span><b>Ser os Cachorros</b><small>Você comanda os 14 cachorros: cerque a onça até ela não ter lance. A IA é a onça e começa.</small></span></button>`
-  :`<button type="button" class="mode-opt" data-a="play-ai" data-g="${esc(g)}"><span class="mode-emoji">🤖</span><span><b>Contra a IA</b><small>Você contra a IA NatalZou, em 3 níveis. O placar do duelo fica salvo neste aparelho.</small></span></button>`;
+  :`<button type="button" class="mode-opt" data-a="play-ai" data-g="${esc(g)}"><span class="mode-emoji">🤖</span><span><b>Contra a IA</b><small>Você contra a IA, em 3 níveis: 🐣 Pintinho, 🦊 Raposa ou 🦁 Leão. O placar do duelo fica salvo neste aparelho.</small></span></button>`;
  const body=`<p>Como você quer jogar <b>${esc(m.nome)}</b>?</p>
  <div class="mode-pick">
   ${g==='quiz'?`<div class="dlg-field"><label>Tópico das perguntas</label><div class="seg" id="topicSeg">${Object.entries(QUIZ_TOPICS).map(([v,t])=>`<button type="button" class="seg-btn${v===QUIZ_TOPIC_SEL?' sel':''}" data-topic="${v}">${t.emoji} ${t.nome}</button>`).join('')}</div><p class="mut">Natal: ${QZ.length} perguntas · Bíblicas: ${QZB.length} · Geral: mistura os dois bancos.</p></div>`:''}
@@ -1095,7 +1116,7 @@ async function createAiRoom(g,level,extra){
  const lv=level||aiLevel(g);const st=aiStats(g);st.level=lv;aiSaveStats(g,st);
  const s=initialState(g,'ai',lv,undefined,extra);
  const players={[me.k]:me.name};
- seatList(s).forEach(seat=>{if(isAiKey(s[seat]))players[s[seat]]='🤖 IA NatalZou'});
+ seatList(s).forEach(seat=>{if(isAiKey(s[seat]))players[s[seat]]=aiNameFor(lv,s[seat])});
  // v17: lembrar de onde a sala foi aberta, para o Voltar retornar à página
  // do jogo (ou do grupo) em vez de cair na home.
  if(gamePage)lastPage={game:gamePage};else if(groupPage)lastPage={group:groupPage};
@@ -1129,7 +1150,7 @@ async function createFromDlg(g,mode,level){
  // antes, a primeira pergunta já ia ao ar na criação e não dava para
  // esperar as pessoas entrarem. A pergunta só é sorteada no Começar.
  else if(mode==='mp'&&g==='quiz'){status='lobby';s={mode:'mp',q:0,pts:{[me.k]:0},ans:{},asked:[],topic:QUIZ_TOPIC_SEL}}
- const players={[me.k]:me.name};if(mode==='ai')players.ia='🤖 IA NatalZou';
+ const players={[me.k]:me.name};if(mode==='ai')players.ia=aiNameFor(level,'ia');
  if(g==='quiz'&&mode==='solo')s.solo=true;
  if(g==='quiz'&&!s.topic)s.topic=QUIZ_TOPIC_SEL;
  // v17: lembrar de onde a sala foi aberta (página do jogo ou do grupo).
@@ -1433,7 +1454,7 @@ function quizV(r,P,s,done){
 }
 function velhaV(P,s,done){
  const b=s.b||'---------',mine=s.x===me.k?'X':s.o===me.k?'O':'';
- const oLabel=s.ai?'🤖 IA NatalZou':esc(P[s.o]||'aguardando jogador');
+ const oLabel=s.ai?aiNameFor(s.aiLevel,'ia'):esc(P[s.o]||'aguardando jogador');
   const turnHint=done?'':(s.t===mine?'▶️ Sua vez.':(s.o?'⏳ Vez de '+esc(s.t)+'…':'⏳ Aguardando o segundo jogador…'));
 return `<p class="mut">X: ${esc(P[s.x]||'—')} | O: ${oLabel} | Vez de ${s.t}${mine?` (você é ${mine})`:' (você assiste)'}</p><p class="turn-banner">${esc(turnHint)}</p>${lastPlayHTML({g:'velha',s})}<div class="board">${[...b].map((c,i)=>`<button class="cell${lastCellIs('velha',i)?' last-play':''}" data-a="cell" data-i="${i}" ${c!=='-'||done||!s.o||s.t!==mine?'disabled':''}>${c==='-'?'':c}</button>`).join('')}</div>`+helpDrawer('velha',['<p>Faça 3 em linha (horizontal, vertical ou diagonal) para vencer. Toque numa casa vazia do tabuleiro na sua vez.</p>',s.ai?'<p>Modo solo contra a IA — a IA joga logo após você.</p>':'']);
 }
@@ -1539,7 +1560,7 @@ function initialState(g,mode,level,seatsArg,extra){
  if(g==='truco'){const ranks=[1,2,3,4,5,6,7,10,11,12],d=shuffle(ranks.flatMap(r=>SUITS.map(s=>r+s)));
   dealSeats.forEach(x=>{hands[x]=d.splice(0,3)});const vira=d.pop();
   const table={},roundWins={};dealSeats.forEach(x=>{table[x]='';roundWins[x]=0});
-  return {...base,deck:d,hands,vira,table,roundWins,roundNo:1,stake:1,first:'p1',lastTable:{}}}
+  return {...base,deck:d,hands,vira,table,roundWins,roundNo:1,stake:1,first:'p1',lastTable:{},trickWins:{}}}
  if(g==='buraco'){const d=stdDeck(true);dealSeats.forEach(x=>{hands[x]=d.splice(0,11)});
   const melds={};dealSeats.forEach(x=>{melds[x]=[]});
   return {...base,deck:d,discard:[d.pop()],hands,melds,drawn:false,reshuffles:0}}
@@ -1857,6 +1878,17 @@ function oncaApplyFull(s,seat,path){
  return {over:false}}
 // --- Visão genérica dos jogos de cartas ---
 function scoreLine(r){const s=r.s,n=seatList(s).length;
+ // v35: no Truco, o placar é o das vazas (quem levou a 1ª/2ª/3ª) e, ao
+ // lado e pequeno, o placar de quem faz 12 (com o valor da mão).
+ if(r.g==='truco'){
+  const teamGame=n>2,tw=s.trickWins||{};
+  const slot=k=>{const w=tw[k];
+   if(!w)return `<span class="tb-slot">${k}ª <b>—</b></span>`;
+   if(w==='tie')return `<span class="tb-slot">${k}ª <b>Empate</b></span>`;
+   return `<span class="tb-slot">${k}ª <b>${esc(shortSeatName(r,w))}</b></span>`};
+  const pts=teamGame?`Dupla A ${teamPts(s,'A')} × ${teamPts(s,'B')} Dupla B`:seatList(s).map(x=>`${esc(shortSeatName(r,x))} ${s.pts?.[x]||0}`).join(' × ');
+  const onze=isMaoDeOnze(s)?' · ⚠️ Mão de onze!':'';
+  return `<div class="score-line truco-scores"><div class="trick-board"><span class="tb-title">Vazas</span>${slot(1)}${slot(2)}${slot(3)}</div><div class="points-board"><b>${pts}</b><small>Vale ${s.stake} · Meta 12${onze}</small></div></div>`}
  const teamGame=(r.g==='truco'||r.g==='buraco')&&n>2;
  const chips=teamGame
   ?`<b>Dupla A (${esc(seatName(r,'p1'))} + ${esc(seatName(r,'p3'))}): ${teamPts(s,'A')}</b><b>Dupla B (${esc(seatName(r,'p2'))} + ${esc(seatName(r,'p4'))}): ${teamPts(s,'B')}</b>`
@@ -1866,7 +1898,27 @@ function opponentsHTML(r,my){
  const s=r.s,others=seatList(s).filter(x=>x!==my);
  if(!others.length)return '';
  return `<div class="opponents">${others.map(seat=>{const hand=s.hands?.[seat]?.length??0;const isTurn=s.turn===seat;const name=seatName(r,seat);const prot=s.prot?.[seat];const dead=s.alive?.[seat]===false;
-  return `<div class="opp${isTurn?' turn':''}${dead?' dead':''}"><span class="opp-avatar">${esc((name.replace('🤖 ','')||'?')[0])}</span><span class="opp-info"><b>${esc(name)}</b><small>🃏 ${hand} carta(s)${prot?' · 🛡️ protegida':''}${dead?' · eliminado':''}${r.g==='domino'?' pedra(s)':''}</small></span>${isTurn?'<span class="opp-turn">● vez</span>':''}</div>`}).join('')}</div>`}
+  // v35: o avatar é o emoji do nome da IA ("🦊 Raposa" -> 🦊) ou a
+  // inicial do humano; no Truco, a IA reage num balãozinho.
+  const firstTok=(name.split(' ')[0]||'?');
+  const av=/^[A-Za-zÀ-ú]/.test(firstTok)?firstTok[0]:firstTok;
+  const bubble=r.g==='truco'?trucoAiBubble(r,seat):'';
+  return `<div class="opp${isTurn?' turn':''}${dead?' dead':''}">${bubble}<span class="opp-avatar">${esc(av)}</span><span class="opp-info"><b>${esc(name)}</b><small>🃏 ${hand} carta(s)${prot?' · 🛡️ protegida':''}${dead?' · eliminado':''}${r.g==='domino'?' pedra(s)':''}</small></span>${isTurn?'<span class="opp-turn">● vez</span>':''}</div>`}).join('')}</div>`}
+// --- v35: balãozinho de reação da IA no Truco — quando ela pede truco,
+// aceita, corre, ou está pensando no pedido do humano. O balão vive
+// enquanto o evento for o último (o log muda a cada vaza e apaga a reação).
+function trucoAiBubble(r,seat){
+ const s=r.s;
+ if(!isAiSeat(s,seat))return '';
+ if(s.trucoPending){
+  if(s.trucoPending.by===seat)return '<span class="opp-bubble">📣 Truco! 😏</span>';
+  const resp=seatList(s).find(x=>isAiSeat(s,x)&&teamOf(x)!==teamOf(s.trucoPending.by));
+  if(resp===seat)return '<span class="opp-bubble">🤔 Hmm…</span>';
+  return ''}
+ const log=s.log||'';
+ if(log.includes('aceitou o truco'))return '<span class="opp-bubble">Aceito! 💪</span>';
+ if(log.includes('correu do truco'))return '<span class="opp-bubble">Corri! 😅</span>';
+ return ''}
 function hintFor(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
  if(r.status==='done')return '';
@@ -1937,6 +1989,9 @@ function turnBanner(r){const s=r.s,my=seatOf(r);
  // v27: mensagem passageira de evento toma o lugar da faixa por 3s e some
  // sozinha; sem flash, a faixa é a de sempre.
  if(flashActive())return `<div class="turn-banner flash">${esc(FLASH.text)}</div>`;
+ // v35: no Truco, o texto de vez é bem menor e fica abaixo do placar
+ // (o flash da vaza continua na faixa de sempre, acima).
+ if(r.g==='truco')return `<div class="turn-line">${s.turn===my?'▶️ Sua vez':'⏳ Vez de '+esc(seatName(r,s.turn))+'…'}</div>`;
  return `<div class="turn-banner">${s.turn===my?'▶️ Sua vez':'⏳ Vez de '+esc(seatName(r,s.turn))+'…'}</div>`}
 // --- v22: gavetas de ajuda ("💡 Como jogar") e do próprio tabuleiro (Naval) ---
 // Os textos de instrução/dica/legenda não ocupam mais a tela: vivem numa
@@ -2038,11 +2093,14 @@ function handHTML(r,seat,opts){
 function cardGameV(r){
  const s=r.s||{};if(!s.hands)return '<p class="mut">Preparando o jogo…</p>';
  const parts=r.g==='uno'?unoV(r):r.g==='truco'?trucoV(r):(r.g==='buraco'||r.g==='pife'||r.g==='cacheta')?meldGameV(r):r.g==='loveletter'?loveV(r):dominoV(r);
- let h=`<div class="game-layout"><div class="game-col">${scoreLine(r)+turnBanner(r)+lastPlayHTML(r)+lastCardsHTML(r)+opponentsHTML(r,seatOf(r))+parts.table}</div><div class="game-col">${parts.hand}</div></div>`;
+ let h=`<div class="game-layout"><div class="game-col">${scoreLine(r)+turnBanner(r)+(r.g==='truco'?'':lastPlayHTML(r)+lastCardsHTML(r))+opponentsHTML(r,seatOf(r))+parts.table}</div><div class="game-col">${parts.hand}</div></div>`;
  // v21: barra de ação (parts.bar) DEPOIS do layout — filha direta da sala,
  // para o sticky bottom funcionar (ver boardGameV).
  if(parts.bar)h+=parts.bar;
  if(s.log)h+=`<p class="mut room-log">📝 ${esc(s.log)}</p>`;
+ // v35: no Truco, o "Como jogar" fica embaixo de tudo (depois do log),
+ // numa gaveta ocultável — antes vivia no meio da mão.
+ if(r.g==='truco')h+=helpDrawer('truco',trucoHelp(r));
  return h}
 // --- UNO ---
 function unoV(r){
@@ -2110,22 +2168,39 @@ function trucoStrength(card,vira){
 function trucoV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
  const n=seatList(s).length,teamGame=n>2;
- const vazas=teamGame?`Dupla A ${teamSeats(s,'A').reduce((t,x)=>t+(s.roundWins[x]||0),0)} × ${teamSeats(s,'B').reduce((t,x)=>t+(s.roundWins[x]||0),0)} Dupla B`:`${esc(seatName(r,'p1'))} ${s.roundWins.p1||0} × ${s.roundWins.p2||0} ${esc(seatName(r,'p2'))}`;
- const mesa=Object.keys(s.table||{}).map(x=>`<span title="${esc(seatName(r,x))}">${s.table[x]?`<span class="pcard std-card ${cardCls(s.table[x])} mini${LAST_PLAY&&LAST_PLAY.key==='truco:'+x?' last-play':''}">${stdCardHTML(s.table[x],trucoRank)}</span>`:'—'}</span>`).join(' × ');
- const scoreSum=teamGame?`A ${teamSeats(s,'A').reduce((t,x)=>t+(s.roundWins[x]||0),0)} × ${teamSeats(s,'B').reduce((t,x)=>t+(s.roundWins[x]||0),0)} B`:`${s.roundWins.p1||0} × ${s.roundWins.p2||0}`;
  // v24: a manilha também é exibida com o nome da figura (Q/K/J/A), não o número interno.
  const manilha=TRUCO_ORDER[(TRUCO_ORDER.indexOf(parseInt(s.vira))+1)%TRUCO_ORDER.length];
- // v25: a Vira e a Manilha vivem numa faixa SEMPRE visível na mesa — antes
- // estavam dentro do painel recolhível (fechado por padrão), então o jogador
- // nunca via a vira. O painel fica só com pontos/aposta/vazas.
- const table=`<div class="table-area">${scorePanel('truco',`📊 ${scoreSum} · Vale ${s.stake}`,`<p><b>Vale:</b> ${s.stake} ponto(s) · <b>Vazas:</b> ${vazas}</p>`)}
- <p class="vira-strip">🃏 <b>Vira:</b> <span class="pcard std-card ${cardCls(s.vira)} mini">${stdCardHTML(s.vira,trucoRank)}</span> <b>Manilha:</b> ${TRUCO_FACE[manilha]||manilha} <span class="manilhas">${trucoManilhasHTML(manilha)}</span></p>
- <p><b>Mesa:</b> ${mesa}</p></div>`+
+ // v35: vira pequena acima da mesa, só para informar; a mesa é única no
+ // centro — cartas na mesa + últimas jogadas são a mesma coisa.
+ const table=`<div class="table-area truco-table"><p class="vira-mini">🃏 Vira: <span class="pcard std-card ${cardCls(s.vira)} mini">${stdCardHTML(s.vira,trucoRank)}</span> <small>Manilha: ${TRUCO_FACE[manilha]||manilha}</small></p><div class="truco-mesa">${trucoMesaHTML(r)}</div></div>`+
  (s.trucoPending?`<div class="turn-banner">📣 ${esc(seatName(r,s.trucoPending.by))} pediu TRUCO! Vale ${s.trucoPending.value} pontos.</div>`:'');
- const hand=`<p class="hand-label">Suas cartas — toque numa carta para jogar.</p>`+handHTML(r,my,{disabled:!isTurn||!!s.trucoPending,truco:true})+helpDrawer('truco',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',teamGame?'<p>Duplas: p1+p3 (A) contra p2+p4 (B) — a vaza é da dupla.</p>':'','<p>Jogue a carta mais forte para levar a vaza. Leve 2 vazas para levar a mão. A manilha é a carta acima da vira.</p>','<p><b>Força das cartas:</b> manilhas (Zap ♣ > ♥ > ♠ > ♦) > 3 > 2 > A > K > J > Q > 7 > 6 > 5 > 4 — sem o valor da manilha nessa mão.</p>']);
- // v21: Pedir/Aceitar/Correr na barra de ação (sempre visível).
- const bar=(s.trucoPending&&seatOf(r)&&teamOf(seatOf(r))!==teamOf(s.trucoPending.by))?`<div class="action-bar"><button data-a="truco-accept">Aceitar</button><button class="ghost" data-a="truco-decline">Correr</button></div>`:(isTurn&&!s.trucoPending&&s.stake<12?`<div class="action-bar"><button class="gold" data-a="truco-call">📣 Pedir truco! (vale ${s.stake===1?3:s.stake===3?6:12})</button></div>`:'');
- return {table,hand,bar}}
+ // v35: Pedir/Aceitar/Correr num botão pequeno à direita da mão (não mais
+ // na barra grudada embaixo). Na mão de onze (11 a 11, vale 3) não há pedido.
+ const next=s.stake===1?3:s.stake===3?6:12;
+ const callBtn=(isTurn&&!s.trucoPending&&s.stake<12&&!isMaoDeOnze(s))?`<button class="truco-mini gold" data-a="truco-call">📣 Truco · vale ${next}</button>`:'';
+ const respBtns=(s.trucoPending&&my&&teamOf(my)!==teamOf(s.trucoPending.by))?`<button class="truco-mini" data-a="truco-accept">Aceitar</button><button class="truco-mini ghost" data-a="truco-decline">Correr</button>`:'';
+ const hand=`<div class="hand-row">${handHTML(r,my,{disabled:!isTurn||!!s.trucoPending,truco:true})}<span class="hand-side">${callBtn}${respBtns}</span></div>`;
+ return {table,hand,bar:''}}
+// --- v35: mesa única do Truco — as cartas na mesa agora + as últimas
+// jogadas, sem duplicar, em ordem cronológica, no centro da tela. Antes,
+// a mesa (só a vaza atual) e a faixa "Últimas cartas" eram duas coisas
+// separadas; agora são uma só. As cartas da mesa vêm do estado (sempre
+// visíveis, mesmo ao entrar no meio da mão); as antigas vêm do LAST_CARDS
+// local (60s, como a faixa da v33).
+function trucoMesaHTML(r){
+ const s=r.s,now=Date.now();
+ const onTable=Object.keys(s.table||{}).filter(x=>s.table[x]).map(x=>({who:x,card:s.table[x],kind:'std'}));
+ const recent=(LAST_CARDS||[]).filter(e=>e.rid===rid&&e.g===r.g&&now-e.ts<60000&&!onTable.some(t=>t.who===e.who&&t.card===e.card));
+ const list=[...recent,...onTable].slice(-4);
+ if(!list.length)return '<p class="mut">Mesa vazia — jogue uma carta.</p>';
+ return list.map(e=>{
+  const nm=esc(shortSeatName(r,e.who)||'—');
+  return `<span class="last-card"><span class="pcard std-card ${cardCls(e.card)} mini">${stdCardHTML(e.card,trucoRank)}</span><small>${nm}</small></span>`}).join('')}
+// --- v35: conteúdo do "Como jogar" do Truco (agora embaixo de tudo, no
+// fim da sala — ver cardGameV; antes vivia no meio da mão).
+function trucoHelp(r){
+ const s=r.s,teamGame=seatList(s).length>2;
+ return [hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',teamGame?'<p>Duplas: p1+p3 (A) contra p2+p4 (B) — a vaza é da dupla.</p>':'','<p>Jogue a carta mais forte para levar a vaza. Leve 2 vazas para levar a mão. A manilha é a carta acima da vira.</p>','<p><b>Força das cartas:</b> manilhas (Zap ♣ > ♥ > ♠ > ♦) > 3 > 2 > A > K > J > Q > 7 > 6 > 5 > 4 — sem o valor da manilha nessa mão.</p>']}
 function trucoResolveRound(s,nameOf){
  const playedSeats=Object.keys(s.table||{});
  if(playedSeats.some(x=>!s.table[x]))return; // ainda faltam cartas na vaza
@@ -2143,6 +2218,9 @@ function trucoResolveRound(s,nameOf){
  else{const opp=playedSeats.filter(x=>teamOf(x)!==teamOf(best)).map(x=>s.table[x]).filter(Boolean).sort((a,b)=>trucoStrength(b,s.vira)-trucoStrength(a,s.vira))[0];
   trickMsg=ord+' vaza de '+label(best)+'! '+trucoLabel(s.table[best])+' ganhou de '+(opp?trucoLabel(opp):'—')+'.'}
  s.log=trickMsg;
+ // v35: registra quem levou a vaza (1ª/2ª/3ª) para o placar de vazas.
+ if(!s.trickWins||typeof s.trickWins!=='object')s.trickWins={};
+ s.trickWins[n]=w||'tie';
  // v33: guarda a vaza resolvida antes de limpar a mesa — a carta que
  // fechou a vaza (muitas vezes a da IA) não pode sumir sem ser vista.
  s.lastTable={...s.table};
@@ -2826,7 +2904,12 @@ function aiStep(r,s){
    else s.turn=nextSeat(s,seat);
    return {over:false}}
   res=unoApply(s,seat,act.idx,act.color);return res}
- if(g==='truco'){const act=trucoAiAction(s,seat,level);
+ if(g==='truco'){
+  // v35: a IA também pede truco — antes, só respondia ao pedido do humano.
+  // O pedido salva o trucoPending e NÃO joga carta: a vez fica com o
+  // humano (aceitar/correr), e a IA joga no passo seguinte.
+  if(trucoAiWantsCall(s,seat)){const next=s.stake===1?3:s.stake===3?6:12;s.trucoPending={by:seat,value:next};s.log=aiNameFor(level,seat)+' pediu TRUCO! Vale '+next+'.';return res}
+  const act=trucoAiAction(s,seat,level);
   const card=s.hands[seat].splice(act.idx,1)[0];s.table[seat]=card;s.turn=nextSeat(s,seat);trucoResolveRound(s,seat=>seatName(r,seat));
   if(s.phase==='over')return {over:true,winner:s._winner};
   return res}
@@ -2928,7 +3011,12 @@ async function runAiStep(r,myRid){
   const s=clone(cur.s);
   if(!s||!s.ai||s.phase==='over'||s._winner||cur.status==='done'){AI_CATCH='';return}
   AI_CATCH='';
-  if(s.trucoPending){trucoAiResolve(s);await R().update(stateUpdate(finishCardOrState(cur,s)));return}
+  if(s.trucoPending){
+   // v35: a IA só responde ao pedido do HUMANO. Quando o pedido é dela,
+   // a vez fica com o humano (aceitar/correr) — resolver aqui faria a IA
+   // responder ao próprio pedido.
+   if(!isAiSeat(s,s.trucoPending.by)){trucoAiResolve(s);await R().update(stateUpdate(finishCardOrState(cur,s)));}
+   return}
   if(cur.g==='velha'){await velhaAiStepSave(cur,s);return}
   if(!isAiSeat(s,s.turn))return;
   const seat=s.turn,before=JSON.stringify(s);
@@ -2952,11 +3040,24 @@ function trucoAiResolve(s){
  const aiSeat=seatList(s).find(x=>isAiSeat(s,x));
  const hand=s.hands[aiSeat]||[],strong=hand.filter(c=>trucoStrength(c,s.vira)>=8).length;
  const next=p.value;
- if(strong>=1||(s.aiLevel==='facil'&&Math.random()<0.5)){s.stake=next;s.log='A IA aceitou o truco! Vale '+next+'.';}
- else{addPts(s,p.by,1,'truco');s.log='A IA correu do truco! +1 ponto para você.';
+ if(strong>=1||(s.aiLevel==='facil'&&Math.random()<0.5)){s.stake=next;s.log=aiNameFor(s.aiLevel,aiSeat)+' aceitou o truco! Vale '+next+'.';}
+ else{addPts(s,p.by,1,'truco');s.log=aiNameFor(s.aiLevel,aiSeat)+' correu do truco! +1 ponto para você.';
   if(teamPts(s,teamOf(p.by))>=12){s.phase='over';s._winner=p.by;delete s.trucoPending;return}
   Object.assign(s,nextRoundState('truco',s))}
  delete s.trucoPending}
+// --- v35: quando a IA pede truco — só com a mão cheia (começo da mão,
+// uma chance por mão) e a mão forte; a chance cresce com o nível. Na mão
+// de onze (11 a 11) não há pedido: a mão já vale 3.
+function trucoAiWantsCall(s,seat){
+ if(s.trucoPending||s.stake>=12||isMaoDeOnze(s))return false;
+ if((s.hands[seat]||[]).length!==3)return false;
+ const hand=s.hands[seat]||[],lv=s.aiLevel||'medio';
+ const strong=hand.filter(c=>trucoStrength(c,s.vira)>=8).length;
+ const manilha=hand.filter(c=>trucoStrength(c,s.vira)>=100).length;
+ if(manilha>=1&&strong>=2&&lv!=='facil')return true;
+ if(lv==='dificil')return strong>=2&&Math.random()<0.6;
+ if(lv==='medio')return strong>=2&&Math.random()<0.35;
+ return strong>=3&&Math.random()<0.15}
 // Passo da IA no Jogo da Velha (v16): um lance por save, no ritmo humano.
 // A jogada do humano salva só o X (vez 'O'); a IA responde depois, num
 // save separado — antes, os dois lances iam no mesmo update e o O aparecia

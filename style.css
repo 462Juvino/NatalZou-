@@ -541,3 +541,22 @@ button.meld-chip:active{transform:scale(.97)}
  .naval-own summary::before{content:'▸ ';color:var(--gold)}
  .naval-own[open ] summary::before{content:'▾ '}
 }
+/* --- v35: Truco — placares, mesa única, botão pequeno, balão da IA --- */
+.truco-scores{display:flex;gap:8px;align-items:stretch}
+.trick-board{flex:1;display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:rgba(0,0,0,.25);border-radius:12px;padding:8px 10px}
+.tb-title{font-size:.8rem;color:var(--mut);font-weight:700}
+.tb-slot{background:rgba(255,255,255,.08);border-radius:999px;padding:4px 10px;font-size:.85rem;white-space:nowrap}
+.tb-slot b{color:#fff}
+.points-board{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:2px;background:rgba(0,0,0,.25);border-radius:12px;padding:8px 10px;font-size:.9rem;text-align:right}
+.points-board small{color:var(--mut);font-size:.78rem;white-space:nowrap}
+.turn-line{font-size:.85rem;color:var(--mut);margin:6px 0;font-weight:600}
+.vira-mini{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:.85rem;font-weight:600}
+.vira-mini small{color:var(--mut);font-weight:600}
+.truco-mesa{display:flex;justify-content:center;align-items:flex-end;gap:10px;flex-wrap:wrap;min-height:84px;padding:6px 0}
+.hand-row{display:flex;align-items:center;gap:8px}
+.hand-row .hand{flex:1;min-width:0;margin:12px 0}
+.hand-side{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+.truco-mini{min-height:40px;padding:6px 10px;font-size:.85rem;border-radius:999px;white-space:nowrap}
+.opp{position:relative}
+.opp-bubble{position:absolute;top:-16px;left:34px;background:#fff;color:var(--ink);border-radius:12px;padding:4px 10px;font-size:.85rem;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.35);z-index:2}
+.opp-bubble::after{content:'';position:absolute;left:10px;bottom:-5px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}
