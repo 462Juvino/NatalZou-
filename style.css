@@ -849,3 +849,23 @@ button.meld-chip:active{transform:scale(.97)}
  .ludo-board{max-width:min(380px,calc(100vh - 160px))}
  .onca-board{max-width:min(360px,max(110px,calc((100vh - 100px) * 0.45)))}
 }
+
+/* --- v43: tabuleiro grande DE VERDADE em paisagem (Rafael, depois da
+   v42: "continua uma bosta") ---
+   A v42 moveu os textos para a lateral, mas o tabuleiro ficou MENOR que
+   na v40: como item da grade com justify-self:center e sem largura
+   definida, ele encolhia para a largura intrínseca das casas (6 casas de
+   ~22px + gaps = ~154px) em vez de esticar até o teto. A correção é
+   width:100% — a largura vira a da coluna, o max-width corta no teto e
+   o justify-self:center centraliza o tabuleiro cortado. As margens
+   verticais do tabuleiro são zeradas (senão somam 20px e a página rola).
+   As 2 linhas de pontos/capturas que foram para a lateral também são
+   compactadas em 1 linha cada (com "..." se a lista de capturas for
+   longa), senão a lateral fica mais alta que a tela e a página rola —
+   foi o que cortou o placar no print da v42. */
+@media(orientation:landscape) and (max-height:600px){
+ .game-layout:has(.board-grid) .table-area > .board-grid,
+ .game-layout:has(.board-grid) .table-area > .trilha-wrap,
+ .game-layout:has(.board-grid) .table-area > .lig4-wrap{grid-column:1;grid-row:1 / span 6;align-self:center;justify-self:center;width:100%;margin-top:0;margin-bottom:0}
+ .game-layout:has(.board-grid) .table-area > p{margin:2px 0;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
