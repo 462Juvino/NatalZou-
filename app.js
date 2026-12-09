@@ -9,6 +9,8 @@ const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const GAMES={truco:['Truco','truco',12],buraco:['Buraco / Canastra','buraco',500],pife:['Pife','pife',3],cacheta:['Cacheta','cacheta',3],uno:['UNO','uno',500],loveletter:['Love Letter','loveletter',4],domino:['Dominó','domino',100],livre:['Placar livre','placar',0],quiz:['Quiz de Natal','quiz'],velha:['Jogo da Velha','velha'],damas:['Damas','damas',0],onca:['Jogo da Onça','onca',5],ludo:['Ludo','ludo',4],lig4:['Lig 4','lig4',4],naval:['Batalha Naval','naval',5],reversi:['Reversi','reversi',0]};
 const PLAYABLE=['truco','buraco','pife','cacheta','uno','loveletter','domino'];
 const BOARD=['damas','onca','ludo','lig4','naval','reversi'];
+// v33: jogos de carta (o Dominó tem mesa própria e fica no ritmo normal).
+const CARD_GAMES=['truco','buraco','pife','cacheta','uno','loveletter'];
 const SEAT_GAMES=[...PLAYABLE,...BOARD];
 // Ludo e os jogos de cartas aceitam até 4 jogadores; os demais tabuleiros são 2.
 function maxSeats(g){return (g==='ludo'||PLAYABLE.includes(g))?4:2}
@@ -469,6 +471,7 @@ function normalizeState(g,s){
    if(!Array.isArray(s.deck))s.deck=arrFrom(s.deck);
    if(!s.table||typeof s.table!=='object')s.table={};
    seatList(s).forEach(x=>{if(s.table[x]==null)s.table[x]=''});
+   if(!s.lastTable||typeof s.lastTable!=='object')s.lastTable={}; // v33: última vaza resolvida
    if(!s.roundWins||typeof s.roundWins!=='object')s.roundWins={};
    seatList(s).forEach(x=>{if(s.roundWins[x]==null)s.roundWins[x]=0});
    if(s.stake==null)s.stake=1;if(s.roundNo==null)s.roundNo=1;if(!s.first)s.first='p1';
@@ -1536,7 +1539,7 @@ function initialState(g,mode,level,seatsArg,extra){
  if(g==='truco'){const ranks=[1,2,3,4,5,6,7,10,11,12],d=shuffle(ranks.flatMap(r=>SUITS.map(s=>r+s)));
   dealSeats.forEach(x=>{hands[x]=d.splice(0,3)});const vira=d.pop();
   const table={},roundWins={};dealSeats.forEach(x=>{table[x]='';roundWins[x]=0});
-  return {...base,deck:d,hands,vira,table,roundWins,roundNo:1,stake:1,first:'p1'}}
+  return {...base,deck:d,hands,vira,table,roundWins,roundNo:1,stake:1,first:'p1',lastTable:{}}}
  if(g==='buraco'){const d=stdDeck(true);dealSeats.forEach(x=>{hands[x]=d.splice(0,11)});
   const melds={};dealSeats.forEach(x=>{melds[x]=[]});
   return {...base,deck:d,discard:[d.pop()],hands,melds,drawn:false,reshuffles:0}}
@@ -2035,7 +2038,7 @@ function handHTML(r,seat,opts){
 function cardGameV(r){
  const s=r.s||{};if(!s.hands)return '<p class="mut">Preparando o jogo…</p>';
  const parts=r.g==='uno'?unoV(r):r.g==='truco'?trucoV(r):(r.g==='buraco'||r.g==='pife'||r.g==='cacheta')?meldGameV(r):r.g==='loveletter'?loveV(r):dominoV(r);
- let h=`<div class="game-layout"><div class="game-col">${scoreLine(r)+turnBanner(r)+lastPlayHTML(r)+opponentsHTML(r,seatOf(r))+parts.table}</div><div class="game-col">${parts.hand}</div></div>`;
+ let h=`<div class="game-layout"><div class="game-col">${scoreLine(r)+turnBanner(r)+lastPlayHTML(r)+lastCardsHTML(r)+opponentsHTML(r,seatOf(r))+parts.table}</div><div class="game-col">${parts.hand}</div></div>`;
  // v21: barra de ação (parts.bar) DEPOIS do layout — filha direta da sala,
  // para o sticky bottom funcionar (ver boardGameV).
  if(parts.bar)h+=parts.bar;
@@ -2130,6 +2133,9 @@ function trucoResolveRound(s){
  for(const seat of playedSeats){const st=trucoStrength(s.table[seat],s.vira);if(st>bestStr){bestStr=st;best=seat;tie=false}else if(st===bestStr)tie=true}
  const w=tie?null:best;
  if(w){s.roundWins[w]=(s.roundWins[w]||0)+1;s.first=w}
+ // v33: guarda a vaza resolvida antes de limpar a mesa — a carta que
+ // fechou a vaza (muitas vezes a da IA) não pode sumir sem ser vista.
+ s.lastTable={...s.table};
  s.table={};playedSeats.forEach(x=>{s.table[x]=''});s.roundNo=(s.roundNo||1)+1;
  const teamWins=t=>teamSeats(s,t).reduce((a,x)=>a+(s.roundWins[x]||0),0);
  const wA=teamWins('A'),wB=teamWins('B');
@@ -2861,6 +2867,10 @@ let AI_PACE_MS=800;
 let AI_PACE_TIMER=null;
 function setAiPace(ms){AI_PACE_MS=Math.max(0,+ms||0)}
 function getAiPace(){return AI_PACE_MS}
+// v33: jogos de carta jogam no dobro do ritmo (~1,6s) — dá tempo de ver a
+// carta que a IA jogou na mesa antes da próxima jogada. O teste que congela
+// a IA (setAiPace alto) continua congelado: o dobro de um valor alto segue alto.
+function aiPaceFor(g){return CARD_GAMES.includes(g)?AI_PACE_MS*2:AI_PACE_MS}
 function stableStr(v){
  if(v===null||typeof v!=='object')return JSON.stringify(v);
  if(Array.isArray(v))return '['+v.map(stableStr).join(',')+']';
@@ -2893,7 +2903,7 @@ function scheduleAi(r,sOverride){
   // `rooms` a cada save, então comparar o objeto da sala (cur!==r) não
   // funciona — o que vale é não ter saído da sala (rid mudou).
   const myRid=rid;
-  AI_PACE_TIMER=setTimeout(()=>{AI_PACE_TIMER=null;runAiStep(r,myRid)},AI_PACE_MS);
+  AI_PACE_TIMER=setTimeout(()=>{AI_PACE_TIMER=null;runAiStep(r,myRid)},aiPaceFor(r.g));
  }catch(e){}}
 async function runAiStep(r,myRid){
  try{
@@ -3207,6 +3217,7 @@ function playBoardAnim(r){
 // mudando de uma vez, ou mãos reembaralhadas) não vira "jogada".
 let PREV_ROOM_SIG=null; // {rid, sig, obj} — o resumo do render anterior
 let LAST_PLAY=null; // {rid,g,who,label,key,kind,ts} — a última jogada, para o chip e o anel
+let LAST_CARDS=[]; // v33: últimas cartas jogadas [{rid,g,who,card,kind,ts}] — faixa na mesa, só neste aparelho
 let LAST_CELL=null; // {rid,g,cell,scope,ts} — a casa/pedra da última jogada, para o anel
 let END_HIDDEN={}; // rid -> true quando o jogador espiou a mesa final (só neste aparelho)
 function unoLabel(c){if(c==='W')return 'Coringa';if(c==='W4')return 'Coringa +4';return unoSymText(c)+' '+(UNO_COLOR_NAME[c[0]]||'')}
@@ -3217,6 +3228,7 @@ function roomSigObj(r){
  if(s.drew)o.drew=true;
  if(s.deck)o.deck=s.deck.length;
  if(s.table)o.table=s.table;
+ if(s.lastTable)o.lastT=s.lastTable;
  if(s.discard)o.disc=s.discard.slice(-1)[0];
  if(s.discards)o.dl=Object.fromEntries(Object.entries(s.discards).map(([k,v])=>[k,v.length]));
  if(s.melds)o.melds=Object.fromEntries(Object.entries(s.melds).map(([k,v])=>[k,(v||[]).flat().length]));
@@ -3233,7 +3245,7 @@ function roomSigObj(r){
  return o}
 function diffEvents(r,p,cur){
  const evs=[],s=r.s;
- const groups=['top','table','disc','dl','chain','board','pawns','dice','b','shots','melds'];
+ const groups=['top','table','lastT','disc','dl','chain','board','pawns','dice','b','shots','melds'];
  const changed=groups.filter(k=>stableStr(p[k])!==stableStr(cur[k]));
  const hlChanged=cur.hl&&p.hl?Object.keys(cur.hl).filter(k=>cur.hl[k]!==p.hl[k]).length:0;
  if(changed.length>=3||hlChanged>=2)return evs; // nova rodada / reinício: não é uma jogada
@@ -3278,6 +3290,12 @@ function diffEvents(r,p,cur){
  // Cartas.
  if(cur.top!==p.top&&cur.top)evs.push({label:`jogou ${unoLabel(cur.top)}`,key:'uno-top',kind:'play'});
  else if(cur.drew&&!p.drew)evs.push({label:'comprou uma carta',key:'uno-draw',kind:'draw'});
+ // v33: a carta que fechou a vaza vive em lastT — sem ela, a carta da IA
+ // (que resolve a vaza no mesmo save) nunca apareceria em lugar nenhum.
+ // Ela entra como PRIMEIRO evento: é a carta a ser vista.
+ if(cur.lastT&&p.lastT&&stableStr(cur.lastT)!==stableStr(p.lastT)){
+  const seat=Object.keys(cur.lastT).find(k=>cur.lastT[k]&&!(p.table&&p.table[k]));
+  if(seat)evs.push({label:`jogou ${r.g==='truco'?trucoLabel(cur.lastT[seat]):cardLabel(cur.lastT[seat])}`,key:'truco-last:'+seat,kind:'play'})}
  if(cur.table&&p.table){
   const changed=Object.keys(cur.table).find(k=>cur.table[k]&&cur.table[k]!==p.table[k]);
   if(changed)evs.push({label:`jogou ${r.g==='truco'?trucoLabel(cur.table[changed]):cardLabel(cur.table[changed])}`,key:'truco:'+changed,kind:'play'});
@@ -3305,7 +3323,7 @@ function detectRoomChange(r){
   const cur=roomSigObj(r);
   const prev=PREV_ROOM_SIG;
   PREV_ROOM_SIG={rid,sig:stableStr(cur),obj:cur};
-  if(!prev||prev.rid!==rid)return;
+  if(!prev||prev.rid!==rid){LAST_CARDS=LAST_CARDS.filter(e=>e.rid===rid);return}
   if(prev.sig===stableStr(cur))return;
   const p=prev.obj;
   // Fim de partida: som de vitória/derrota/empate (uma vez, na transição).
@@ -3319,6 +3337,9 @@ function detectRoomChange(r){
   const mover=r.g==='velha'?ev.whoSeat:p.turn;
   const who=mover?(mover===seatOf(r)?'Você':seatName(r,mover)):'';
   LAST_PLAY={rid,g:r.g,who,label:ev.label,key:ev.key,kind:ev.kind,ts:Date.now()};
+  // v33: guarda a carta jogada para a faixa "Últimas cartas" na mesa.
+  const lc=lastCardOfEvent(r,cur,ev);
+  if(lc)pushLastCard(r.g,mover,lc);
   if(ev.cell!=null)LAST_CELL={rid,g:r.g,cell:ev.cell,scope:ev.scope||'',ts:Date.now()};
   // Sons: a vez voltou para mim (aviso) ou a jogada (jogada/captura/compra/dado).
   const my=seatOf(r);
@@ -3330,6 +3351,37 @@ function lastPlayHTML(r){
  if(!lp||lp.rid!==rid||lp.g!==r.g||Date.now()-lp.ts>30000)return '';
  const who=lp.who?`<b>${esc(lp.who)}</b> `:'' ;
  return `<div class="last-play-chip">⭐ <span>Última jogada:</span> ${who}${esc(lp.label)}</div>`}
+// --- Últimas cartas na mesa (v33) ---
+// A carta jogada (sua, da IA ou do adversário) fica visível na mesa como
+// carta de verdade, com quem jogou — igual jogo de verdade. Só local: nada
+// disso entra no estado salvo nem no Firebase. Jogos baixados na mesa
+// (melds do Buraco) já ficam visíveis por si, então não entram na faixa.
+function lastCardOfEvent(r,cur,ev){
+ if(!ev||!ev.key)return null;
+ if(ev.key==='uno-top'&&cur.top)return {card:cur.top,kind:'uno'};
+ if(ev.key.indexOf('truco-last:')===0){const seat=ev.key.slice(11);const c=cur.lastT&&cur.lastT[seat];return c?{card:c,kind:'std'}:null}
+ if(ev.key.indexOf('truco:')===0){const seat=ev.key.slice(6);const c=cur.table&&cur.table[seat];return c?{card:c,kind:'std'}:null}
+ if(ev.key==='discard'&&cur.disc)return {card:cur.disc,kind:'std'};
+ if(ev.key.indexOf('love:')===0){const seat=ev.key.slice(5);const cs=(r.s.discards||{})[seat]||[];const c=cs[cs.length-1];return c?{card:c,kind:'love'}:null}
+ return null}
+function pushLastCard(g,whoSeat,ck){
+ if(!ck||!ck.card)return;
+ const now=Date.now();
+ LAST_CARDS=LAST_CARDS.filter(e=>e.rid===rid&&now-e.ts<60000);
+ LAST_CARDS.push({rid,g,who:whoSeat,card:ck.card,kind:ck.kind,ts:now});
+ if(LAST_CARDS.length>4)LAST_CARDS=LAST_CARDS.slice(-4)}
+function lastCardsHTML(r){
+ const now=Date.now();
+ const list=(LAST_CARDS||[]).filter(e=>e.rid===rid&&e.g===r.g&&now-e.ts<60000);
+ if(!list.length)return '';
+ const items=list.map(e=>{
+  const nm=esc(seatName(r,e.who)||'—');
+  let vis='';
+  if(e.kind==='uno'){const c=e.card;vis=`<span class="pcard uno-card uno-${c[0]==='W'?'W':c[0]} mini">${unoCardHTML(c)}</span>`}
+  else if(e.kind==='love'){vis=`<span class="ll-chip lv${(LL[e.card]||{}).v||''}">${esc(llLabel(e.card))}</span>`}
+  else{vis=`<span class="pcard std-card ${cardCls(e.card)} mini">${stdCardHTML(e.card,r.g==='truco'?trucoRank:undefined)}</span>`}
+  return `<span class="last-card">${vis}<small>${nm}</small></span>`}).join('');
+ return `<div class="last-cards"><b>🃏 Últimas cartas:</b>${items}</div>`}
 function lastCellIs(g,cell){
  return LAST_CELL&&LAST_CELL.rid===rid&&LAST_CELL.g===g&&String(LAST_CELL.cell)===String(cell)&&Date.now()-LAST_CELL.ts<30000}
 // --- Tela de fim de partida (v16) ---

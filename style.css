@@ -451,6 +451,11 @@ button.meld-chip:active{transform:scale(.97)}
 /* Última jogada (v16): o chip diz quem jogou o quê, e o anel dourado
    pulsante marca a carta, pedra, disco ou peça recém-jogada. */
 .last-play-chip{background:rgba(242,193,78,.22);border:1px solid var(--gold);border-radius:12px;padding:8px 12px;margin:8px 0;font-weight:600}
+/* Últimas cartas na mesa (v33): faixa com as cartas jogadas de verdade. */
+.last-cards{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;background:rgba(242,193,78,.10);border:1px solid rgba(242,193,78,.35);border-radius:12px;padding:8px 12px;margin:8px 0}
+.last-cards>b{font-size:13px;align-self:center}
+.last-card{display:flex;flex-direction:column;align-items:center;gap:2px}
+.last-card small{font-size:11px;color:#ccc;max-width:72px;text-align:center;line-height:1.1}
 .last-play{box-shadow:0 0 0 3px var(--gold),0 0 14px rgba(242,193,78,.85)!important;animation:lastPlayPulse 1.4s ease-in-out infinite}
 @keyframes lastPlayPulse{0%,100%{box-shadow:0 0 0 3px var(--gold),0 0 8px rgba(242,193,78,.6)}50%{box-shadow:0 0 0 5px var(--gold),0 0 18px rgba(242,193,78,.95)}}
 @media(prefers-reduced-motion:reduce){.last-play{animation:none}}
