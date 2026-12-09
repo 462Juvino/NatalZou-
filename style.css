@@ -552,11 +552,27 @@ button.meld-chip:active{transform:scale(.97)}
 .turn-line{font-size:.85rem;color:var(--mut);margin:6px 0;font-weight:600}
 .vira-mini{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:.85rem;font-weight:600}
 .vira-mini small{color:var(--mut);font-weight:600}
-.truco-mesa{display:flex;justify-content:center;align-items:flex-end;gap:10px;flex-wrap:wrap;min-height:84px;padding:6px 0}
+/* v36: a carta da vira encolhe (só informa) e a mesa cresce — as cartas
+   da mesa (64px) ficam bem maiores que as da mão (52px no celular). */
+.vira-mini .pcard{min-width:34px;min-height:48px;font-size:.72rem}
+.truco-mesa{display:flex;justify-content:center;align-items:flex-end;gap:12px;flex-wrap:wrap;min-height:112px;padding:10px 0}
+.truco-mesa .pcard{min-width:64px;min-height:92px;font-size:1rem}
 .hand-row{display:flex;align-items:center;gap:8px}
 .hand-row .hand{flex:1;min-width:0;margin:12px 0}
 .hand-side{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
 .truco-mini{min-height:40px;padding:6px 10px;font-size:.85rem;border-radius:999px;white-space:nowrap}
-.opp{position:relative}
-.opp-bubble{position:absolute;top:-16px;left:34px;background:#fff;color:var(--ink);border-radius:12px;padding:4px 10px;font-size:.85rem;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.35);z-index:2}
-.opp-bubble::after{content:'';position:absolute;left:10px;bottom:-5px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}
+/* v36: o balão da IA é um item normal do cartão do oponente (ao lado do
+   nome), não mais absoluto por cima do avatar — antes ele cortava no
+   topo (print do Rafael: "Corri! 😅" pela metade). O relative aqui NÃO
+   tira o balão do fluxo (ele continua um item flex normal, sem
+   deslocamento); só ancora a seta ::after — com static, a seta
+   absoluta perderia a âncora e cairia no canto da página, pois nenhum
+   ancestral do .opp é posicionado. A seta aponta para a esquerda, para
+   o avatar. Quando a vez também aparece, ela gruda no balão em vez de
+   dividir o espaço com ele. */
+.opp-bubble{position:relative;margin-left:auto;background:#fff;color:var(--ink);border-radius:12px;padding:4px 10px;font-size:.85rem;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.opp-bubble::after{content:'';position:absolute;left:-5px;top:50%;transform:translateY(-50%);bottom:auto;border:6px solid transparent;border-right-color:#fff;border-left:0}
+.opp-bubble + .opp-turn{margin-left:6px}
+/* v36: a faixa "Últimas cartas" dentro da mesa (Buraco/Pife/Cacheta/UNO/
+   Love Letter) — uma mesa só, sem faixa solta acima dos oponentes. */
+.table-area .last-cards{margin:10px 0 2px}

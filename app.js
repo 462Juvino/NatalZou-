@@ -589,6 +589,9 @@ function normalizeRoom(r){
  return r}
 // Nova rodada preservando assentos e pontos (usado por todos os jogos de cartas).
 function nextRoundState(g,s){const ns=initialState(g,s.mode,s.aiLevel,seatList(s).map(x=>s[x]));const pts={...ns.pts};seatList(s).forEach(x=>{pts[x]=s.pts?.[x]||0});ns.pts=pts;ns.log=s.log||'';
+// v36: a mão nova tem número novo — as últimas cartas da mão anterior
+// não podem vazar para a mesa dela (salas antigas sem handNo caem no 1).
+ns.handNo=(s.handNo||0)+1;
 // v35: mão de onze — 11 a 11 no Truco: cada mão vale 3 até acabar a partida.
 if(g==='truco'&&isMaoDeOnze(s))ns.stake=3;
 return ns}
@@ -849,7 +852,13 @@ function inviteCodeFromURL(search){
   const s=search!=null?search:((typeof location!=='undefined'&&location.search)||'');
   const m=String(s).match(/[?&]sala=([^&#]*)/);
   if(!m)return null;
-  const v=decodeURIComponent(m[1].replace(/\+/g,' ')).trim().toUpperCase();
+// v36: o valor volta COMO VEIO (só trim) — as chaves do Firebase (push
+// keys, ex.: -NfXyZAbC123) são case-sensitive e têm maiúsculas e
+// minúsculas misturadas. O .toUpperCase() antigo transformava o rid e
+// NENHUM link compartilhado resolvia: resolveInvite não achava a sala e
+// caía no "essa sala não existe mais". A insensibilidade a caixa continua
+// SÓ para o código de 6 letras, dentro do resolveInvite.
+  const v=decodeURIComponent(m[1].replace(/\+/g,' ')).trim();
   return v||null}catch(e){return null}}
 try{PENDING_INVITE=inviteCodeFromURL()}catch(e){PENDING_INVITE=null}
 function inviteLinkFor(id){
@@ -1552,7 +1561,7 @@ function initialState(g,mode,level,seatsArg,extra){
  seats=[seats[0]||me.k,seats[1]||null,seats[2]||null,seats[3]||null];
  const dealN=Math.max(2,seatsArg?seatsArg.length:(ai?(free4?4:2):2)); // ao menos 2: sala antiga aguardando p2 já distribui a mão dele
  const dealSeats=SEATS.slice(0,dealN);
- const base={mode,ai:ai||false,aiLevel:ai?lv:'',turn:'p1',p1:seats[0]||'',p2:seats[1]||'',p3:seats[2]||'',p4:seats[3]||'',phase:'play',pts:{},log:'',dir:1};
+ const base={mode,ai:ai||false,aiLevel:ai?lv:'',turn:'p1',p1:seats[0]||'',p2:seats[1]||'',p3:seats[2]||'',p4:seats[3]||'',phase:'play',pts:{},log:'',dir:1,handNo:1}; // v36: número da mão — as últimas cartas locais só valem na mão atual
  dealSeats.forEach(x=>{base.pts[x]=0});
  const hands={};dealSeats.forEach(x=>{hands[x]=[]});
  if(g==='uno'){const d=unoDeck();dealSeats.forEach(x=>{hands[x]=d.splice(0,7)});let top=d.pop();while(top==='W'||top==='W4'){d.unshift(top);top=d.pop()}
@@ -1902,8 +1911,10 @@ function opponentsHTML(r,my){
   // inicial do humano; no Truco, a IA reage num balãozinho.
   const firstTok=(name.split(' ')[0]||'?');
   const av=/^[A-Za-zÀ-ú]/.test(firstTok)?firstTok[0]:firstTok;
-  const bubble=r.g==='truco'?trucoAiBubble(r,seat):'';
-  return `<div class="opp${isTurn?' turn':''}${dead?' dead':''}">${bubble}<span class="opp-avatar">${esc(av)}</span><span class="opp-info"><b>${esc(name)}</b><small>🃏 ${hand} carta(s)${prot?' · 🛡️ protegida':''}${dead?' · eliminado':''}${r.g==='domino'?' pedra(s)':''}</small></span>${isTurn?'<span class="opp-turn">● vez</span>':''}</div>`}).join('')}</div>`}
+  // v36: o balão fica AO LADO da IA (depois do nome), não mais por cima
+  // do avatar — antes ele era absoluto e cortava no topo do cartão.
+  const bubble=aiBubble(r,seat);
+  return `<div class="opp${isTurn?' turn':''}${dead?' dead':''}"><span class="opp-avatar">${esc(av)}</span><span class="opp-info"><b>${esc(name)}</b><small>🃏 ${hand} carta(s)${prot?' · 🛡️ protegida':''}${dead?' · eliminado':''}${r.g==='domino'?' pedra(s)':''}</small></span>${bubble}${isTurn?'<span class="opp-turn">● vez</span>':''}</div>`}).join('')}</div>`}
 // --- v35: balãozinho de reação da IA no Truco — quando ela pede truco,
 // aceita, corre, ou está pensando no pedido do humano. O balão vive
 // enquanto o evento for o último (o log muda a cada vaza e apaga a reação).
@@ -1919,6 +1930,20 @@ function trucoAiBubble(r,seat){
  if(log.includes('aceitou o truco'))return '<span class="opp-bubble">Aceito! 💪</span>';
  if(log.includes('correu do truco'))return '<span class="opp-bubble">Corri! 😅</span>';
  return ''}
+// --- v36: balão de reação da IA nos outros jogos de carta — "Jogou!"
+// quando ela acabou de jogar uma carta, "Comprou" quando comprou do
+// monte. Só vale por 10s e só para a IA que jogou (LAST_PLAY.seat);
+// humanos e jogos de tabuleiro não têm balão. No Truco vale o trucoAiBubble.
+function aiBubble(r,seat){
+ const s=r.s;
+ if(!isAiSeat(s,seat))return '';
+ if(r.g==='truco')return trucoAiBubble(r,seat);
+ if(!CARD_GAMES.includes(r.g))return '';
+ const lp=LAST_PLAY;
+ if(!lp||lp.rid!==rid||lp.g!==r.g||lp.seat!==seat)return '';
+ if(Date.now()-lp.ts>10000)return '';
+ if(lp.kind==='draw')return '<span class="opp-bubble">🃏 Comprou</span>';
+ return '<span class="opp-bubble">🃏 Jogou!</span>'}
 function hintFor(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
  if(r.status==='done')return '';
@@ -2093,7 +2118,7 @@ function handHTML(r,seat,opts){
 function cardGameV(r){
  const s=r.s||{};if(!s.hands)return '<p class="mut">Preparando o jogo…</p>';
  const parts=r.g==='uno'?unoV(r):r.g==='truco'?trucoV(r):(r.g==='buraco'||r.g==='pife'||r.g==='cacheta')?meldGameV(r):r.g==='loveletter'?loveV(r):dominoV(r);
- let h=`<div class="game-layout"><div class="game-col">${scoreLine(r)+turnBanner(r)+(r.g==='truco'?'':lastPlayHTML(r)+lastCardsHTML(r))+opponentsHTML(r,seatOf(r))+parts.table}</div><div class="game-col">${parts.hand}</div></div>`;
+ let h=`<div class="game-layout"><div class="game-col">${scoreLine(r)+turnBanner(r)+(r.g==='truco'?'':lastPlayHTML(r))+opponentsHTML(r,seatOf(r))+parts.table}</div><div class="game-col">${parts.hand}</div></div>`;
  // v21: barra de ação (parts.bar) DEPOIS do layout — filha direta da sala,
  // para o sticky bottom funcionar (ver boardGameV).
  if(parts.bar)h+=parts.bar;
@@ -2110,7 +2135,10 @@ function unoV(r){
  const drawnIdx=s.drew?(s.hands[my]||[]).lastIndexOf(s.drewCard):-1;
  const playable=isTurn?s.hands[my].map((c,i)=>unoPlayable(c,s.top,s.color)&&(drawnIdx<0||i===drawnIdx)):[];
  const unoColorName={R:'🔴 Vermelho',G:'🟢 Verde',B:'🔵 Azul',Y:'🟡 Amarelo'}[s.color]||'—';
- const table=`<div class="table-area uno-table"><div class="uno-pile"><button class="pcard uno-card uno-back" data-a="uno-draw" ${isTurn&&!s.drew?'':'disabled'} aria-label="Monte — comprar carta"><span class="uno-back-logo">UNO</span></button><span class="pcard uno-card uno-${s.top[0]==='W'?'W':s.top[0]} uno-top${LAST_PLAY&&LAST_PLAY.rid===rid&&LAST_PLAY.key==='uno-top'?' last-play':''}" aria-label="Carta da mesa">${unoCardHTML(s.top)}</span></div>${scorePanel('uno',`🎨 ${unoColorName.split(' ')[0]} · Monte ${s.deck.length}`,`<p><b>Cor atual:</b> ${unoColorName}</p><p><b>Monte:</b> ${s.deck.length} cartas</p>`)}</div>`;
+ const table=`<div class="table-area uno-table"><div class="uno-pile"><button class="pcard uno-card uno-back" data-a="uno-draw" ${isTurn&&!s.drew?'':'disabled'} aria-label="Monte — comprar carta"><span class="uno-back-logo">UNO</span></button><span class="pcard uno-card uno-${s.top[0]==='W'?'W':s.top[0]} uno-top${LAST_PLAY&&LAST_PLAY.rid===rid&&LAST_PLAY.key==='uno-top'?' last-play':''}" aria-label="Carta da mesa">${unoCardHTML(s.top)}</span></div>${scorePanel('uno',`🎨 ${unoColorName.split(' ')[0]} · Monte ${s.deck.length}`,`<p><b>Cor atual:</b> ${unoColorName}</p><p><b>Monte:</b> ${s.deck.length} cartas</p>`)}${
+  // v36: a faixa "Últimas cartas" vive DENTRO da mesa (como no Truco) —
+  // antes ficava solta acima dos oponentes.
+  lastCardsHTML(r)}</div>`;
  const hand=`<p class="hand-label">Suas cartas — as levantadas podem ser jogadas.</p>`+handHTML(r,my,{uno:true,disabled:!isTurn,drawnIdx})+`<p><button class="ghost" data-a="organize">${ORGANIZE?'✓ Concluir organização':'↔️ Organizar mão'}</button></p>`+moveBarHTML(r)+helpDrawer('uno',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'','<p>Jogue uma carta da mesma cor, número ou símbolo da mesa — ou um coringa. Sem carta jogável, compre 1 do monte. Quem esvaziar a mão primeiro vence a rodada.</p>']);
  // v21: Comprar/Passar na barra de ação (grudada na base da tela) — antes
  // ficavam no fim da página, abaixo da mão, e sumiam quando a mão era alta.
@@ -2190,7 +2218,9 @@ function trucoV(r){
 function trucoMesaHTML(r){
  const s=r.s,now=Date.now();
  const onTable=Object.keys(s.table||{}).filter(x=>s.table[x]).map(x=>({who:x,card:s.table[x],kind:'std'}));
- const recent=(LAST_CARDS||[]).filter(e=>e.rid===rid&&e.g===r.g&&now-e.ts<60000&&!onTable.some(t=>t.who===e.who&&t.card===e.card));
+ // v36: só as cartas DA MÃO ATUAL (ver lastCardsHTML) — a mesa da mão
+ // nova não abre com as cartas da mão anterior.
+ const recent=(LAST_CARDS||[]).filter(e=>e.rid===rid&&e.g===r.g&&now-e.ts<60000&&(e.hand==null||e.hand===(s.handNo||1))&&!onTable.some(t=>t.who===e.who&&t.card===e.card));
  const list=[...recent,...onTable].slice(-4);
  if(!list.length)return '<p class="mut">Mesa vazia — jogue uma carta.</p>';
  return list.map(e=>{
@@ -2260,7 +2290,9 @@ function meldGameV(r){
  (g==='buraco'?seatList(s).map(x=>{const ms=s.melds?.[x]||[];const mine=x===my&&isTurn&&s.drawn;
   const body=ms.length?ms.map((m,i)=>mine?`<button class="meld-chip" data-a="meld-add" data-m="${i}">${m.map(cardLabel).join(' ')}</button>`:`<span class="meld-chip">${m.map(cardLabel).join(' ')}</span>`).join(' '):'nenhum';
   return `<p class="melds"><b>Jogos na mesa — ${esc(seatName(r,x))}:</b> ${body}</p>`}).join(''):'')+
- `</div>`;
+ // v36: a faixa "Últimas cartas" vive DENTRO da mesa (como no Truco) —
+ // antes ficava solta acima dos oponentes.
+ `${lastCardsHTML(r)}</div>`;
  const groups=meldGroups(s.hands[my]||[],g);
  const meldNote=groups.starts.size?`<p class="meld-note">✨ Você já tem ${groups.starts.size} jogo(s) formado(s) na mão${g==='buraco'?' — selecione as cartas e toque em Baixar jogo.':' — descarte uma carta para bater!'}</p>`:'';
  const hand=`<p class="hand-label">${!s.drawn?'Toque numa carta do monte ou do descarte para comprar.':'Toque nas cartas para selecionar.'}</p>`+`${meldNote}`+handHTML(r,my,{act:'sel-card',disabled:false,meldGroups:groups})+moveBarHTML(r)+helpDrawer(g,[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',`<p>💡 Toque numa carta para selecionar; <b>segure e arraste</b> uma carta para movê-la (ou use ← → com 1 carta selecionada). A ordem fica guardada.</p>`,(isTurn&&s.drawn)?`<p>${g==='buraco'?'Baixe jogos com 3 ou mais cartas (trinca ou sequência do mesmo naipe). Se sua mão esvaziar, você bate.':`Para bater, descarte uma carta e deixe a mão formando ${g==='pife'?'3 jogos de 3 cartas':'jogos de 3 ou 4 cartas'} — a batida acontece na hora.`}</p>`:'',g==='buraco'?'<p>Para aumentar um jogo seu: selecione 1 carta na mão e toque no jogo na mesa.</p>':'']);
@@ -2409,7 +2441,8 @@ function loveV(r){
   const alive=s.alive?.[x]!==false;
   const chips=(s.discards?.[x]||[]).length?(s.discards[x]||[]).map((c,ci)=>`<span class="ll-chip lv${(LL[c]||{}).v||''}${LAST_PLAY&&LAST_PLAY.key==='love:'+x&&ci===s.discards[x].length-1?' last-play':''}">${esc(llLabel(c))}</span>`).join(' '):'<span class="mut">—</span>';
   return `<div class="ll-row${alive?'':' ll-dead'}${x===s.turn?' ll-turn-row':''}"><span class="ll-who"><b>${esc(seatName(r,x))}</b>${x===s.turn?'<span class="ll-turn">● vez</span>':''}${s.prot?.[x]?'<span class="ll-prot">🛡️ Aia</span>':''}${alive?'':'<span class="ll-dead-tag">eliminado</span>'}${alive?'<span class="ll-hand">🃏 1 carta</span>':''}</span><span class="ll-disc">${chips}</span></div>`}).join('');
- const table=`<div class="table-area">${scorePanel('loveletter',`🃏 Monte ${s.deck.length}`,`<p><b>Monte:</b> ${s.deck.length} carta(s)</p><p><b>Oculta:</b> 1 carta fora do jogo</p>`)}<p class="mut">Descartes de cada jogador:</p>${rows}</div>`;
+ // v36: a faixa "Últimas cartas" vive DENTRO da mesa (como no Truco).
+ const table=`<div class="table-area">${scorePanel('loveletter',`🃏 Monte ${s.deck.length}`,`<p><b>Monte:</b> ${s.deck.length} carta(s)</p><p><b>Oculta:</b> 1 carta fora do jogo</p>`)}<p class="mut">Descartes de cada jogador:</p>${rows}${lastCardsHTML(r)}</div>`;
  const peek=(s.peek&&s.peek.by===my)?`<p class="peek-banner">🔍 Você espiou com o Padre: <b>${esc(llLabel(s.peek.card))}</b> na mão de ${esc(seatName(r,s.peek.target))}.</p>`:'';
  const hand=`<p class="hand-label">${isTurn?'Sua vez — toque numa carta para ver a ação dela e jogar.':'Aguarde sua vez — toque numa carta para ver a ação dela.'}</p>`+peek+handHTML(r,my,{love:true,act:'love-preview',disabled:false})+helpDrawer('loveletter',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'','<p>Na sua vez, compre 1 e jogue 1 seguindo o efeito. Você escolhe o alvo entre os jogadores vivos — quem está protegido pela Aia não pode ser alvo. Toque numa carta para ver a ação dela antes de jogar.</p>']);
  return {table,hand}}
@@ -3332,8 +3365,8 @@ function playBoardAnim(r){
 // e não dizem o que foi jogado. Nova rodada/reinício (muitas coisas
 // mudando de uma vez, ou mãos reembaralhadas) não vira "jogada".
 let PREV_ROOM_SIG=null; // {rid, sig, obj} — o resumo do render anterior
-let LAST_PLAY=null; // {rid,g,who,label,key,kind,ts} — a última jogada, para o chip e o anel
-let LAST_CARDS=[]; // v33: últimas cartas jogadas [{rid,g,who,card,kind,ts}] — faixa na mesa, só neste aparelho
+let LAST_PLAY=null; // {rid,g,who,seat,label,key,kind,ts} — a última jogada, para o chip e o anel (v36: seat é o assento que jogou, para o balão da IA)
+let LAST_CARDS=[]; // v33: últimas cartas jogadas [{rid,g,who,card,kind,ts,hand}] — faixa na mesa, só neste aparelho (v36: hand é o nº da mão)
 let LAST_CELL=null; // {rid,g,cell,scope,ts} — a casa/pedra da última jogada, para o anel
 let END_HIDDEN={}; // rid -> true quando o jogador espiou a mesa final (só neste aparelho)
 function unoLabel(c){if(c==='W')return 'Coringa';if(c==='W4')return 'Coringa +4';return unoSymText(c)+' '+(UNO_COLOR_NAME[c[0]]||'')}
@@ -3452,10 +3485,10 @@ function detectRoomChange(r){
   const ev=evs[0];
   const mover=r.g==='velha'?ev.whoSeat:p.turn;
   const who=mover?(mover===seatOf(r)?'Você':seatName(r,mover)):'';
-  LAST_PLAY={rid,g:r.g,who,label:ev.label,key:ev.key,kind:ev.kind,ts:Date.now()};
+  LAST_PLAY={rid,g:r.g,who,seat:mover,label:ev.label,key:ev.key,kind:ev.kind,ts:Date.now()};
   // v33: guarda a carta jogada para a faixa "Últimas cartas" na mesa.
   const lc=lastCardOfEvent(r,cur,ev);
-  if(lc)pushLastCard(r.g,mover,lc);
+  if(lc)pushLastCard(r.g,mover,lc,r.s.handNo);
   if(ev.cell!=null)LAST_CELL={rid,g:r.g,cell:ev.cell,scope:ev.scope||'',ts:Date.now()};
   // Sons: a vez voltou para mim (aviso) ou a jogada (jogada/captura/compra/dado).
   const my=seatOf(r);
@@ -3480,15 +3513,21 @@ function lastCardOfEvent(r,cur,ev){
  if(ev.key==='discard'&&cur.disc)return {card:cur.disc,kind:'std'};
  if(ev.key.indexOf('love:')===0){const seat=ev.key.slice(5);const cs=(r.s.discards||{})[seat]||[];const c=cs[cs.length-1];return c?{card:c,kind:'love'}:null}
  return null}
-function pushLastCard(g,whoSeat,ck){
+function pushLastCard(g,whoSeat,ck,hand){
  if(!ck||!ck.card)return;
  const now=Date.now();
  LAST_CARDS=LAST_CARDS.filter(e=>e.rid===rid&&now-e.ts<60000);
- LAST_CARDS.push({rid,g,who:whoSeat,card:ck.card,kind:ck.kind,ts:now});
+ // v36: hand é o número da mão atual — cartas da mão anterior não vazam
+ // para a mesa nova (entradas antigas sem hand valem para qualquer mão).
+ LAST_CARDS.push({rid,g,who:whoSeat,card:ck.card,kind:ck.kind,ts:now,hand:hand==null?null:hand});
  if(LAST_CARDS.length>4)LAST_CARDS=LAST_CARDS.slice(-4)}
 function lastCardsHTML(r){
  const now=Date.now();
- const list=(LAST_CARDS||[]).filter(e=>e.rid===rid&&e.g===r.g&&now-e.ts<60000);
+ const s=r.s||{};
+ // v36: só as cartas DA MÃO ATUAL — sem isso, a mesa da mão nova abria
+ // com as cartas da mão anterior (o print do Rafael: placar zerado com
+ // 4 cartas velhas na mesa). Entradas sem hand (antigas) continuam valendo.
+ const list=(LAST_CARDS||[]).filter(e=>e.rid===rid&&e.g===r.g&&now-e.ts<60000&&(e.hand==null||e.hand===(s.handNo||1)));
  if(!list.length)return '';
  const items=list.map(e=>{
   const nm=esc(seatName(r,e.who)||'—');
