@@ -2126,13 +2126,23 @@ function trucoV(r){
  // v21: Pedir/Aceitar/Correr na barra de ação (sempre visível).
  const bar=(s.trucoPending&&seatOf(r)&&teamOf(seatOf(r))!==teamOf(s.trucoPending.by))?`<div class="action-bar"><button data-a="truco-accept">Aceitar</button><button class="ghost" data-a="truco-decline">Correr</button></div>`:(isTurn&&!s.trucoPending&&s.stake<12?`<div class="action-bar"><button class="gold" data-a="truco-call">📣 Pedir truco! (vale ${s.stake===1?3:s.stake===3?6:12})</button></div>`:'');
  return {table,hand,bar}}
-function trucoResolveRound(s){
+function trucoResolveRound(s,nameOf){
  const playedSeats=Object.keys(s.table||{});
  if(playedSeats.some(x=>!s.table[x]))return; // ainda faltam cartas na vaza
  let best=null,bestStr=-1,tie=false;
  for(const seat of playedSeats){const st=trucoStrength(s.table[seat],s.vira);if(st>bestStr){bestStr=st;best=seat;tie=false}else if(st===bestStr)tie=true}
  const w=tie?null:best;
  if(w){s.roundWins[w]=(s.roundWins[w]||0)+1;s.first=w}
+ // v34: mensagem da vaza — quem ganhou, com qual carta, e qual vaza
+ // (1ª/2ª/3ª). O flash mostra por 3s e o log fica no rodapé da mesa.
+ // nameOf é opcional (testes chamam sem ele): sem nome, usa a chave do assento.
+ const label=seat=>{try{const n=nameOf&&nameOf(seat);if(n)return n}catch(e){} const k=s[seat]||seat;return isAiKey(k)?'IA':String(k).charAt(0).toUpperCase()+String(k).slice(1)};
+ const n=s.roundNo||1,ord=n===1?'1ª':n===2?'2ª':'3ª';
+ let trickMsg;
+ if(tie)trickMsg=ord+' vaza empatada — ninguém levou.';
+ else{const opp=playedSeats.filter(x=>teamOf(x)!==teamOf(best)).map(x=>s.table[x]).filter(Boolean).sort((a,b)=>trucoStrength(b,s.vira)-trucoStrength(a,s.vira))[0];
+  trickMsg=ord+' vaza de '+label(best)+'! '+trucoLabel(s.table[best])+' ganhou de '+(opp?trucoLabel(opp):'—')+'.'}
+ s.log=trickMsg;
  // v33: guarda a vaza resolvida antes de limpar a mesa — a carta que
  // fechou a vaza (muitas vezes a da IA) não pode sumir sem ser vista.
  s.lastTable={...s.table};
@@ -2141,9 +2151,14 @@ function trucoResolveRound(s){
  const wA=teamWins('A'),wB=teamWins('B');
  if(wA>=2||wB>=2||s.roundNo>3){
   const winSeat=wA===wB?s.first:(wA>wB?teamSeats(s,'A')[0]:teamSeats(s,'B')[0]);
-  addPts(s,winSeat,s.stake,'truco');s.log='Mão vencida! +'+s.stake+' ponto(s).';
-  if(teamPts(s,teamOf(winSeat))>=12){s.phase='over';s._winner=winSeat;return}
-  Object.assign(s,nextRoundState('truco',s));s.log='Nova mão!';return}
+  addPts(s,winSeat,s.stake,'truco');
+  // v34: a mensagem da vaza que fechou a mão não se perde — ela abre o
+  // resumo da mão vencida (antes, "Nova mão!" apagava o resultado da vaza).
+  // O stake é capturado antes do Object.assign: a próxima mão nasce com
+  // stake 1 e leria "+1 ponto(s)" no lugar do valor real da mão.
+  const stake=s.stake;
+  if(teamPts(s,teamOf(winSeat))>=12){s.phase='over';s._winner=winSeat;s.log=trickMsg+' — Mão vencida! +'+stake+' ponto(s).';return}
+  Object.assign(s,nextRoundState('truco',s));s.log=trickMsg+' — Mão vencida! +'+stake+' ponto(s). Nova mão!';return}
  s.turn=w||s.first}
 function trucoAiAction(s,seat,level){
  const hand=s.hands[seat];
@@ -2812,7 +2827,7 @@ function aiStep(r,s){
    return {over:false}}
   res=unoApply(s,seat,act.idx,act.color);return res}
  if(g==='truco'){const act=trucoAiAction(s,seat,level);
-  const card=s.hands[seat].splice(act.idx,1)[0];s.table[seat]=card;s.turn=nextSeat(s,seat);trucoResolveRound(s);
+  const card=s.hands[seat].splice(act.idx,1)[0];s.table[seat]=card;s.turn=nextSeat(s,seat);trucoResolveRound(s,seat=>seatName(r,seat));
   if(s.phase==='over')return {over:true,winner:s._winner};
   return res}
  if(g==='buraco'||g==='pife'||g==='cacheta'){const act=meldAiAction(s,seat,level,g);return meldApply(s,seat,act,g)}
@@ -3828,7 +3843,7 @@ document.addEventListener('click',async e=>{
     let color=null;
     if(card==='W'||card==='W4'){const c=await showDlg('Escolha a cor','<p>Qual cor continua valendo?</p>',[{v:'R',label:'🔴 Vermelho'},{v:'G',label:'🟢 Verde'},{v:'B',label:'🔵 Azul'},{v:'Y',label:'🟡 Amarelo'}]);if(!c)return;color=c}
     const res=unoApply(s,my,i,color);await afterHumanCard(r,s,res);return}
-   if(r.g==='truco'){const card=s.hands[my].splice(i,1)[0];s.table[my]=card;s.turn=nextSeat(s,my);trucoResolveRound(s);await afterHumanCard(r,s);return}
+   if(r.g==='truco'){const card=s.hands[my].splice(i,1)[0];s.table[my]=card;s.turn=nextSeat(s,my);trucoResolveRound(s,seat=>seatName(r,seat));await afterHumanCard(r,s);return}
    if(r.g==='loveletter'){await playLoveCard(r,s,my,i);return}
    if(r.g==='domino'){const tile=s.hands[my][i];if(!domFits(s,tile)){toast('Essa pedra não encaixa nas pontas.','err');return}
     let side='r';
