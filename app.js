@@ -1404,8 +1404,51 @@ function groupV(gid){
  h+=`<h2>Salas abertas do grupo</h2>`+(roomRows||'<p class="mut">Nenhuma sala aberta neste grupo.</p>');
  h+=`<p><button class="ghost" data-a="gout" data-id="${esc(gid)}">🚪 Sair do grupo</button></p>`;
  return h}
+// --- Admin (v39): painel, salas, grupos, detalhe do usuário, apagar conta, editar nome ---
+// O admin vê números do app e gerencia salas, grupos e usuários. ST só guarda
+// partidas (p) e vitórias (w) por usuário, sem quebra por jogo — por isso o
+// "jogo com mais salas" é contado a partir das salas criadas (rooms), não do ST.
+let admUser=null;
+function admStats(){
+ const us=Object.entries(U);
+ const rs=Object.values(rooms);
+ const perGame={};
+ rs.forEach(r=>{if(r.g)perGame[r.g]=(perGame[r.g]||0)+1});
+ let topGame=null,topN=0;
+ for(const g of Object.keys(perGame))if(perGame[g]>topN){topN=perGame[g];topGame=g}
+ let played=0;
+ Object.values(ST).forEach(s=>{played+=(s?.p||0)});
+ return {users:us.length,blocked:us.filter(([,u])=>u.banned).length,open:rs.filter(r=>r.status!=='done').length,done:rs.filter(r=>r.status==='done').length,played,topGame,topN};
+}
+function admUserDetail(k){
+ const u=U[k];
+ if(!u)return '<button class="ghost" data-a="adm-back">← Voltar aos usuários</button><h2>Usuário</h2><p class="mut">Este usuário não existe mais.</p>';
+ const st=ST[k];
+ const created=u.created?new Date(u.created).toLocaleDateString('pt-BR'):'não registrada';
+ const isMe=k===me.k;
+ let h=`<button class="ghost" data-a="adm-back">← Voltar aos usuários</button><h2>${esc(u.name)}</h2>`;
+ h+=`<div class="card"><b>@${esc(k)}</b><span>${esc(u.role)}${u.banned?' · bloqueado':''}</span><small>Cadastrado em ${esc(created)}</small></div>`;
+ h+=`<h2>📊 Estatísticas</h2>`+(st?`<div class="card"><b>${st.p||0} partida(s)</b><span class="big">${st.w||0}</span><small>${st.w||0} vitória(s)${st.p?` · ${Math.round((st.w||0)/(st.p||1)*100)}% de vitórias`:''}</small></div>`:'<p class="mut">Sem partidas registradas.</p>');
+ h+=`<p><button class="ghost" data-a="ban" data-k="${esc(k)}">${u.banned?'Desbloquear':'Bloquear'}</button> <button class="ghost" data-a="role" data-k="${esc(k)}">${u.role==='admin'?'Tirar admin':'Tornar admin'}</button> <button class="ghost" data-a="adm-rename" data-k="${esc(k)}">✏️ Editar nome</button></p>`;
+ if(isMe)h+='<p class="mut">Você não pode apagar a própria conta.</p>';
+ else h+=`<p><button class="ghost" data-a="adm-deluser" data-k="${esc(k)}">🗑️ Apagar conta</button></p>`;
+ return h;
+}
 function admV(){
- return '<h2>Usuários</h2>'+Object.entries(U).map(([k,u])=>`<div class="card"><b>${esc(u.name)}</b><span><button class="ghost" data-a="ban" data-k="${esc(k)}">${u.banned?'Desbloquear':'Bloquear'}</button><button class="ghost" data-a="role" data-k="${esc(k)}">${u.role==='admin'?'Tirar admin':'Tornar admin'}</button></span><small>@${esc(k)}, ${esc(u.role)}${u.banned?', bloqueado':''}</small></div>`).join('');
+ if(admUser)return admUserDetail(admUser);
+ const st=admStats();
+ let h='<h2>🛡️ Painel do admin</h2><div class="adm-stats">';
+ h+=`<div class="card"><b>${st.users}</b><small>usuário(s)</small></div>`;
+ h+=`<div class="card"><b>${st.blocked}</b><small>bloqueado(s)</small></div>`;
+ h+=`<div class="card"><b>${st.open}</b><small>sala(s) aberta(s)</small></div>`;
+ h+=`<div class="card"><b>${st.done}</b><small>sala(s) encerrada(s)</small></div>`;
+ h+=`<div class="card"><b>${st.played}</b><small>partida(s) jogada(s)</small></div>`;
+ h+=`<div class="card"><b>${st.topGame?esc(GAME_META[st.topGame]?.nome||st.topGame):'—'}</b><small>jogo com mais salas${st.topGame?' ('+st.topN+')':''}</small></div>`;
+ h+='</div>';
+ h+='<h2>Usuários</h2>'+Object.entries(U).map(([k,u])=>`<div class="card"><b>${esc(u.name)}</b><span><button class="ghost" data-a="adm-user" data-k="${esc(k)}">Detalhes</button><button class="ghost" data-a="ban" data-k="${esc(k)}">${u.banned?'Desbloquear':'Bloquear'}</button><button class="ghost" data-a="role" data-k="${esc(k)}">${u.role==='admin'?'Tirar admin':'Tornar admin'}</button></span><small>@${esc(k)}, ${esc(u.role)}${u.banned?', bloqueado':''}</small></div>`).join('');
+ h+='<h2>Salas</h2>'+(Object.entries(rooms).sort((a,b)=>(b[1].created||0)-(a[1].created||0)).map(([id,r])=>`<div class="card"><b>${esc(r.name||'Sala')}</b><span><button class="ghost" data-a="go" data-id="${esc(id)}">${r.status==='done'?'Ver':'Entrar'}</button><button class="ghost" data-a="del" data-id="${esc(id)}">Apagar</button></span><small>${esc(GAME_META[r.g]?.nome||r.g||'')} — ${r.status==='done'?'encerrada':'aberta'} · anfitrião ${esc(U[r.host]?.name||r.host||'—')} · ${Object.keys(r.players||{}).length} jogador(es)${r.created?' · '+new Date(r.created).toLocaleDateString('pt-BR'):''}</small></div>`).join('')||'<p class="mut">Nenhuma sala.</p>');
+ h+='<h2>Grupos</h2>'+(Object.entries(G).sort((a,b)=>(b[1].created||0)-(a[1].created||0)).map(([id,g])=>`<div class="card"><b>${esc(g.name)}</b><span><button class="ghost" data-a="gdel" data-id="${esc(id)}">Apagar grupo</button></span><small>dono ${esc(U[g.owner]?.name||g.owner||'—')} · ${Object.keys(g.members||{}).length} membro(s)${g.created?' · '+new Date(g.created).toLocaleDateString('pt-BR'):''}</small></div>`).join('')||'<p class="mut">Nenhum grupo.</p>');
+ return h;
 }
 function aiCard(r){
  const s=r.s||{};if(!s.ai)return '';
@@ -4588,8 +4631,10 @@ document.addEventListener('click',async e=>{
  const a=el.dataset.a,k=el.dataset.k,i=+el.dataset.i,id=el.dataset.id,r=rooms[rid];
  try{switch(a){
   case'submit':return enter(amode==='reg');case'sw':return setMode(amode==='reg'?'login':'reg');case'out':return out();
-  case'tab':tab=el.dataset.t;rid=null;gamePage=null;groupPage=null;lastPage=null;SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;return render();
+  case'tab':tab=el.dataset.t;rid=null;gamePage=null;groupPage=null;lastPage=null;admUser=null;SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;return render();
   case'back':{
+   // No detalhe de um usuário (Admin), Voltar volta para a lista de usuários.
+   if(admUser&&!rid&&!gamePage&&!groupPage){admUser=null;return render()}
    // De uma sala, volta para a página de onde ela foi aberta (jogo ou
    // grupo); de uma página, volta para a aba (Jogos ou Ranking e grupos).
    if(rid){rid=null;if(lastPage){if(lastPage.game)gamePage=lastPage.game;else if(lastPage.group)groupPage=lastPage.group;lastPage=null}else{gamePage=null;groupPage=null}}
@@ -4690,6 +4735,20 @@ document.addEventListener('click',async e=>{
   case'goal':{const v=await inputDlg('Mudar meta','Nova meta de pontos (0 = sem meta)',{type:'number',value:String(r.s.goal||0),ok:'Salvar'});const n=parseInt(v);if(!isNaN(n))return R().update({'s/goal':n});return}
   case'ban':return db.ref('users/'+k+'/banned').set(U[k].banned?null:true);
   case'role':return db.ref('users/'+k+'/role').set(U[k].role==='admin'?'player':'admin');
+  // --- Admin v39 ---
+  case'adm-user':admUser=k;return render();
+  case'adm-back':admUser=null;return render();
+  case'gdel':{if(!(await confirmDlg('Apagar este grupo?','O grupo será apagado para todos. Essa ação não pode ser desfeita.','Apagar grupo')))return;await db.ref('groups/'+id).remove();toast('Grupo apagado.','ok');return}
+  case'adm-rename':{const u=U[k];if(!u)return;const n=await inputDlg('Editar nome','Nome de exibição',{value:u.name||'',max:20,ok:'Salvar'});if(n){await db.ref('users/'+k+'/name').set(n.slice(0,20));toast('Nome atualizado.','ok')}return}
+  case'adm-deluser':{
+   // Trava: o admin não apaga a própria conta (o botão nem aparece no
+   // próprio detalhe; esta é a segunda trava, para quem chegar por outro caminho).
+   if(k===me.k){toast('Você não pode apagar a própria conta.','err');return}
+   const u=U[k];if(!u)return;
+   if(!(await confirmDlg('Apagar esta conta?','A conta de '+(u.name||k)+' será apagada e o login dela deixará de funcionar. Essa ação não pode ser desfeita.','Apagar conta')))return;
+   await db.ref('users/'+k).remove();
+   if(admUser===k)admUser=null;
+   toast('Conta apagada.','ok');return render()}
   case'cell':{const b=[...r.s.b],t=r.s.t;if(b[i]!== '-'||r.status==='done')return;b[i]=t;
    const winFor=(bd,tt)=>WIN_LINES.some(l=>l.every(j=>bd[j]===tt));
    if(winFor(b,t))return R().update({'s/b':b.join(''),'s/t':t,status:'done',winner:me.k});
