@@ -806,3 +806,46 @@ button.meld-chip:active{transform:scale(.97)}
  .end-btns button{min-height:48px}
  .end-fab{bottom:calc(64px + env(safe-area-inset-bottom));padding:12px 16px;min-height:48px}
 }
+
+/* --- v42: mesa/tabuleiro grande em paisagem (Rafael: "onde fica a mesa
+   ou o tabuleiro não deve ter nenhum texto, somente a mesa ou tabuleiro
+   pra ele ficar grande; todas as outras informações na lateral") ---
+   Na v40 a coluna da mesa ainda tinha texto embaixo do tabuleiro (no
+   Xadrez, as 2 linhas de pontos/capturas/lances) e o título da sala +
+   o convite comiam ~62px acima dele, então o tabuleiro ficava em 180px
+   a 360px de altura. A v42 tira tudo da frente dele, só com CSS (o DOM
+   não muda):
+   1. Na partida, o título da sala e o convite somem (voltar é pelo menu
+      Jogos embaixo; no saguão continua tudo, porque o convite é
+      essencial lá). O cromo acima da mesa cai de ~106px para ~44px.
+   2. A .table-area dos jogos de tabuleiro vira display:contents — só
+      some a caixa — e os filhos viram itens da grade: o tabuleiro vai
+      para a coluna 1 (sozinho, centralizado) e os textos vão para a
+      coluna 2, junto do placar. O Ludo fica de fora porque o dado e os
+      botões de peão precisam ficar junto do tabuleiro (a regra seguinte
+      devolve display:block para ele; se o navegador não suportar :has(),
+      as regras são ignoradas e fica a v40 — nada quebra).
+   3. Tetos novos pela altura: tabuleiro quadrado até 260px a 360px de
+      altura (antes 180px). A conta: cromo 44 + navegação 48, visível
+      312px; 44 + 8 + 260 = 312, cabe sem rolar. */
+@media(orientation:landscape) and (max-height:600px){
+ #view:has(.game-layout) .room-head,
+ #view:has(.game-layout) .invite-line,
+ #view:has(.game-layout) p:has(.code-chip),
+ #view:has(.board) .room-head,
+ #view:has(.board) .invite-line,
+ #view:has(.board) p:has(.code-chip){display:none}
+ .game-layout:has(.board-grid) .table-area{display:contents}
+ .game-layout:has(.ludo-board) .table-area{display:block}
+ .game-layout:has(.board-grid) .table-area > *{grid-column:2}
+ .game-layout:has(.board-grid) .table-area > .board-grid,
+ .game-layout:has(.board-grid) .table-area > .trilha-wrap,
+ .game-layout:has(.board-grid) .table-area > .lig4-wrap{grid-column:1;grid-row:1 / span 6;align-self:center;justify-self:center}
+ .board{max-width:min(360px,calc(100vh - 168px))}
+ .damas-board,.reversi-board,.naval-board{max-width:min(360px,calc(100vh - 100px))}
+ .pontinhos-board,.trilha-wrap{max-width:min(360px,calc(100vh - 100px))}
+ .xr-board{max-width:min(360px,calc(100vh - 100px))}
+ .lig4-wrap{max-width:min(360px,calc(100vh - 140px))}
+ .ludo-board{max-width:min(380px,calc(100vh - 160px))}
+ .onca-board{max-width:min(360px,max(110px,calc((100vh - 100px) * 0.45)))}
+}
