@@ -416,6 +416,9 @@ button.meld-chip:active{transform:scale(.97)}
 .nv-cell:disabled{opacity:1;cursor:default}
 @media(orientation:landscape) and (max-height:600px){
  .damas-board,.onca-board,.lig4-wrap,.reversi-board,.naval-board{max-width:300px}
+ /* v37: os tabuleiros novos têm regra própria — a lista acima é assertada
+    por string exata nos testes da v21/v23 e não pode ser editada. */
+ .pontinhos-board,.trilha-wrap{max-width:300px}
  .ludo-board{max-width:340px}
  .dm-piece{font-size:1rem}
 }
@@ -532,6 +535,9 @@ button.meld-chip:active{transform:scale(.97)}
     aparelho. A Onça tem 5 colunas × 7 linhas: a largura é o limite — a
     340px as casas ficam com ~62px e o tabuleiro é a prioridade da tela. */
  .damas-board,.lig4-wrap,.reversi-board,.naval-board,.ludo-board,.board{max-width:min(100%,340px)}
+ /* v37: regra própria para os tabuleiros novos — a lista acima é assertada
+    por string exata nos testes da v21/v23 e não pode ser editada. */
+ .pontinhos-board,.trilha-wrap{max-width:min(100%,340px)}
  .onca-board{max-width:min(100%,340px)}
  /* Batalha Naval: o próprio tabuleiro fica recolhido num <details> — o
     tabuleiro inimigo (onde se atira) é o que precisa estar na tela. */
@@ -576,3 +582,45 @@ button.meld-chip:active{transform:scale(.97)}
 /* v36: a faixa "Últimas cartas" dentro da mesa (Buraco/Pife/Cacheta/UNO/
    Love Letter) — uma mesa só, sem faixa solta acima dos oponentes. */
 .table-area .last-cards{margin:10px 0 2px}
+
+/* --- v37: Jogo dos Pontinhos + Trilha --- */
+/* Pontinhos: grade 9×9 — pontos nas células pares/pares, traços clicáveis
+   nas pares/ímpares (h) e ímpares/pares (v), quadrados nas ímpares/ímpares.
+   O tabuleiro é quadrado (aspect-ratio) com 9 linhas iguais, para o traço
+   desenhado ligar os pontinhos sem quebrar. O traço vira linha grossa na
+   cor do jogador; o quadrado fechado ganha o fundo da cor dele. */
+.pontinhos-board{grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);aspect-ratio:1;max-width:min(100%,420px);gap:0;background:#123524;border-radius:12px;padding:8px}
+.pt-dot{width:10px;height:10px;border-radius:50%;background:#e8e0c8;margin:auto}
+.pt-edge{border:0;background:rgba(255,255,255,.10);border-radius:4px;min-height:0;padding:0;box-shadow:none;cursor:pointer}
+.pt-edge.h{height:8px;width:100%;margin:auto 0}
+.pt-edge.v{width:8px;height:100%;margin:0 auto}
+.pt-edge.taken{cursor:default}
+.pt-edge.taken.p1{background:#e5484d}
+.pt-edge.taken.p2{background:#f2c14e}
+.pt-edge:disabled{opacity:1;cursor:default}
+.pt-box{border-radius:4px;margin:2px}
+.pt-box.p1{background:rgba(229,72,77,.45)}
+.pt-box.p2{background:rgba(242,193,78,.45)}
+@media(prefers-reduced-motion:no-preference){.pt-edge.taken{animation:rvFlip .3s ease}}
+/* Trilha: grade 7×7 com as linhas do tabuleiro numa camada por baixo dos
+   pontos (.tr-lines, sem clique) e pontos clicáveis por cima. A peça é um
+   disco na cor do jogador; destino possível tem ponto verde; peça
+   selecionada tem anel dourado; peça removível do rival tem anel vermelho
+   pulsante. */
+.trilha-wrap{position:relative;max-width:min(100%,420px);margin:10px auto}
+.tr-lines{position:absolute;inset:0;pointer-events:none}
+.tr-line{position:absolute;background:rgba(232,224,200,.55);border-radius:2px}
+.trilha-board{grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr);aspect-ratio:1;gap:0;background:transparent;padding:0;margin:0}
+.tr-empty{background:transparent}
+.tr-cell{border:0;background:transparent;box-shadow:none;display:flex;align-items:center;justify-content:center;min-height:0;padding:0;cursor:pointer;border-radius:50%}
+.tr-cell:disabled{opacity:1;cursor:default}
+.tr-cell.dest{background:rgba(42,157,78,.28)}
+.tr-cell.sel{box-shadow:0 0 0 3px var(--gold)}
+.tr-cell.removable{box-shadow:0 0 0 3px #e5484d;animation:remPulse 1.1s ease-in-out infinite}
+@keyframes remPulse{0%,100%{box-shadow:0 0 0 3px #e5484d}50%{box-shadow:0 0 0 6px #e5484d}}
+.tr-piece{width:78%;height:78%;border-radius:50%;box-shadow:0 2px 5px rgba(0,0,0,.5)}
+.tr-piece.p1{background:radial-gradient(circle at 35% 30%,#ff7a7a,#c0272d)}
+.tr-piece.p2{background:radial-gradient(circle at 35% 30%,#ffe98a,#d9a521)}
+.tr-dot{width:30%;height:30%;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 2px rgba(0,0,0,.3)}
+@media(prefers-reduced-motion:no-preference){.tr-piece{animation:rvFlip .3s ease}}
+@media(prefers-reduced-motion:reduce){.tr-cell.removable{animation:none}}

@@ -6,9 +6,9 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 // id:[rótulo, tipo, meta] — tipo é o jogo jogável, exceto 'placar' (livre) e 'quiz'.
-const GAMES={truco:['Truco','truco',12],buraco:['Buraco / Canastra','buraco',500],pife:['Pife','pife',3],cacheta:['Cacheta','cacheta',3],uno:['UNO','uno',500],loveletter:['Love Letter','loveletter',4],domino:['Dominó','domino',100],livre:['Placar livre','placar',0],quiz:['Quiz de Natal','quiz'],velha:['Jogo da Velha','velha'],damas:['Damas','damas',0],onca:['Jogo da Onça','onca',5],ludo:['Ludo','ludo',4],lig4:['Lig 4','lig4',4],naval:['Batalha Naval','naval',5],reversi:['Reversi','reversi',0]};
+const GAMES={truco:['Truco','truco',12],buraco:['Buraco / Canastra','buraco',500],pife:['Pife','pife',3],cacheta:['Cacheta','cacheta',3],uno:['UNO','uno',500],loveletter:['Love Letter','loveletter',4],domino:['Dominó','domino',100],livre:['Placar livre','placar',0],quiz:['Quiz de Natal','quiz'],velha:['Jogo da Velha','velha'],damas:['Damas','damas',0],onca:['Jogo da Onça','onca',5],ludo:['Ludo','ludo',4],lig4:['Lig 4','lig4',4],naval:['Batalha Naval','naval',5],reversi:['Reversi','reversi',0],pontinhos:['Jogo dos Pontinhos','pontinhos',0],trilha:['Trilha','trilha',0]};
 const PLAYABLE=['truco','buraco','pife','cacheta','uno','loveletter','domino'];
-const BOARD=['damas','onca','ludo','lig4','naval','reversi'];
+const BOARD=['damas','onca','ludo','lig4','naval','reversi','pontinhos','trilha'];
 // v33: jogos de carta (o Dominó tem mesa própria e fica no ritmo normal).
 const CARD_GAMES=['truco','buraco','pife','cacheta','uno','loveletter'];
 const SEAT_GAMES=[...PLAYABLE,...BOARD];
@@ -30,7 +30,9 @@ const GAME_META={
  ludo:{emoji:'🎲',grad:'linear-gradient(135deg,#b3243b,#2b6cb0)',nome:'Ludo',desc:'Dado, 4 peões por cor, capture e leve todos para o centro.',tipo:'Jogável',jog:'2 a 4 jogadores'},
  lig4:{emoji:'🔴',grad:'linear-gradient(135deg,#2b6cb0,#b3243b)',nome:'Lig 4',desc:'Solte os discos e alinhe 4 em linha para vencer.',tipo:'Jogável',jog:'2 jogadores'},
  naval:{emoji:'🚢',grad:'linear-gradient(135deg,#1c4a6b,#123524)',nome:'Batalha Naval',desc:'Posicione a frota, atire e afunde todos os navios do rival.',tipo:'Jogável',jog:'2 jogadores'},
- reversi:{emoji:'🔄',grad:'linear-gradient(135deg,#1c6b3a,#0a2418)',nome:'Reversi',desc:'Vire os discos do rival e termine com mais discos no tabuleiro. Clássico jogo de estratégia 8×8.',tipo:'Jogável',jog:'2 jogadores'}};
+ reversi:{emoji:'🔄',grad:'linear-gradient(135deg,#1c6b3a,#0a2418)',nome:'Reversi',desc:'Vire os discos do rival e termine com mais discos no tabuleiro. Clássico jogo de estratégia 8×8.',tipo:'Jogável',jog:'2 jogadores'},
+ pontinhos:{emoji:'▦',grad:'linear-gradient(135deg,#2b6cb0,#123524)',nome:'Jogo dos Pontinhos',desc:'Desenhe linhas entre os pontinhos e feche quadrados. Quem fechar mais quadrados vence. Cuidado com o terceiro lado!',tipo:'Jogável',jog:'2 jogadores'},
+ trilha:{emoji:'♟️',grad:'linear-gradient(135deg,#6b4a2b,#2a1c10)',nome:'Trilha',desc:'Coloque 9 peças, forme moinhos de 3 em linha e remova as peças do rival até ele ficar com 2 ou sem lance.',tipo:'Jogável',jog:'2 jogadores'}};
 const RULES={
  truco:{t:'Truco — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> fazer 12 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 3 cartas e vira uma carta na mesa — a carta seguinte a ela é a manilha, a mais forte. Jogam-se até 3 vazas por mão: quem jogar a carta mais forte leva a vaza. Quem levar 2 vazas leva a mão.</p><p><b>Duplas (4 jogadores):</b> p1 e p3 formam uma dupla, p2 e p4 a outra — parceiros sentam frente a frente. A vez gira p1→p2→p3→p4 e a vaza é da dupla: a dupla que levar 2 vazas leva a mão e os pontos valem para os dois parceiros.</p><p><b>Truco:</b> toque em “Pedir truco!” para valer 3 pontos (depois 6 e 12). Qualquer jogador pode pedir; qualquer jogador da dupla adversária pode aceitar ou correr. A IA aceita ou corre conforme a mão dela.</p><p><b>Empate na vaza:</b> ninguém leva; a próxima vaza decide.</p><p><b>Contra a IA:</b> por enquanto, só 1×1. As duplas são só em salas multiplayer.</p>'},
  buraco:{t:'Buraco / Canastra — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> somar 500 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 11 cartas. Na sua vez, compre do monte ou do descarte, depois baixe jogos (trincas ou sequências do mesmo naipe, com 3 ou mais cartas) e descarte 1 carta.</p><p><b>Bater:</b> quando sua mão esvaziar (após baixar e descartar), você bate e soma 100 pontos + os pontos das cartas que restaram na mão dos rivais.</p><p><b>Comprar o descarte todo:</b> no Buraco, você pode comprar o descarte inteiro de uma vez (botão “Comprar o descarte todo”) — ótimo quando a mão trava sem jogo, pois injeta cartas novas.</p><p><b>Duplas (4 jogadores):</b> p1+p3 contra p2+p4. Os jogos baixados são de cada jogador, mas os pontos da batida valem para a dupla inteira.</p><p><b>Monte vazio:</b> o descarte é reembaralhado (mantendo a carta do topo) e vira o novo monte.</p><p><b>Aumentar jogo na mesa:</b> você também pode somar cartas aos seus jogos já baixados: selecione 1 carta na mão e toque no jogo na mesa. Vale para sequências e trincas — e ajuda a esvaziar a mão para bater.</p><p><b>Monte esgotado:</b> se o monte precisar ser reembaralhado muitas vezes sem ninguém bater (3 vezes com 2 jogadores, 8 com 4), a rodada termina e contam-se os jogos baixados menos as cartas na mão de cada dupla — assim a partida nunca trava.</p><p><b>Pontos das cartas:</b> Ás 15, figuras 10, demais o valor da carta, coringa 20.</p><p><b>Contra a IA:</b> por enquanto, só 1×1. As duplas são só em salas multiplayer.</p>'},
@@ -48,6 +50,8 @@ const RULES={
  lig4:{t:'Lig 4 — regras',b:'<p><b>Objetivo:</b> alinhar 4 discos seus — na horizontal, na vertical ou na diagonal.</p><p><b>Como joga:</b> toque numa coluna (▼) para soltar o disco; ele cai na casa mais baixa livre da coluna — o ponto verde mostra onde ele vai parar.</p><p><b>Empate:</b> se o tabuleiro encher sem ninguém alinhar 4, deu empate.</p><p><b>Contra a IA:</b> Fácil joga aleatório; Médio ganha quando pode e bloqueia a sua vitória; Difícil enxerga jogadas futuras e monta armadilhas.</p>'},
  naval:{t:'Batalha Naval — regras (simplificado)',b:'<p><b>Objetivo:</b> afundar todos os navios do rival antes que ele afunde os seus.</p><p><b>Frota:</b> Porta-aviões (5), Encouraçado (4), Cruzador (3), Submarino (3) e Contratorpedeiro (2).</p><p><b>Posicionamento:</b> os navios já nascem posicionados. Toque em “Embaralhar navios” para sortear de novo; para mover um navio, toque nele e depois numa casa vazia (ele mantém a direção); “Girar navio” troca a direção do navio selecionado. Quando estiver pronto, toque em “Pronto para a batalha” — a partida só começa quando os dois posicionarem.</p><p><b>Tiros:</b> na sua vez, toque numa casa do tabuleiro inimigo: 💧 água, 🎯 acerto, 💥 navio afundado. Os tiros alternam entre os jogadores.</p><p><b>Contra a IA:</b> a IA posiciona a frota aleatoriamente e atira no modo caça: depois de um acerto, ela procura ao redor do acerto.</p><p><b>Privacidade:</b> cada jogador só vê os próprios navios e os tiros no tabuleiro do rival.</p>'},
  reversi:{t:'Reversi — regras',b:'<p><b>Objetivo:</b> terminar a partida com mais discos da sua cor no tabuleiro.</p><p><b>Como joga:</b> tabuleiro 8×8. Você joga com as pretas ⚫ e começa; o rival joga com as brancas ⚪. No centro já há 4 discos: 2 pretos e 2 brancos na diagonal.</p><p><b>A jogada:</b> na sua vez, toque num ponto ● — só valem as casas com ponto. Você coloca um disco numa casa vazia de modo a “sanduichar” discos do rival em linha (na horizontal, na vertical ou na diagonal): todos os discos sanduichados entre o seu disco novo e outro disco seu viram da sua cor.</p><p><b>Passar a vez:</b> se você não tiver nenhuma casa com ponto, não tem jogada — toque em “Passar a vez” e o rival joga de novo. Se nenhum dos dois tiver jogada, a partida termina na hora.</p><p><b>Fim de jogo:</b> quando o tabuleiro encher ou ninguém tiver jogada, vence quem tiver mais discos. Empate se os dois tiverem o mesmo número.</p><p><b>Dica:</b> os cantos são as casas mais fortes do jogo — um disco no canto nunca mais vira. Já as casas vizinhas aos cantos são perigosas: elas ajudam o rival a tomar o canto.</p><p><b>Contra a IA:</b> Fácil joga aleatório; Médio prefere cantos e bordas e captura mais discos; Difícil avalia a posição do tabuleiro (cantos valem muito, casas vizinhas aos cantos valem pouco) e pensa 1 lance à frente.</p>'},
+ pontinhos:{t:'Jogo dos Pontinhos — regras',b:'<p><b>Objetivo:</b> fechar mais quadrados que o rival. São 16 quadrados (grade 5×5 de pontinhos, 40 linhas no total).</p><p><b>Como joga:</b> na sua vez, toque num traço entre dois pontinhos vizinhos (na horizontal ou na vertical) para desenhar a linha. Cada jogador desenha 1 linha por vez.</p><p><b>Fechou, jogou de novo:</b> quem fecha um quadrado marca o quadrado com a sua cor e joga de novo — dá para fechar vários quadrados numa só vez.</p><p><b>Cuidado com o terceiro lado:</b> deixar um quadrado com 3 lados desenhados é um convite: o rival fecha o quadrado na vez dele. Evite dar quadrados de presente!</p><p><b>Fim de jogo:</b> quando todas as 40 linhas forem desenhadas, vence quem fechou mais quadrados. Empate se os dois fecharem 8.</p><p><b>Contra a IA:</b> Fácil desenha linhas aleatórias; Médio fecha quadrados quando pode e evita dar o terceiro lado; Difícil pensa nas cadeias de quadrados — pega a cadeia inteira e entrega a menor cadeia possível ao rival.</p>'},
+ trilha:{t:'Trilha — regras',b:'<p><b>Objetivo:</b> deixar o rival com 2 peças ou sem nenhum lance. Cada jogador tem 9 peças.</p><p><b>Tabuleiro:</b> 24 pontos — 3 quadrados ligados por linhas. As peças andam só pelas linhas.</p><p><b>1 · Colocar:</b> no começo, cada jogador coloca 1 peça por vez num ponto vazio, alternando, até os dois terem 9 peças no tabuleiro.</p><p><b>2 · Andar:</b> depois, toque numa peça sua e depois num ponto vazio vizinho (ligado por uma linha) para deslizá-la.</p><p><b>3 · Voar:</b> quem ficar com só 3 peças pode voar: mover a peça para QUALQUER ponto vazio do tabuleiro.</p><p><b>Moinho:</b> 3 peças suas em linha (numa das 16 linhas do tabuleiro) formam um moinho — e você remove 1 peça do rival na hora. Peças que estão num moinho não podem ser removidas, a não ser que TODAS as peças do rival estejam em moinhos.</p><p><b>Fim de jogo:</b> vence quem deixar o rival com 2 peças ou sem lance legal.</p><p><b>Contra a IA:</b> Fácil joga aleatório; Médio faz moinho quando pode, bloqueia o seu moinho e evita te entregar um; Difícil pensa 3 lances à frente (minimax) avaliando peças, moinhos, ameaças e mobilidade.</p>'},
  'velha-ia':{t:'Jogo da Velha contra a IA — regras',b:'<p><b>Objetivo:</b> fazer 3 em linha antes da IA. Você é o X e começa; a IA é o O.</p><p><b>Fácil:</b> a IA joga em casas aleatórias. Bom para começar e para as crianças.</p><p><b>Médio:</b> a IA ganha quando pode e bloqueia a sua vitória. Quando não há lance óbvio, prefere o centro e os cantos.</p><p><b>Difícil:</b> a IA joga perfeito (minimax) e nunca perde — no máximo você empata. Desafio para quem já domina o jogo.</p><p><b>Adaptação:</b> com 2 vitórias seguidas, o app sugere subir de nível; com 2 derrotas seguidas, sugere descer. O placar do duelo (você × IA) fica salvo neste aparelho.</p>'}};
 const QZ_FALLBACK=[["Em que data se comemora o Natal?",["24 de dezembro","25 de dezembro","31 de dezembro","6 de janeiro"],1],
 ["Quantas renas puxam o trenó do Papai Noel, contando o Rodolfo?",["7","8","9","12"],2],
@@ -567,6 +571,24 @@ function normalizeState(g,s){
    // Tabuleiro vazio ou sem nenhum disco (sala antiga/corrompida): volta
    // para a posição inicial — sem isso não haveria nenhuma jogada válida.
    if(!s.board.includes('B')&&!s.board.includes('W')){s.board[27]='W';s.board[28]='B';s.board[35]='B';s.board[36]='W'}
+   break;
+  case 'pontinhos': // v37: linhas e quadrados — só '' ou assento ('p1'/'p2')
+   s.h=toArr(s.h,20,'');s.v=toArr(s.v,20,'');s.boxes=toArr(s.boxes,16,'');
+   seatList(s).forEach(x=>{if(s.pts[x]==null)s.pts[x]=0});
+   break;
+  case 'trilha': // v37: 24 pontos, peças na mão, fase e moinho pendente
+   s.board=toArr(s.board,24,'-');
+   if(!s.inHand||typeof s.inHand!=='object')s.inHand={};
+   // Assentos fixos (p1/p2): seatList(s) é vazio se a sala perdeu os
+   // assentos, e a mão ficaria sem o padrão de 9 peças.
+   ['p1','p2'].forEach(x=>{if(s.inHand[x]==null)s.inHand[x]=9});
+   // Fase inválida ou 'play' com peças ainda na mão: volta para 'place'
+   // (o padrão genérico acima põe 'play' quando phase é null). 'over'
+   // NUNCA vira 'place': a partida terminada tem que continuar terminada
+   // na cópia local — senão o teste lê phase 'place' numa sala 'done'.
+   if(s.phase!=='place'&&s.phase!=='play'&&s.phase!=='over')s.phase='place';
+   if(s.phase==='play'&&(s.inHand.p1>0||s.inHand.p2>0))s.phase='place';
+   if(s.mill&&!seatList(s).includes(s.mill))s.mill='';
    break;
   case 'naval':
    if(!s.ships||typeof s.ships!=='object')s.ships={};
@@ -1625,6 +1647,18 @@ function boardInitialState(g,mode,lv,seatsArg,extra){
   const board=Array(64).fill('-');
   board[27]='W';board[28]='B';board[35]='B';board[36]='W';
   return {...base,board}}
+ // v37: Jogo dos Pontinhos — grade 5×5 de pontos (16 quadrados, 40
+ // linhas). h: 20 linhas horizontais (5 fileiras × 4), v: 20 verticais
+ // (4 × 5); boxes: 16 quadrados, '' ou o assento de quem fechou. Os
+ // pontos (s.pts) SÃO os quadrados fechados — por isso o placar nasce com
+ // as chaves de assento (p1/p2) zeradas, e não com as chaves de usuário
+ // do base (o placar é lido por assento em todo lugar).
+ if(g==='pontinhos')return {...base,pts:{p1:0,p2:0},h:Array(20).fill(''),v:Array(20).fill(''),boxes:Array(16).fill('')};
+ // v37: Trilha — tabuleiro de 24 pontos ('-' vazio, 'p1'/'p2'), 9 peças
+ // na mão de cada um; phase 'place' (colocar) e depois 'play' (andar/
+ // voar); mill é o assento que formou um moinho e precisa remover uma
+ // peça do rival ('' = ninguém removendo).
+ if(g==='trilha')return {...base,board:Array(24).fill('-'),inHand:{p1:9,p2:9},phase:'place',mill:''};
  if(g==='naval'){const ships={},placed={},shots={};
   SEATS.slice(0,occupied.length).forEach((x,i)=>{ships[x]=navalRandomShips();placed[x]=isAiKey(seats[i]);shots[x]={}});
   return {...base,ships,placed,shots,phase:'place'}}
@@ -1969,6 +2003,16 @@ function hintFor(r){
  if(g==='reversi'){const moves=revMoves(s.board,revColor(my));
   if(!moves.length)return 'Você não tem nenhuma jogada — toque em “Passar a vez”.';
   return 'Sua vez: toque num ponto ● para colocar seu disco e virar os discos do rival. Você tem '+moves.length+' jogada(s) possível(is).'}
+ if(g==='pontinhos'){
+  const legal=pontLegalEdges(s);
+  const closes=legal.filter(e=>pontCompletes(s,e.kind,e.i)>0).length;
+  return closes?('Sua vez: toque num traço para desenhar a linha. Dá para fechar '+closes+' quadrado(s) — fechou, jogou de novo!'):('Sua vez: toque num traço entre dois pontinhos para desenhar a linha. Restam '+legal.length+' linhas. Cuidado com o terceiro lado!')}
+ if(g==='trilha'){
+  if(s.mill===my){const rem=trilhaRemovable(s.board,my==='p1'?'p2':'p1');return 'Moinho! 🎉 Toque numa peça do rival com anel vermelho para removê-la. ('+rem.length+' peça(s) removível(is))'}
+  if(s.phase==='place')return 'Sua vez: toque num ponto vazio para colocar uma peça. Você ainda tem '+s.inHand[my]+' peça(s) na mão.';
+  const mv=trilhaMoves(s.board,s.inHand,'play',my);
+  const flying=s.board.filter(p=>p===my).length===3;
+  return 'Sua vez: '+(flying?'você tem 3 peças e pode VOAR para qualquer ponto vazio!':'toque numa peça sua e depois num ponto vizinho vazio.')+' Você tem '+mv.length+' lance(s) possível(is).'}
  if(g==='naval')return 'Sua vez: toque numa casa do tabuleiro inimigo para atirar.';
  if(g==='uno'){if(s.drew){const dc=s.drewCard;return dc&&unoPlayable(dc,s.top,s.color)?'Você comprou '+esc(unoSym(dc))+' — toque nela para jogar, ou passe a vez.':'A carta comprada não é jogável — toque em Passar a vez.'}const playable=(s.hands[my]||[]).some(c=>unoPlayable(c,s.top,s.color));return playable?'Sua vez: toque numa carta levantada para jogar.':'Sem carta jogável — toque em Comprar carta.'}
  if(g==='truco')return s.trucoPending?'Truco pedido! Aguarde a resposta.':'Sua vez: toque numa carta para jogar.';
@@ -2859,6 +2903,318 @@ function revAiAction(s,seat,level){
     val=Math.min(val,revPosScore(nb2,color))}}
   if(val>bestVal){bestVal=val;bestMove=m}}
  return bestMove}
+// --- Jogo dos Pontinhos (v37) — grade 5×5 de pontos, 16 quadrados, 40 linhas ---
+// h: 20 linhas horizontais — h[r*4+c] liga o ponto (r,c) ao (r,c+1),
+// r 0..4, c 0..3. v: 20 linhas verticais — v[r*5+c] liga o ponto (r,c)
+// ao (r+1,c), r 0..3, c 0..4. boxes: 16 quadrados — boxes[r*4+c] é o
+// quadrado com canto superior esquerdo no ponto (r,c), '' ou o assento
+// de quem fechou. Valores: '' vazio ou 'p1'/'p2' (nunca null — o Firebase
+// apaga nulls). s.pts é o placar: quadrados fechados por cada assento.
+// Quadrados da linha (kind,i): 1 ou 2 vizinhos (borda tem 1 só).
+function pontEdgeBoxes(kind,i){
+ if(kind==='h'){const r=Math.floor(i/4),c=i%4;const out=[];if(r>0)out.push([r-1,c]);if(r<4)out.push([r,c]);return out}
+ const r=Math.floor(i/5),c=i%5;const out=[];if(c>0)out.push([r,c-1]);if(c<4)out.push([r,c]);return out}
+// Lados já desenhados ao redor do quadrado (r,c): 0..4.
+function pontBoxSides(st,r,c){
+ let n=0;
+ if(st.h[r*4+c])n++;if(st.h[(r+1)*4+c])n++;if(st.v[r*5+c])n++;if(st.v[r*5+c+1])n++;
+ return n}
+// Quantos quadrados a linha (kind,i) fecharia se fosse desenhada agora.
+function pontCompletes(st,kind,i){
+ let n=0;
+ for(const [r,c] of pontEdgeBoxes(kind,i))if(pontBoxSides(st,r,c)===3)n++;
+ return n}
+// A linha seria o TERCEIRO lado de algum quadrado vizinho? Jogá-la dá o
+// quadrado de presente para o rival na vez dele.
+function pontIsThirdSide(st,kind,i){
+ for(const [r,c] of pontEdgeBoxes(kind,i))if(pontBoxSides(st,r,c)===2)return true;
+ return false}
+// Todas as linhas ainda vazias: {kind:'h'|'v', i}.
+function pontLegalEdges(st){
+ const out=[];
+ for(let i=0;i<20;i++)if(!st.h[i])out.push({kind:'h',i});
+ for(let i=0;i<20;i++)if(!st.v[i])out.push({kind:'v',i});
+ return out}
+// Simula a tomada gananciosa de uma cadeia: enquanto houver linha que
+// fecha quadrado, pega a que fecha mais e continua (a vez extra é da
+// cadeia). Devolve {taken, h, v, boxes} — o estado depois da cadeia.
+// Usado pela IA difícil para medir o tamanho da cadeia que cada lance
+// entrega (minha ou do rival).
+function pontSimChain(st,seat){
+ const h=[...st.h],v=[...st.v],boxes=[...st.boxes];let taken=0;
+ for(;;){
+  let best=null,bestN=0;
+  for(let i=0;i<20;i++)if(!h[i]){const n=pontCompletes({h,v,boxes},'h',i);if(n>bestN){bestN=n;best={kind:'h',i}}}
+  for(let i=0;i<20;i++)if(!v[i]){const n=pontCompletes({h,v,boxes},'v',i);if(n>bestN){bestN=n;best={kind:'v',i}}}
+  if(!best)break;
+  if(best.kind==='h')h[best.i]=seat;else v[best.i]=seat;
+  for(const [r,c] of pontEdgeBoxes(best.kind,best.i))
+   if(pontBoxSides({h,v,boxes},r,c)===4&&!boxes[r*4+c]){boxes[r*4+c]=seat;taken++}}
+ return {taken,h,v,boxes}}
+// Aplica a jogada: desenha a linha, fecha os quadrados vizinhos (a vez
+// extra é de quem fechou) e encerra quando as 40 linhas acabam.
+function pontApply(s,seat,kind,i){
+ if(kind!=='h'&&kind!=='v')return {over:false,err:'Linha inválida.'};
+ const arr=kind==='h'?s.h:s.v;
+ if(i<0||i>=20||arr[i])return {over:false,err:'Essa linha já foi desenhada.'};
+ arr[i]=seat;
+ let claimed=0;
+ for(const [r,c] of pontEdgeBoxes(kind,i))
+  if(pontBoxSides(s,r,c)===4&&!s.boxes[r*4+c]){s.boxes[r*4+c]=seat;s.pts[seat]=(s.pts[seat]||0)+1;claimed++}
+ const total=(s.h.filter(Boolean).length)+(s.v.filter(Boolean).length);
+ if(total>=40){
+  const a=(s.boxes||[]).filter(b=>b==='p1').length,b=(s.boxes||[]).filter(b=>b==='p2').length;
+  s.log='Fim de jogo! '+a+' × '+b+' quadrados.';
+  if(a===b)return matchEnd(s,'empate');
+  return matchEnd(s,a>b?'p1':'p2')}
+ if(claimed)s.log='Fechou '+claimed+' quadrado'+(claimed>1?'s':'')+'! Jogue de novo.';
+ else s.turn=seat==='p1'?'p2':'p1';
+ return {over:false}}
+// IA dos Pontinhos. Fácil: aleatória. Médio: fecha quadrado quando dá e
+// evita o terceiro lado. Difícil: mede cadeias — para cada lance, simula
+// a minha cadeia inteira menos a cadeia que o rival pega depois; fica com
+// o melhor saldo (e nunca entrega o terceiro lado de graça quando há
+// lance seguro).
+function pontAiAction(s,seat,level){
+ const legal=pontLegalEdges(s);
+ if(!legal.length)return null;
+ if(level==='facil')return rnd(legal);
+ const opp=seat==='p1'?'p2':'p1';
+ if(level==='medio'){
+  let best=null,bestN=0;
+  for(const e of legal){const n=pontCompletes(s,e.kind,e.i);if(n>bestN){bestN=n;best=e}}
+  if(best)return best;
+  const safe=legal.filter(e=>!pontIsThirdSide(s,e.kind,e.i));
+  return safe.length?rnd(safe):rnd(legal)}
+ let bestEdge=legal[0],bestScore=-1e9;
+ for(const e of legal){
+  const h=[...s.h],v=[...s.v],boxes=[...s.boxes];
+  if(e.kind==='h')h[e.i]=seat;else v[e.i]=seat;
+  let myChain=0;
+  for(const [r,c] of pontEdgeBoxes(e.kind,e.i))
+   if(pontBoxSides({h,v,boxes},r,c)===4&&!boxes[r*4+c]){boxes[r*4+c]=seat;myChain++}
+  let score;
+  if(myChain>0){
+   const afterMe=pontSimChain({h,v,boxes},seat);
+   const oppChain=pontSimChain(afterMe,opp).taken;
+   score=(myChain+afterMe.taken)-oppChain;
+  }else{
+   score=-pontSimChain({h,v,boxes},opp).taken;
+   if(pontIsThirdSide(s,e.kind,e.i))score-=0.5}
+  if(score>bestScore){bestScore=score;bestEdge=e}}
+ return bestEdge}
+// --- Trilha / Nine Men's Morris (v37) — 24 pontos, 9 peças por jogador ---
+// Coordenadas do ponto i numa grade 7×7 (trilhaPos): 0:[0,0], 1:[0,3],
+// 2:[0,6], 3:[1,1], 4:[1,3], 5:[1,5], 6:[2,2], 7:[2,3], 8:[2,4],
+// 9:[3,0], 10:[3,1], 11:[3,2], 12:[3,4], 13:[3,5], 14:[3,6],
+// 15:[4,2], 16:[4,3], 17:[4,4], 18:[5,1], 19:[5,3], 20:[5,5],
+// 21:[6,0], 22:[6,3], 23:[6,6].
+// Linhas de moinho (16): 4 lados de cada quadrado + as 4 de cruzamento
+// (meio vertical/horizontal). Verificadas contra o tabuleiro clássico:
+// cada linha é 3 pontos colineares nas coordenadas TRILHA_POS abaixo.
+// Externo: topo [0,1,2], direita [2,14,23], base [21,22,23], esquerda
+// [0,9,21]. Meio: [3,4,5], [5,13,20], [18,19,20], [3,10,18]. Interno:
+// [6,7,8], [8,12,17], [15,16,17], [6,11,15]. Cruzamento: [1,4,7],
+// [9,10,11], [12,13,14], [16,19,22].
+const TRILHA_LINES=[[0,1,2],[2,14,23],[21,22,23],[0,9,21],[3,4,5],[5,13,20],[18,19,20],[3,10,18],[6,7,8],[8,12,17],[15,16,17],[6,11,15],[1,4,7],[9,10,11],[12,13,14],[16,19,22]].map(l=>[...l]);
+// Adjacências: vizinhos de cada ponto ao longo das linhas. (Construído
+// a partir das 16 linhas — qualquer erro aqui quebra o jogo, por isso a
+// tabela é derivada, não escrita à mão.)
+const TRILHA_ADJ=(()=>{const a=Array.from({length:24},()=>[]);for(const l of TRILHA_LINES)for(let k=0;k<3;k++)for(const d of [-1,1]){const j=k+d;if(j>=0&&j<3&&!a[l[k]].includes(l[j]))a[l[k]].push(l[j])}return a})();
+// Coordenadas [linha,col] do ponto i na grade 7×7 (render + animação).
+const TRILHA_POS=[[0,0],[0,3],[0,6],[1,1],[1,3],[1,5],[2,2],[2,3],[2,4],[3,0],[3,1],[3,2],[3,4],[3,5],[3,6],[4,2],[4,3],[4,4],[5,1],[5,3],[5,5],[6,0],[6,3],[6,6]];
+// Moinhos formados pelo assento no tabuleiro: as linhas de 3 peças dele.
+function trilhaMills(board,seat){
+ return TRILHA_LINES.filter(l=>l.every(p=>board[p]===seat))}
+// Um ponto está num moinho do assento? (Proteção da remoção.)
+function trilhaInMill(board,seat,i){
+ return TRILHA_LINES.some(l=>l.includes(i)&&l.every(p=>board[p]===seat))}
+// Colocar/mover em 'to' faria moinho para o assento?
+function trilhaFormsMill(board,seat,to){
+ const b=[...board];b[to]=seat;
+ return TRILHA_LINES.some(l=>l.includes(to)&&l.every(p=>b[p]===seat))}
+// Peças do rival que podem ser removidas: as que NÃO estão em moinho;
+// se todas estiverem em moinho, todas valem.
+function trilhaRemovable(board,opp){
+ const all=[];for(let i=0;i<24;i++)if(board[i]===opp)all.push(i);
+ const free=all.filter(i=>!trilhaInMill(board,opp,i));
+ return free.length?free:all}
+// Lance legal: {from:-1 (colocar), to} — ou {from, to}. Colocação só
+// em ponto vazio, com peça na mão; movimento só para vizinho vazio;
+// voo (3 peças no tabuleiro, fase 'play') para QUALQUER ponto vazio.
+function trilhaMoves(board,inHand,phase,seat){
+ const out=[];
+ if(phase==='place'&&inHand[seat]>0){for(let i=0;i<24;i++)if(board[i]==='-')out.push({from:-1,to:i});return out}
+ const pieces=[];for(let i=0;i<24;i++)if(board[i]===seat)pieces.push(i);
+ const fly=pieces.length===3;
+ for(const f of pieces)
+  if(fly){for(let i=0;i<24;i++)if(board[i]==='-')out.push({from:f,to:i})}
+  else for(const t of TRILHA_ADJ[f])if(board[t]==='-')out.push({from:f,to:t});
+ return out}
+// Movimento puro (sem checagem de vez): devolve {board, inHand, mill}
+// ou {err}. O moinho é detectado no destino: mill='p1'/'p2' ou ''.
+function trilhaDoMove(board,inHand,phase,seat,from,to){
+ if(from<0){
+  if(phase!=='place')return {err:'Você já colocou todas as peças.'};
+  if(inHand[seat]<=0)return {err:'Você não tem mais peças para colocar.'};
+  if(board[to]!=='-')return {err:'Esse ponto já está ocupado.'};
+  const b=[...board];b[to]=seat;
+  const ih={...inHand};ih[seat]--;
+  const mill=trilhaFormsMill(b,seat,to)?seat:'';
+  return {board:b,inHand:ih,mill}}
+ if(board[from]!==seat)return {err:'Essa peça não é sua.'};
+ if(board[to]!=='-')return {err:'Esse ponto já está ocupado.'};
+ const pieces=board.filter(p=>p===seat).length;
+ const fly=pieces===3;
+ if(!fly&&!TRILHA_ADJ[from].includes(to))return {err:'As peças só andam pelas linhas.'};
+ const b=[...board];b[from]='-';b[to]=seat;
+ const mill=trilhaFormsMill(b,seat,to)?seat:'';
+ return {board:b,inHand,mill}}
+// Remoção pura (sem checagem de vez): devolve {board} ou {err}.
+function trilhaDoRemove(board,opp,at){
+ if(board[at]!==opp)return {err:'Não há peça do rival aí.'};
+ if(!trilhaRemovable(board,opp).includes(at))return {err:'Peça protegida num moinho.'};
+ const b=[...board];b[at]='-';
+ return {board:b}}
+// Checa fim de jogo DEPOIS de uma jogada do assento: rival com 2 ou
+// menos peças, ou sem lance legal. Só vale na fase 'play' — durante a
+// colocação o rival ainda tem peças na mão para colocar, então ter menos
+// de 3 peças NO TABULEIRO não é derrota (bug real pego pelo teste B4: a
+// primeira colocação já "vencia" porque o rival tinha 0 peças no tabuleiro).
+// Devolve {over:true, win:seat|'empate'} ou {over:false}.
+function trilhaWinCheck(board,inHand,phase,seat){
+ if(phase!=='play')return {over:false};
+ const opp=seat==='p1'?'p2':'p1';
+ const oppPieces=board.filter(p=>p===opp).length;
+ if(oppPieces<=2)return {over:true,win:seat};
+ if(!trilhaMoves(board,inHand,'play',opp).length)return {over:true,win:seat};
+ return {over:false}}
+// Aplica a jogada do assento no estado da sala (mutação + turno).
+function trilhaApply(s,seat,from,to){
+ const r=trilhaDoMove(s.board,s.inHand,s.phase,seat,from,to);
+ if(r.err)return {over:false,err:r.err};
+ s.board=r.board;s.inHand=r.inHand;
+ // Fase de colocação termina quando os dois acabaram as peças na mão.
+ if(s.phase==='place'&&s.inHand.p1===0&&s.inHand.p2===0)s.phase='play';
+ if(r.mill){s.mill=seat;s.log='Moinho! Toque numa peça do rival para remover.';return {over:false}}
+ s.turn=seat==='p1'?'p2':'p1';
+ const w=trilhaWinCheck(s.board,s.inHand,s.phase,seat);
+ if(w.over){s.log='Fim de jogo!';return matchEnd(s,w.win)}
+ s.log='';
+ return {over:false}}
+// Aplica a remoção do moinho e passa a vez (com checagem de fim).
+function trilhaRemove(s,seat,at){
+ const opp=seat==='p1'?'p2':'p1';
+ const r=trilhaDoRemove(s.board,opp,at);
+ if(r.err)return {over:false,err:r.err};
+ s.board=r.board;s.mill='';s.turn=opp;
+ const w=trilhaWinCheck(s.board,s.inHand,s.phase,seat);
+ if(w.over){s.log='Fim de jogo!';return matchEnd(s,w.win)}
+ s.log='';
+ return {over:false}}
+// Próxima fase depois de uma jogada: 'place' vira 'play' quando os dois
+// acabaram as peças na mão; nos outros casos a fase não muda.
+function trilhaNextPhase(inHand,phase){
+ return (phase==='place'&&inHand.p1===0&&inHand.p2===0)?'play':phase}
+// ameaças de moinho (2 em linha + ponto vazio) e mobilidade.
+function trilhaEval(board,inHand,phase,seat){
+ const opp=seat==='p1'?'p2':'p1';
+ const mine=board.filter(p=>p===seat).length, theirs=board.filter(p=>p===opp).length;
+ let sc=(mine-theirs)*100;
+ sc+=trilhaMills(board,seat).length*30-trilhaMills(board,opp).length*30;
+ for(const l of TRILHA_LINES){
+  const m=l.filter(p=>board[p]===seat).length,o=l.filter(p=>board[p]===opp).length,e=l.filter(p=>board[p]==='-').length;
+  if(m===2&&e===1)sc+=10;if(o===2&&e===1)sc-=10}
+ sc+=trilhaMoves(board,inHand,phase,seat).length-trilhaMoves(board,inHand,phase,opp).length;
+ return sc}
+// Minimax alfa-beta com o moinho aproximado: ao formar um moinho, a
+// remoção usa trilhaBestRemoval (o que um bom jogador faria). O teto de
+// 25.000 nós protege o celular — a ramificação no começo é alta (24
+// pontos) e o minimax fica pesado se não cortar cedo.
+let TRILHA_NODES=0;
+function trilhaMinimax(board,inHand,phase,seat,depth,alpha,beta,maxSeat){
+ TRILHA_NODES++;
+ if(TRILHA_NODES>25000||depth===0)return trilhaEval(board,inHand,phase,maxSeat);
+ const moves=trilhaMoves(board,inHand,phase,seat);
+ if(!moves.length)return seat===maxSeat?-1000:1000;
+ if(seat===maxSeat){
+  let best=-1e9;
+  for(const m of moves){
+   const r=trilhaDoMove(board,inHand,phase,seat,m.from,m.to);
+   if(r.err)continue;
+   let b=r.board;
+   if(r.mill){
+    const opp=seat==='p1'?'p2':'p1';
+    const rem=trilhaBestRemoval(b,seat);
+    if(rem!=null)b=trilhaDoRemove(b,opp,rem).board}
+   const np=trilhaNextPhase(r.inHand,phase);
+   const w=trilhaWinCheck(b,r.inHand,np,seat);
+   const val=w.over?1000:trilhaMinimax(b,r.inHand,np,seat==='p1'?'p2':'p1',depth-1,alpha,beta,maxSeat);
+   if(val>best)best=val;if(best>alpha)alpha=best;if(beta<=alpha)break}
+  return best}
+ let best=1e9;
+ for(const m of moves){
+  const r=trilhaDoMove(board,inHand,phase,seat,m.from,m.to);
+  if(r.err)continue;
+  let b=r.board;
+  if(r.mill){
+   const opp=seat==='p1'?'p2':'p1';
+   const rem=trilhaBestRemoval(b,seat);
+   if(rem!=null)b=trilhaDoRemove(b,opp,rem).board}
+  const np=trilhaNextPhase(r.inHand,phase);
+  const w=trilhaWinCheck(b,r.inHand,np,seat);
+  const val=w.over?-1000:trilhaMinimax(b,r.inHand,np,seat==='p1'?'p2':'p1',depth-1,alpha,beta,maxSeat);
+  if(val<best)best=val;if(best<beta)beta=best;if(beta<=alpha)break}
+ return best}
+// Qual peça do rival remover após um moinho: prefere a que está a um
+// ponto de formar moinho (bloqueia a ameaça) ou a mais móvel.
+function trilhaBestRemoval(board,seat){
+ const opp=seat==='p1'?'p2':'p1';
+ const rem=trilhaRemovable(board,opp);
+ if(!rem.length)return null;
+ let best=rem[0],bestSc=-1e9;
+ for(const at of rem){
+  const b=[...board];b[at]='-';
+  let sc=0;
+  for(const l of TRILHA_LINES){
+   const o=l.filter(p=>b[p]===opp).length,e=l.filter(p=>b[p]==='-').length;
+   if(o===2&&e===1)sc-=10}
+  sc+=TRILHA_ADJ[at].filter(p=>board[p]==='-').length;
+  if(sc>bestSc){bestSc=sc;best=at}}
+ return best}
+// IA da Trilha. Fácil: aleatória. Médio: faz moinho, bloqueia ameaça de
+// moinho do rival, evita entregar moinho. Difícil: minimax profundidade
+// 3 (2 quando a ramificação passa de 25 — voo ou início da colocação).
+function trilhaAiAction(s,seat,level){
+ const moves=trilhaMoves(s.board,s.inHand,s.phase,seat);
+ if(!moves.length)return null;
+ const opp=seat==='p1'?'p2':'p1';
+ if(level==='facil')return rnd(moves);
+ if(level==='medio'){
+  for(const m of moves){
+   const r=trilhaDoMove(s.board,s.inHand,s.phase,seat,m.from,m.to);
+   if(!r.err&&r.mill)return m}
+  for(const m of moves)if(trilhaFormsMill(s.board,opp,m.to))return m;
+  const safe=moves.filter(m=>{
+   const r=trilhaDoMove(s.board,s.inHand,s.phase,seat,m.from,m.to);
+   if(r.err)return false;
+   return !trilhaFormsMill(r.board,opp,m.to)});
+  return safe.length?rnd(safe):rnd(moves)}
+ const depth=moves.length>25?2:3;
+ TRILHA_NODES=0;
+ let best=moves[0],bestVal=-1e9;
+ for(const m of moves){
+  const r=trilhaDoMove(s.board,s.inHand,s.phase,seat,m.from,m.to);
+  if(r.err)continue;
+  let b=r.board;
+  if(r.mill){
+   const rem=trilhaBestRemoval(b,seat);
+   if(rem!=null)b=trilhaDoRemove(b,opp,rem).board}
+  const np=trilhaNextPhase(r.inHand,s.phase);
+  const w=trilhaWinCheck(b,r.inHand,np,seat);
+  const val=w.over?1000:trilhaMinimax(b,r.inHand,np,opp,depth-1,-1e9,1e9,seat);
+  if(val>bestVal){bestVal=val;best=m}}
+ return best}
 // --- Batalha Naval (10x10; navios 5, 4, 3, 3 e 2) ---
 const NAVAL_SHIPS=[{n:'Porta-aviões',len:5},{n:'Encouraçado',len:4},{n:'Cruzador',len:3},{n:'Submarino',len:3},{n:'Contratorpedeiro',len:2}];
 function navalShipCells(anchor,len,horizontal){
@@ -2980,6 +3336,24 @@ function aiStep(r,s){
    if(revMoves(s.board,revColor(opp)).length){s.log='A IA não tem jogada e passa a vez.';s.turn=opp;return {over:false}}
    return revEnd(s)}
   return revApply(s,seat,mv.to)}
+ // v37: Jogo dos Pontinhos — a IA desenha uma linha; fechar quadrado dá
+ // vez extra, então o ramo pode jogar várias vezes seguidas até passar
+ // a vez ou fechar a partida (o aiLoop continua enquanto for a vez dela).
+ if(g==='pontinhos'){
+  const e=pontAiAction(s,seat,level);
+  if(!e){return matchEnd(s,'empate')}
+  return pontApply(s,seat,e.kind,e.i)}
+ // v37: Trilha — se há um moinho pendente da IA, ela remove uma peça do
+ // rival (s.mill é o assento que formou o moinho; s.turn ainda é dele).
+ // Senão a IA faz a jogada dela.
+ if(g==='trilha'){
+  if(s.mill===seat){
+   const rem=trilhaBestRemoval(s.board,seat);
+   if(rem==null){s.mill='';return {over:false}}
+   return trilhaRemove(s,seat,rem)}
+  const mv=trilhaAiAction(s,seat,level);
+  if(!mv){s.log='IA sem lance!';return matchEnd(s,seat==='p1'?'p2':'p1')}
+  return trilhaApply(s,seat,mv.from,mv.to)}
  if(g==='naval'){const idx=navalAiAction(s,seat);return navalApplyShot(s,seat,idx)}
  return {over:false,noop:true}}
 function aiLoop(r,s){
@@ -3241,6 +3615,7 @@ function animCellEl(boardEl,g,cell){
  if(!boardEl||!boardEl.children||cell==null)return null;
  if(g==='ludo'){const c=cell;return boardEl.children[c[0]*15+c[1]]||null}
  if(g==='onca'){const pos=ONCA_POS[cell];if(!pos)return null;return boardEl.children[pos[0]*5+pos[1]]||null}
+ if(g==='trilha'){const pos=TRILHA_POS[cell];if(!pos)return null;return boardEl.children[pos[0]*7+pos[1]]||null}
  return boardEl.children[cell]||null}
 function animRect(boardEl,el){
  const br=boardEl.getBoundingClientRect(),r=el.getBoundingClientRect();
@@ -3282,7 +3657,22 @@ function animPieceHTML(g,s,mv,prevBoard){
  if(g==='lig4'){
   const seat=s.board&&s.board[mv.to];
   return `<span class="lig4-disc ${seat==='p1'?'red':'yellow'}"></span>`}
+ if(g==='trilha'){
+  const v=(s.board&&s.board[mv.to])||(prevBoard&&prevBoard[mv.from])||'p1';
+  return `<span class="tr-piece ${v==='p1'?'p1':'p2'}"></span>`}
  return ''}
+// Diferença entre dois tabuleiros da Trilha: como boardMoveDiff, mas
+// também cobre a remoção pura do moinho (1 ponto esvazia sem preencher
+// nenhum — o genérico devolve null aí, sem 'filled'). Mais de 1 ponto
+// esvaziado sem preencher é reinício — não anima.
+function trilhaMoveDiff(prev,next){
+ if(!Array.isArray(prev)||!Array.isArray(next)||prev.length!==next.length)return null;
+ const d=boardMoveDiff(prev,next);
+ if(d)return d;
+ const removed=[];
+ for(let i=0;i<prev.length;i++)if(prev[i]!=='-'&&next[i]==='-')removed.push(i);
+ if(removed.length!==1)return null;
+ return {moves:[],removed}}
 // Toca a animação da jogada nova depois de um render: compara o tabuleiro
 // anterior com o atual, desliza cada peça que andou (primeiro a sua, depois
 // a da IA, quando as duas vieram no mesmo save) e some com as capturadas.
@@ -3290,19 +3680,20 @@ function animPieceHTML(g,s,mv,prevBoard){
 function playBoardAnim(r){
  try{
   if(!r||!r.s||!BOARD.includes(r.g))return;
-  if(r.g==='reversi'||r.g==='naval')return;
+  if(r.g==='reversi'||r.g==='naval'||r.g==='pontinhos')return;
   if(typeof document==='undefined')return;
   const cur=animSnap(r),prev=PREV_ANIM;PREV_ANIM=cur;
   if(!prev||prev.rid!==rid||prev.g!==r.g)return; // primeira vez ou outra sala
   if(animReduced())return;
   let diff=null;
   if(r.g==='ludo')diff=ludoMoveDiff(prev.pawns,cur.pawns,cur.colors);
+  else if(r.g==='trilha')diff=trilhaMoveDiff(prev.board,cur.board);
   else{
    const eq=r.g==='damas'?(a,b)=>a===b||damasPieceSeat(a)===damasPieceSeat(b):(a,b)=>a===b;
    diff=boardMoveDiff(prev.board,cur.board,eq);
   }
   if(!diff||(!diff.moves.length&&!diff.removed.length))return;
-  const boardEl=document.querySelector('.damas-board, .onca-board, .ludo-board, .lig4-board');
+  const boardEl=document.querySelector('.damas-board, .onca-board, .ludo-board, .lig4-board, .trilha-board');
   if(!boardEl||typeof boardEl.getBoundingClientRect!=='function'||!boardEl.children||!boardEl.children.length)return;
   const now=Date.now();
   MOVE_QUEUE=MOVE_QUEUE.filter(q=>now-q.ts<10000);
@@ -3312,6 +3703,7 @@ function playBoardAnim(r){
    if(!el)continue;
    const v=prev.board?prev.board[cell]:null;
    const html=r.g==='onca'?`<span class="onca-piece">${v==='J'?'🐆':'🐕'}</span>`
+    :r.g==='trilha'?`<span class="tr-piece ${v==='p1'?'p1':'p2'}"></span>`
     :`<span class="dm-piece ${damasPieceSeat(v)==='p1'?'w':'b'}">${damasIsKing(v)?'👑':''}</span>`;
    animFadeOut(boardEl,html,animRect(boardEl,el));
   }
@@ -3385,6 +3777,7 @@ function roomSigObj(r){
  o.tp=!!s.trucoPending;
  if(r.g==='domino'){o.chain=(s.board||[]).length;o.passes=s.passes||0}
  if(BOARD.includes(r.g))o.board=s.board;
+ if(r.g==='pontinhos')o.pt={h:s.h,v:s.v,boxes:s.boxes};
  if(s.pawns)o.pawns=s.pawns;
  if(s.dice!=null)o.dice=s.dice;
  if(r.g==='velha')o.b=s.b;
@@ -3394,7 +3787,7 @@ function roomSigObj(r){
  return o}
 function diffEvents(r,p,cur){
  const evs=[],s=r.s;
- const groups=['top','table','lastT','disc','dl','chain','board','pawns','dice','b','shots','melds'];
+ const groups=['top','table','lastT','disc','dl','chain','board','pawns','dice','b','shots','melds','pt'];
  const changed=groups.filter(k=>stableStr(p[k])!==stableStr(cur[k]));
  const hlChanged=cur.hl&&p.hl?Object.keys(cur.hl).filter(k=>cur.hl[k]!==p.hl[k]).length:0;
  if(changed.length>=3||hlChanged>=2)return evs; // nova rodada / reinício: não é uma jogada
@@ -3425,6 +3818,26 @@ function diffEvents(r,p,cur){
  if(r.g==='reversi'&&p.board&&cur.board){
   const placed=cur.board.findIndex((v,i)=>p.board[i]==='-'&&v!=='-');
   if(placed>=0)evs.push({label:`colocou um disco na casa ${placed+1}`,key:'reversi:'+placed,cell:placed,kind:'play'});
+  return evs}
+ // v37: Pontinhos — acha a linha nova e os quadrados fechados. A célula
+ // é 'h3'/'v12' (a linha desenhada), para o highlight dourado cair nela.
+ if(r.g==='pontinhos'&&p.pt&&cur.pt){
+  let edge=null;
+  for(let i=0;i<20;i++)if(!p.pt.h[i]&&cur.pt.h[i])edge={kind:'h',i};
+  for(let i=0;i<20;i++)if(!p.pt.v[i]&&cur.pt.v[i])edge={kind:'v',i};
+  if(edge){
+   const closed=[];
+   for(let i=0;i<16;i++)if(!p.pt.boxes[i]&&cur.pt.boxes[i])closed.push(i);
+   evs.push({label:`desenhou uma linha${closed.length?` e fechou ${closed.length} quadrado${closed.length>1?'s':''}`:''}`,key:'pontinhos:'+edge.kind+edge.i,cell:edge.kind+edge.i,kind:closed.length?'capture':'play'})}
+  return evs}
+ // v37: Trilha — compara os tabuleiros: 1 peça a mais = colocação; 1
+ // ponto trocado de dono + 1 ponto liberado = movimento; 1 peça a menos
+ // sem movimento = remoção de moinho.
+ if(r.g==='trilha'&&p.board&&cur.board){
+  const pCount=p.board.filter(v=>v!=='-').length,cCount=cur.board.filter(v=>v!=='-').length;
+  if(cCount===pCount+1){const placed=cur.board.findIndex((v,i)=>p.board[i]==='-'&&v!=='-');if(placed>=0)evs.push({label:`colocou uma peça no ponto ${placed+1}`,key:'trilha:'+placed,cell:placed,kind:'play'})}
+  else if(cCount===pCount){const from=p.board.findIndex((v,i)=>v!=='-'&&cur.board[i]==='-');const to=cur.board.findIndex((v,i)=>p.board[i]==='-'&&v!=='-');if(from>=0&&to>=0)evs.push({label:`moveu a peça do ponto ${from+1} para o ponto ${to+1}`,key:'trilha:'+to,cell:to,kind:'play'})}
+  else if(cCount===pCount-1){const gone=p.board.findIndex((v,i)=>v!=='-'&&cur.board[i]==='-');if(gone>=0)evs.push({label:`removeu uma peça do ponto ${gone+1}`,key:'trilha-rem:'+gone,cell:gone,kind:'capture'})}
   return evs}
  if(r.g==='velha'&&p.b&&cur.b){
   const idx=cur.b.split('').findIndex((c,i)=>p.b[i]==='-'&&c!=='-');
@@ -3563,6 +3976,10 @@ function endScoreText(r){
   const rows=Object.keys(pts).map(k=>({n:P[k]||k,v:pts[k]||0})).sort((a,b)=>b.v-a.v);
   if(rows.length)return rows.map((x,i)=>`${i+1}º ${esc(x.n)}: ${x.v}`).join(' · ')}
  const rows=Object.keys(pts).map(k=>({n:seatName(r,k)||P[k]||k,v:pts[k]||0})).sort((a,b)=>b.v-a.v);
+ // v37: Pontinhos — o placar SÃO os quadrados (s.pts), mas com o rótulo
+ // de quadrados; Trilha — s.pts é 0×0, então o placar é o nº de peças.
+ if(r.g==='pontinhos'&&rows.length)return rows.slice(0,2).map(x=>`${esc(x.n)}: ${x.v} quadrado${x.v===1?'':'s'}`).join(' · ');
+ if(r.g==='trilha')return seatList(s).map(x=>`${esc(seatName(r,x))}: ${s.board.filter(p=>p===x).length} peça(s)`).join(' · ');
  if(rows.length)return rows.slice(0,4).map(x=>`${esc(x.n)}: ${x.v}`).join(' · ');
  if(r.g==='damas'){const my=seatOf(r),opp=my==='p1'?'p2':'p1';
   return `Peças — você: ${damasOwnerPieces(s.board,my).length} · rival: ${damasOwnerPieces(s.board,opp).length} · Capturas: ${s.caps?.[my]||0} × ${s.caps?.[opp]||0}`}
@@ -3596,6 +4013,8 @@ function boardScoreLine(r){
   else if(r.g==='lig4')info=`${(s.board||[]).filter(v=>v===x).length} discos`;
   else if(r.g==='reversi'){const c=revCounts(s.board||[]);info=x==='p1'?`⚫ ${c.B} disco(s)`: `⚪ ${c.W} disco(s)`}
   else if(r.g==='naval')info=`${navalAfloat(s,x)} navios`;
+  else if(r.g==='pontinhos')info=`${s.pts?.[x]||0} quadrado(s)`;
+  else if(r.g==='trilha')info=`${(s.board||[]).filter(v=>v===x).length} peças${s.inHand?.[x]?` (+${s.inHand[x]} na mão)`:''}`;
   return `<b>${esc(seatName(r,x))}: ${info}</b>`}).join('');
  return `<div class="score-line">${chips}<span class="mut">${s.ai?('Contra a IA · '+AI_LEVELS[s.aiLevel||'medio']+(n>2?' · você + '+(n-1)+' IAs':'')):'Sala com '+n+' jogador(es)'}</span></div>`}
 function boardOpponents(r){
@@ -3609,10 +4028,12 @@ function boardOpponents(r){
   else if(r.g==='lig4')info=`${(s.board||[]).filter(v=>v===seat).length} discos`;
   else if(r.g==='reversi'){const c=revCounts(s.board||[]);info=seat==='p1'?`⚫ ${c.B} disco(s)`: `⚪ ${c.W} disco(s)`}
   else if(r.g==='naval')info=`${navalAfloat(s,seat)} navios`;
+  else if(r.g==='pontinhos')info=`${s.pts?.[seat]||0} quadrado(s)`;
+  else if(r.g==='trilha')info=`${(s.board||[]).filter(v=>v===seat).length} peças${s.inHand?.[seat]?` (+${s.inHand[seat]} na mão)`:''}`;
   return `<div class="opp${isTurn?' turn':''}"><span class="opp-avatar">${esc((name.replace('🤖 ','')||'?')[0])}</span><span class="opp-info"><b>${esc(name)}</b><small>${info}</small></span>${isTurn?'<span class="opp-turn">● vez</span>':''}</div>`}).join('')}</div>`}
 function boardGameV(r){
  const s=r.s||{};
- const parts=r.g==='damas'?damasV(r):r.g==='onca'?oncaV(r):r.g==='ludo'?ludoV(r):r.g==='lig4'?lig4V(r):r.g==='reversi'?reversiV(r):navalV(r);
+ const parts=r.g==='damas'?damasV(r):r.g==='onca'?oncaV(r):r.g==='ludo'?ludoV(r):r.g==='lig4'?lig4V(r):r.g==='reversi'?reversiV(r):r.g==='pontinhos'?pontinhosV(r):r.g==='trilha'?trilhaV(r):navalV(r);
  let h=`<div class="game-layout"><div class="game-col">${boardScoreLine(r)+turnBanner(r)+lastPlayHTML(r)+boardOpponents(r)+parts.table}</div><div class="game-col">${parts.hand}</div></div>`;
  // v27: a gaveta "Como jogar" vive ABAIXO do tabuleiro — antes ela ficava
  // na coluna da mão, ao lado do tabuleiro nas telas largas.
@@ -3756,6 +4177,61 @@ function reversiV(r){
  // v21: Passar a vez na barra de ação (sempre visível).
  const bar=(isTurn&&!moves.length)?`<div class="action-bar"><button class="gold" data-a="reversi-pass">⏭️ Passar a vez (sem jogada)</button></div>`:'';
  return {table,hand,bar,help}}
+function pontinhosV(r){
+ const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
+ const totalDrawn=(s.h||[]).filter(Boolean).length+(s.v||[]).filter(Boolean).length;
+ // Grade 9×9: pontos nas células pares/pares, linhas h nas pares/ímpares,
+ // linhas v nas ímpares/pares, quadrados nas ímpares/ímpares.
+ const cells=[];
+ for(let gr=0;gr<9;gr++)for(let gc=0;gc<9;gc++){
+  if(gr%2===0&&gc%2===0){cells.push('<span class="pt-dot"></span>');continue}
+  if(gr%2===0){const i=(gr/2)*4+(gc-1)/2,owner=s.h[i];
+   const cls=['pt-edge','h',owner?'taken '+owner:'',lastCellIs('pontinhos','h'+i)?'last-play':''].filter(Boolean).join(' ');
+   cells.push(`<button class="${cls}" data-a="pontinhos-edge" data-k="h" data-i="${i}" ${isTurn&&!owner?'':'disabled'} aria-label="Linha horizontal ${gr/2+1},${(gc-1)/2+1}"></button>`);continue}
+  if(gc%2===0){const i=((gr-1)/2)*5+gc/2,owner=s.v[i];
+   const cls=['pt-edge','v',owner?'taken '+owner:'',lastCellIs('pontinhos','v'+i)?'last-play':''].filter(Boolean).join(' ');
+   cells.push(`<button class="${cls}" data-a="pontinhos-edge" data-k="v" data-i="${i}" ${isTurn&&!owner?'':'disabled'} aria-label="Linha vertical ${(gr-1)/2+1},${gc/2+1}"></button>`);continue}
+  const owner=s.boxes[((gr-1)/2)*4+(gc-1)/2];
+  cells.push(`<span class="pt-box${owner?' '+owner:''}"></span>`)}
+ const table=`<div class="table-area"><div class="board-grid pontinhos-board">${cells.join('')}</div>
+ <p class="mut">🔴 ${esc(seatName(r,'p1'))}: <b>${s.pts?.p1||0}</b> quadrado(s) · 🟡 ${esc(seatName(r,'p2'))}: <b>${s.pts?.p2||0}</b> · Linhas: ${totalDrawn}/40</p></div>`;
+ const hand=`<p class="hand-label">${isTurn?'Sua vez: toque num traço para desenhar a linha. Fechou quadrado, jogou de novo!':'Aguarde sua vez.'}</p>`;
+ const help=helpDrawer('pontinhos',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',`<p>Toque num traço entre dois pontinhos para desenhar a linha. Quem fecha um quadrado marca na sua cor e joga de novo. Cuidado: deixar um quadrado com 3 lados é dar o quadrado de presente ao rival!</p>`]);
+ return {table,hand,help}}
+function trilhaV(r){
+ const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
+ const opp=my==='p1'?'p2':'p1';
+ const removing=isTurn&&s.mill===my;
+ const removable=removing?trilhaRemovable(s.board,opp):[];
+ // Destinos possíveis: na colocação, todos os pontos vazios; no movimento,
+ // os vizinhos vazios da peça selecionada (ou qualquer ponto vazio no voo).
+ let dests=new Set();
+ if(isTurn&&!removing){
+  if(s.phase==='place'){for(let i=0;i<24;i++)if(s.board[i]==='-')dests.add(i)}
+  else if(BSEL!=null&&s.board[BSEL]===my){for(const m of trilhaMoves(s.board,s.inHand,'play',my))if(m.from===BSEL)dests.add(m.to)}}
+ // Linhas do tabuleiro: segmentos entre pontos consecutivos de cada linha
+ // de moinho — no tabuleiro clássico todos são horizontais ou verticais.
+ const segs=[];
+ for(const l of TRILHA_LINES)for(let k=0;k<2;k++){
+  const a=TRILHA_POS[l[k]],b=TRILHA_POS[l[k+1]];
+  const st=a[0]===b[0]
+   ?`left:${(a[1]+0.5)/7*100}%;top:calc(${(a[0]+0.5)/7*100}% - 1px);width:${(b[1]-a[1])/7*100}%;height:2px`
+   :`left:calc(${(a[1]+0.5)/7*100}% - 1px);top:${(a[0]+0.5)/7*100}%;width:2px;height:${(b[0]-a[0])/7*100}%`;
+  segs.push(`<span class="tr-line" style="${st}"></span>`)}
+ const pointAt={};TRILHA_POS.forEach((p,i)=>{pointAt[p[0]*7+p[1]]=i});
+ const cells=[];
+ for(let ci=0;ci<49;ci++){
+  const i=pointAt[ci];
+  if(i==null){cells.push('<span class="tr-empty"></span>');continue}
+  const v=s.board[i];
+  const cls=['tr-cell',v!=='-'?'has-piece':'',v==='p1'?'p1':v==='p2'?'p2':'',BSEL===i?'sel':'',dests.has(i)?'dest':'',removable.includes(i)?'removable':'',lastCellIs('trilha',i)?'last-play':''].filter(Boolean).join(' ');
+  const canClick=isTurn&&(removing?removable.includes(i):(s.phase==='place'?v==='-':(BSEL!=null?dests.has(i):v===my)));
+  cells.push(`<button class="${cls}" data-a="trilha-cell" data-i="${i}" ${canClick?'':'disabled'} aria-label="Ponto ${i+1}${v==='-'?' — vazio':v==='p1'?' — peça vermelha':' — peça amarela'}">${v!=='-'?`<span class="tr-piece ${v}"></span>`:dests.has(i)?'<span class="tr-dot"></span>':''}</button>`)}
+ const table=`<div class="table-area"><div class="trilha-wrap"><div class="tr-lines">${segs.join('')}</div><div class="board-grid trilha-board">${cells.join('')}</div></div>
+ <p class="mut">${s.phase==='place'?'📍 Fase de colocar':s.board.filter(p=>p===my).length===3?'🕊️ Você tem 3 peças — pode VOAR!':'🚶 Fase de andar'} · ${esc(seatName(r,'p1'))}: <b>${s.board.filter(p=>p==='p1').length}</b> peça(s)${s.inHand?.p1?` (+${s.inHand.p1} na mão)`:''} · ${esc(seatName(r,'p2'))}: <b>${s.board.filter(p=>p==='p2').length}</b> peça(s)${s.inHand?.p2?` (+${s.inHand.p2} na mão)`:''}</p></div>`;
+ const hand=`<p class="hand-label">${removing?'Moinho! 🎉 Toque numa peça do rival com anel vermelho para removê-la.':isTurn?(s.phase==='place'?'Sua vez: toque num ponto vazio para colocar uma peça.':BSEL!=null?'Toque num ponto verde para mover a peça selecionada.':'Sua vez: toque numa peça sua para mover.'):'Aguarde sua vez.'}</p>`;
+ const help=helpDrawer('trilha',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',`<p>1º coloque as 9 peças em pontos vazios; depois deslize pelas linhas até um ponto vizinho vazio. Com 3 peças, você pode voar para qualquer ponto vazio. 3 em linha é moinho — e você remove 1 peça do rival.</p>`]);
+ return {table,hand,help}}
 function navalV(r){
  const s=r.s,my=seatOf(r);
  const opp=my?seatList(s).find(x=>x!==my):null;
@@ -4095,6 +4571,33 @@ document.addEventListener('click',async e=>{
    const opp=my==='p1'?'p2':'p1';
    if(revMoves(s.board,revColor(opp)).length){s.log='Você passou a vez (sem jogada).';s.turn=opp;await afterHumanCard(r,s);return}
    const res=revEnd(s);await afterHumanCard(r,s,res);return}
+  // v37: Jogo dos Pontinhos — tocar num traço desenha a linha.
+  case'pontinhos-edge':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
+   if(!my||s.turn!==my){toast('Ainda não é a sua vez.','err');return}
+   const res=pontApply(s,my,el.dataset.k,+el.dataset.i);
+   if(res.err){toast(res.err,'err');return}
+   await afterHumanCard(r,s,res);return}
+  // v37: Trilha — moinho pendente: tocar numa peça removível do rival;
+  // colocação: tocar num ponto vazio; movimento: tocar na peça e no destino.
+  case'trilha-cell':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
+   if(!my||s.turn!==my){toast('Ainda não é a sua vez.','err');return}
+   const pos=+el.dataset.i;
+   if(s.mill===my){
+    const res=trilhaRemove(s,my,pos);
+    if(res.err){toast(res.err,'err');return}
+    await afterHumanCard(r,s,res);return}
+   if(s.phase==='place'){
+    const res=trilhaApply(s,my,-1,pos);
+    if(res.err){toast(res.err,'err');return}
+    await afterHumanCard(r,s,res);return}
+   if(BSEL!=null&&BSEL!==pos){
+    const legal=trilhaMoves(s.board,s.inHand,'play',my).filter(m=>m.from===BSEL);
+    if(legal.some(m=>m.to===pos)){
+     const res=trilhaApply(s,my,BSEL,pos);
+     if(res.err){toast(res.err,'err');return}
+     BSEL=null;await afterHumanCard(r,s,res);return}}
+   if(s.board[pos]===my){BSEL=pos;sfx('select');render();return}
+   BSEL=null;render();return}
   case'naval-shuffle':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);
    if(!my||s.phase!=='place'||s.placed[my])return;
    s.ships[my]=navalRandomShips();NAVSEL=null;await R().update(stateUpdate({s}));return}
