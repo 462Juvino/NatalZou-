@@ -785,6 +785,35 @@ let LAST_SCROLLED_RID=null;
 // v30: último estado de assento/fila deste aparelho — para avisar quem
 // estava na fila e sentou na partida (transição fila → assento).
 let LAST_SEAT={rid:null,seated:false,queued:false};
+// v44: o tabuleiro não pode passear na tela a cada jogada (Rafael: no Ludo
+// e nas Damas, ao fazer a jogada o tabuleiro desce e ele precisa rolar de
+// volta). A causa é a altura do que fica acima do tabuleiro mudando no
+// render — o chip de última jogada aparece/some, os botões de peão do
+// Ludo aparecem/somem, a faixa de vez troca de texto. Em vez de caçar
+// cada um, o render grava a posição do tabuleiro no documento antes de
+// atualizar o DOM e devolve a rolagem depois: o tabuleiro fica no mesmo
+// lugar da tela e só sai quando o jogador rola a tela. A medida é
+// relativa ao documento, então rolar a tela entre renders não conta como
+// mudança (não briga com a rolagem do usuário). O elemento medido é o
+// tabuleiro em si (.board-grid/.board) — a .table-area vira
+// display:contents em paisagem e não tem caixa própria para medir.
+function boardDocTop(){
+ try{
+  const el=document.querySelector('#view .board-grid')||document.querySelector('#view .board')||document.querySelector('#view .table-area')||document.querySelector('#view .quiz-area');
+  if(!el||typeof el.getBoundingClientRect!=='function')return null;
+  return el.getBoundingClientRect().top+(window.scrollY||window.pageYOffset||0);
+ }catch(e){return null}
+}
+function restoreBoardScroll(before){
+ try{
+  if(before==null)return;
+  const after=boardDocTop();
+  if(after==null)return;
+  const d=after-before;
+  if(Math.abs(d)<=1)return; // 1px é arredondamento, não é passeio
+  window.scrollBy(0,d);
+ }catch(e){}
+}
 function render(){
  if(!me)return;
  if(rid&&!rooms[rid])rid=null;
@@ -819,6 +848,10 @@ function render(){
   // virando trocava a célula inteira e a mão piscava a cada volta de vez
   // no Truco. Qualquer falha do patch cai para o innerHTML total de antes
   // — nunca quebra o render.
+  // v44: grava a posição do tabuleiro no documento ANTES de atualizar o
+  // DOM (ver boardDocTop acima); depois do patch, restoreBoardScroll
+  // devolve a rolagem para ele ficar no mesmo lugar da tela.
+  const boardTopBefore=boardDocTop();
   const patched=(viewKey===LAST_VIEW_KEY&&LAST_VIEW_HTML!=null)?patchView(html):false;
   LAST_VIEW_HTML=html;LAST_VIEW_KEY=viewKey;
   if(!patched)$('#view').innerHTML=html;
@@ -827,6 +860,10 @@ function render(){
   // tabuleiro já desenhado; não mexe no estado nem no save. Depois de um
   // patch bem-sucedido é no-op quando nada se moveu (PREV_ANIM igual).
   if(rid&&rooms[rid])playBoardAnim(rooms[rid]);
+  // v44: devolve a rolagem para o tabuleiro ficar no mesmo lugar da tela.
+  // Roda antes do scrollIntoView de entrada (v19), que só acontece uma
+  // vez por entrada e continua valendo.
+  restoreBoardScroll(boardTopBefore);
  }
  // v19: ao ENTRAR numa sala, a mesa/tabuleiro rola para o centro da tela
  // UMA vez — antes, a tela abria no topo (cabeçalho, card da IA, faixa de
