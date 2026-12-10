@@ -5,8 +5,8 @@ const K=s=>s.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
 const clone=o=>JSON.parse(JSON.stringify(o));
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
-// id:[rótulo, tipo, meta] — tipo é o jogo jogável, exceto 'placar' (livre) e 'quiz'.
-const GAMES={truco:['Truco','truco',12],buraco:['Buraco / Canastra','buraco',500],pife:['Pife','pife',3],cacheta:['Cacheta','cacheta',3],uno:['UNO','uno',500],loveletter:['Love Letter','loveletter',4],domino:['Dominó','domino',100],livre:['Placar livre','placar',0],quiz:['Quiz de Natal','quiz'],velha:['Jogo da Velha','velha'],damas:['Damas','damas',0],onca:['Jogo da Onça','onca',5],ludo:['Ludo','ludo',4],lig4:['Lig 4','lig4',4],naval:['Batalha Naval','naval',5],reversi:['Reversi','reversi',0],pontinhos:['Jogo dos Pontinhos','pontinhos',0],trilha:['Trilha','trilha',0],xrelampago:['Xadrez Relâmpago','xrelampago',0]};
+// id:[rótulo, tipo, meta] — tipo é o jogo jogável, exceto 'placar' (livre) e 'quiz' (quiz e emoji).
+const GAMES={truco:['Truco','truco',12],buraco:['Buraco / Canastra','buraco',500],pife:['Pife','pife',3],cacheta:['Cacheta','cacheta',3],uno:['UNO','uno',500],loveletter:['Love Letter','loveletter',4],domino:['Dominó','domino',100],livre:['Placar livre','placar',0],quiz:['Quiz de Natal','quiz'],emoji:['Quiz de Emoji','quiz'],velha:['Jogo da Velha','velha'],damas:['Damas','damas',0],onca:['Jogo da Onça','onca',5],ludo:['Ludo','ludo',4],lig4:['Lig 4','lig4',4],naval:['Batalha Naval','naval',5],reversi:['Reversi','reversi',0],pontinhos:['Jogo dos Pontinhos','pontinhos',0],trilha:['Trilha','trilha',0],xrelampago:['Xadrez Relâmpago','xrelampago',0]};
 const PLAYABLE=['truco','buraco','pife','cacheta','uno','loveletter','domino'];
 const BOARD=['damas','onca','ludo','lig4','naval','reversi','pontinhos','trilha','xrelampago'];
 // v33: jogos de carta (o Dominó tem mesa própria e fica no ritmo normal).
@@ -24,6 +24,7 @@ const GAME_META={
  domino:{emoji:'🁣',grad:'linear-gradient(135deg,#f7f9f7,#b9d3c4)',nome:'Dominó',desc:'O trem vai se montando na mesa: encaixe as pedras nas pontas e bata. Some os pontos dos rivais até 100.',tipo:'Jogável',jog:'2 a 4 jogadores'},
  livre:{emoji:'🔢',grad:'linear-gradient(135deg,#1c4a34,#2a6b4a)',nome:'Placar livre',desc:'Qualquer jogo, qualquer pontuação. Você define os pontos.',tipo:'Placar',jog:'2 ou mais'},
  quiz:{emoji:'🎄',grad:'linear-gradient(135deg,#123524,#b3243b)',nome:'Quiz de Natal',desc:'Dois bancos: 718 perguntas de Natal e 887 bíblicas. Escolha Natal, Bíblicas ou Geral. Cada acerto vale 10 pontos. Partidas de 20 perguntas.',tipo:'Jogável',jog:'1 ou mais'},
+ emoji:{emoji:'😀',grad:'linear-gradient(135deg,#7b2fbe,#f2a33c)',nome:'Quiz de Emoji',desc:'Descubra a resposta pela pista e pela sequência de emojis. Dois bancos: 871 perguntas gerais e 670 bíblicas. Cada acerto vale 10 pontos. Partidas de 20 perguntas.',tipo:'Jogável',jog:'1 ou mais'},
  velha:{emoji:'⭕',grad:'linear-gradient(135deg,#f2c14e,#123524)',nome:'Jogo da Velha',desc:'Três em linha para vencer. Jogue com um amigo ou contra a IA, em 3 níveis.',tipo:'Jogo com IA',jog:'1 ou 2 jogadores'},
  damas:{emoji:'⚫',grad:'linear-gradient(135deg,#6b4a2b,#2a1c10)',nome:'Damas',desc:'Captura obrigatória, dama no fim do tabuleiro. Capture todas as peças do rival.',tipo:'Jogável',jog:'2 jogadores'},
  onca:{emoji:'🐆',grad:'linear-gradient(135deg,#c98a2b,#123524)',nome:'Jogo da Onça',desc:'A onça caça os cachorros; os cachorros cercam a onça. Tradição brasileira.',tipo:'Jogável',jog:'2 jogadores'},
@@ -44,6 +45,7 @@ const RULES={
  domino:{t:'Dominó — regras (clássico, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> somar 100 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 7 pedras (com 4 jogadores são as 28 pedras do jogo, sem monte). O trem vai se montando na mesa: cada pedra jogada tem que encaixar numa das duas pontas abertas, com o mesmo número — a pedra entra com o valor que encaixa virado para dentro e a outra ponta fica aberta. A carroça (pedra dupla, ex.: 5-5) fica atravessada no trem, como no dominó de verdade. As duas pontas abertas estão marcadas em dourado na mesa.</p><p><b>Bater:</b> quem descartar todas as pedras vence a rodada e soma os pontos das pedras de todos os demais.</p><p><b>Fechou:</b> se todos passarem em sequência, vence quem tiver menos pontos na mão e soma a diferença entre o total dos demais e o seu. Empate no menor total: rodada sem pontos.</p><p><b>Contra a IA:</b> você + 3 IAs, cada um por si.</p>'},
  livre:{t:'Placar livre — regras',b:'<p><b>Objetivo:</b> você decide! Vale para qualquer jogo de mesa, cartas ou brincadeira.</p><p><b>Como usa:</b> crie a sala, adicione os jogadores ou times e some os pontos com os botões +10, +50, +100 e +500 (ou “Outro valor”).</p><p><b>Meta:</b> o host pode definir uma meta de pontos em “Mudar meta”.</p>'},
  quiz:{t:'Quiz de Natal — regras',b:'<p><b>Objetivo:</b> acertar o maior número de perguntas. Cada acerto vale 10 pontos.</p><p><b>Tópicos:</b> escolha antes de jogar: 🎄 Natal (718 perguntas — tradições, Papai Noel, ceia, músicas, filmes, história e curiosidades), 📖 Bíblicas (887 perguntas — Antigo e Novo Testamento) ou 🎲 Geral, que mistura os dois bancos.</p><p><b>Como joga:</b> as perguntas são sorteadas do banco do tópico escolhido. Cada jogador responde uma vez por pergunta.</p><p><b>Corrida:</b> quem acerta primeiro fecha a pergunta para todo mundo — os outros não podem mais responder aquela pergunta. A pergunta avança sozinha depois de uma pausa curta. Quem erra fica travado só naquela pergunta, mas os outros continuam podendo responder. Se ninguém acertar, a pergunta passa quando todos responderem (ou em 60 segundos).</p><p><b>Sem repetir:</b> nenhuma pergunta se repete dentro da mesma partida até o banco acabar; aí o baralho é embaralhado de novo.</p><p><b>Partida de 20 perguntas:</b> ao fim da 20ª pergunta a partida encerra sozinha e mostra o vencedor e o ranking de todos os jogadores. O host pode encerrar antes com “Encerrar partida” — e começar um quiz novo na mesma sala com “Iniciar novo quiz”.</p><p><b>Em sala:</b> o anfitrião escolhe o tópico ao criar a sala e começa o quiz com “Começar quiz” quando todos estiverem dentro.</p><p><b>Sozinho:</b> dá para jogar sozinho — também são 20 perguntas; depois de responder, a próxima pergunta vem sozinha, e no fim aparece a sua pontuação com “Jogar novamente”.</p>'},
+ emoji:{t:'Quiz de Emoji — regras',b:'<p><b>Objetivo:</b> descobrir a resposta pela pista e pela sequência de emojis. Cada acerto vale 10 pontos.</p><p><b>Tópicos:</b> escolha antes de jogar: 😀 Geral (871 perguntas — filmes, músicas, comidas, animais, profissões, lugares, objetos, esportes, personagens, ditados e mais) ou 📖 Bíblico (670 perguntas — personagens, livros, milagres, parábolas, lugares, objetos e eventos da Bíblia).</p><p><b>Como joga:</b> leia a pista, decifre os emojis e toque na alternativa certa. As perguntas são sorteadas do banco do tópico escolhido. Cada jogador responde uma vez por pergunta.</p><p><b>Corrida:</b> quem acerta primeiro fecha a pergunta para todo mundo — os outros não podem mais responder aquela pergunta. A pergunta avança sozinha depois de uma pausa curta. Quem erra fica travado só naquela pergunta, mas os outros continuam podendo responder. Se ninguém acertar, a pergunta passa quando todos responderem (ou em 60 segundos).</p><p><b>Sem repetir:</b> nenhuma pergunta se repete dentro da mesma partida até o banco acabar; aí o baralho é embaralhado de novo.</p><p><b>Partida de 20 perguntas:</b> ao fim da 20ª pergunta a partida encerra sozinha e mostra o vencedor e o ranking de todos os jogadores. O host pode encerrar antes com “Encerrar partida” — e começar um quiz novo na mesma sala com “Iniciar novo quiz”.</p><p><b>Em sala:</b> o anfitrião escolhe o tópico ao criar a sala e começa o quiz com “Começar quiz” quando todos estiverem dentro.</p><p><b>Sozinho:</b> dá para jogar sozinho — também são 20 perguntas; depois de responder, a próxima pergunta vem sozinha, e no fim aparece a sua pontuação com “Jogar novamente”.</p>'},
  velha:{t:'Jogo da Velha — regras',b:'<p><b>Objetivo:</b> fazer 3 em linha: na horizontal, na vertical ou na diagonal.</p><p><b>Como joga:</b> X começa. Cada jogador marca uma casa vazia por vez, alternando.</p><p><b>Empate:</b> se o tabuleiro encher sem ninguém completar a linha, deu velha (empate).</p><p><b>Contra a IA:</b> você é o X e a IA é o O. Escolha o nível: Fácil, Médio ou Difícil.</p>'},
  damas:{t:'Damas — regras (simplificado)',b:'<p><b>Objetivo:</b> capturar todas as peças do rival ou deixá-lo sem lance.</p><p><b>Como joga:</b> tabuleiro 8×8, 12 peças para cada lado, nas casas escuras. As peças andam 1 casa na diagonal, para frente. Toque numa peça com anel dourado e depois numa casa verde ● — só as casas verdes são destinos possíveis; as casas sem marca estão vazias.</p><p><b>Captura obrigatória:</b> se houver captura, você é obrigado a capturar — pulando por cima da peça rival para a casa vazia logo atrás, para frente <b>ou para trás</b>. Capturas em sequência continuam no mesmo lance: depois de capturar, a mesma peça tem que continuar se puder capturar de novo.</p><p><b>Dama:</b> ao chegar na última fileira, a peça vira dama 👑 e passa a andar e capturar a qualquer distância na diagonal. A promoção encerra o lance (a dama não continua capturando no mesmo lance).</p><p><b>Empate:</b> se a mesma posição se repetir 3 vezes ou passarem 60 lances sem nenhuma captura, a partida empata. Também empata na hora por material insuficiente: se restarem só damas, 1 contra 1 ou 2 contra 2.</p><p><b>Contra a IA:</b> Fácil joga aleatório; Médio prefere capturas longas e promoção; Difícil evita deixar peça na mira do rival.</p>'},
  onca:{t:'Jogo da Onça — regras (simplificado)',b:'<p><b>Objetivo:</b> jogo tradicional brasileiro, assimétrico: 1 onça contra 14 cachorros.</p><p><b>Tabuleiro:</b> 31 pontos — uma grade 5×5 com um triângulo (a toca) na borda de baixo. A onça começa no <b>ponto central</b> da grade; os cachorros começam nas duas primeiras fileiras e nos 4 pontos externos da terceira.</p><p><b>A toca:</b> o triângulo é uma armadilha com poucas saídas — entrar nela é perigoso para a onça, que pode ficar presa lá dentro.</p><p><b>A onça:</b> anda 1 ponto por vez pelas linhas e captura pulando sobre um cachorro para um ponto vazio logo atrás (pode encadear capturas). Vence ao capturar <b>5 cachorros</b>. A onça começa jogando.</p><p><b>Os cachorros:</b> andam 1 ponto por vez pelas linhas e <b>não capturam</b>. Vencem ao cercar a onça até ela não ter nenhum lance legal.</p><p><b>Escolha o lado:</b> contra a IA, você escolhe ser a Onça ou os Cachorros. Em sala, o anfitrião (p1) é a onça e o outro jogador é os cachorros.</p><p><b>Empate:</b> se a mesma posição se repetir 3 vezes ou passarem 60 lances sem nenhuma captura, a partida empata.</p><p><b>Contra a IA:</b> a onça da IA prefere as capturas mais longas; os cachorros da IA tentam fechar as saídas da onça.</p>'},
@@ -74,6 +76,27 @@ const QZB_FALLBACK=[["Em que cidade nasceu Jesus, segundo a Bíblia?",["Belém",
 ["Quem foi o primeiro homem criado por Deus?",["Noé","Adão","Abraão","Moisés"],1],
 ["Quantos apóstolos Jesus escolheu?",["10","7","12","40"],2]];
 const QZB=(typeof globalThis!=='undefined'&&Array.isArray(globalThis.QZB)&&globalThis.QZB.length>=8)?globalThis.QZB:QZB_FALLBACK;
+// v45: bancos do Quiz de Emoji (quiz-questions-emoji.js / -bible.js).
+// Mesmo formato do QZ: [pergunta, [4 opções], índice da correta], com a
+// pergunta no formato "Pista: <categoria>\n<sequência de emojis>".
+const QZE_FALLBACK=[["Pista: Apóstolo\n🎣🐓🗝️",["Paulo","Pedro","João","Tiago"],1],
+["Pista: Filme\n🦁👑",["O Rei Leão","Aladdin","Mulan","A Bela e a Fera"],0],
+["Pista: Animal\n🐶🏠",["Gato","Cachorro","Papagaio","Coelho"],1],
+["Pista: Comida\n🍝🍅",["Pizza","Lasanha","Macarrão","Risoto"],2],
+["Pista: Profissão\n🩺💉",["Professor","Médico","Engenheiro","Cozinheiro"],1],
+["Pista: Personagem bíblico\n👨🍎🐍",["Noé","Adão","Moisés","Davi"],1],
+["Pista: Livro bíblico\n🌱🌍",["Êxodo","Gênesis","Salmos","Mateus"],1],
+["Pista: Milagre de Jesus\n🍷💧",["Água transformada em vinho","Multiplicação dos pães","Jesus anda sobre as águas","Cura do leproso"],0]];
+const QZE=(typeof globalThis!=='undefined'&&Array.isArray(globalThis.QZE)&&globalThis.QZE.length>=8)?globalThis.QZE:QZE_FALLBACK;
+const QZEB_FALLBACK=[["Pista: Personagem bíblico\n🌊🪨",["Moisés","Noé","Davi","Abraão"],0],
+["Pista: Livro bíblico\n🦁🙏",["Daniel","Ester","Rute","Jonas"],0],
+["Pista: Milagre bíblico\n🌊🪨",["Abertura do Mar Vermelho","Maná do céu","Água da rocha","Sol parado"],0],
+["Pista: Parábola de Jesus\n👦🐷",["O Filho Pródigo","O Bom Samaritano","O Semeador","A Ovelha Perdida"],0],
+["Pista: Lugar bíblico\n⭐👶",["Nazaré","Belém","Jerusalém","Cafarnaum"],1],
+["Pista: Mandamento\n6️⃣🔪",["Não matarás","Não furtarás","Não adulterarás","Não cobiçarás"],0],
+["Pista: Salmo\n🐑🙏",["Salmo 23","Salmo 91","Salmo 1","Salmo 150"],0],
+["Pista: Tribo de Israel\n🦁👑",["Judá","Levi","Benjamim","Rúben"],0]];
+const QZEB=(typeof globalThis!=='undefined'&&Array.isArray(globalThis.QZEB)&&globalThis.QZEB.length>=8)?globalThis.QZEB:QZEB_FALLBACK;
 // --- Quiz sem repetição (v10): s.asked guarda os índices já sorteados na sala;
 // s.qi é a pergunta atual; s.q é quantas já foram feitas na sala (não o total
 // do banco). Quando todas já saíram, o baralho recomeça (asked é zerado).
@@ -86,10 +109,18 @@ const QUIZ_LEN=20;
 // jogador no modal de entrada (solo e multiplayer).
 const QUIZ_TOPICS={natal:{emoji:'🎄',nome:'Natal'},biblia:{emoji:'📖',nome:'Bíblicas'},geral:{emoji:'🎲',nome:'Geral'}};
 let QUIZ_TOPIC_SEL='natal';
-function quizTopic(s){return (s&&QUIZ_TOPICS[s.topic])?s.topic:'natal'}
-function quizTopicOf(extra){return (extra&&QUIZ_TOPICS[extra.topic])?extra.topic:'natal'}
-function quizBank(s){const t=quizTopic(s);if(t==='biblia')return QZB;if(t==='geral')return QZ.concat(QZB);return QZ}
-function quizTopicLabel(s){const t=QUIZ_TOPICS[quizTopic(s)];return t.emoji+' '+t.nome}
+// v45: tópicos do Quiz de Emoji — geral (QZE) ou biblia (QZEB). O tópico
+// salvo em s.topic usa o prefixo 'emoji-' (ex.: 'emoji-geral') para o
+// quizBank rotear só pelo tópico, sem precisar saber o jogo — o estado
+// da sala não carrega o jogo. EMOJI_TOPIC_SEL é a escolha no modal.
+const EMOJI_TOPICS={geral:{emoji:'😀',nome:'Geral'},biblia:{emoji:'📖',nome:'Bíblico'}};
+let EMOJI_TOPIC_SEL='emoji-geral';
+// v45: helper — quiz e emoji compartilham o motor (kind 'quiz').
+function isQuizGame(g){return g==='quiz'||g==='emoji'}
+function quizTopic(s){const t=s&&s.topic;if(t&&QUIZ_TOPICS[t])return t;if(typeof t==='string'&&t.startsWith('emoji-')&&EMOJI_TOPICS[t.slice(6)])return t;return 'natal'}
+function quizTopicOf(extra){const t=extra&&extra.topic;if(t&&QUIZ_TOPICS[t])return t;if(typeof t==='string'&&t.startsWith('emoji-')&&EMOJI_TOPICS[t.slice(6)])return t;return 'natal'}
+function quizBank(s){const t=quizTopic(s);if(t==='emoji-biblia')return QZEB;if(t==='emoji-geral')return QZE;if(t==='biblia')return QZB;if(t==='geral')return QZ.concat(QZB);return QZ}
+function quizTopicLabel(s){const t=quizTopic(s);if(t.startsWith('emoji-')){const e=EMOJI_TOPICS[t.slice(6)];return e.emoji+' '+e.nome}const q=QUIZ_TOPICS[t];return q.emoji+' '+q.nome}
 function quizCurrentIndex(s){const B=quizBank(s);if(s.qi!=null&&B[s.qi])return s.qi;return (s.q||0)%B.length}
 function quizDrawNext(s){const B=quizBank(s);let asked=Array.isArray(s.asked)?[...s.asked]:[];if(asked.length>=B.length)asked=[];let idx;do{idx=Math.floor(Math.random()*B.length)}while(asked.includes(idx));asked.push(idx);s.asked=asked;s.qi=idx;s.q=(s.q||0)+1;s.qAt=Date.now();
 // v31: sortear uma pergunta NOVA limpa o fechamento, a reivindicação e
@@ -127,7 +158,7 @@ function quizClosedInfo(r){
 function quizTimer(fn,ms){const t=setTimeout(fn,ms);if(t&&typeof t.unref==='function')t.unref();return t}
 function quizMaybeAdvance(r){
  try{
-  if(!r||r.g!=='quiz'||r.status!=='open'||!r.s||r.s.qi==null)return;
+  if(!r||!isQuizGame(r.g)||r.status!=='open'||!r.s||r.s.qi==null)return;
   const info=quizClosedInfo(r);
   const sig=rid+'|'+r.s.qi+'|'+(info?(info.by||'all'):'open');
   if(QUIZ_ADV.sig===sig){
@@ -148,7 +179,7 @@ function quizMaybeAdvance(r){
 async function quizAdvanceAttempt(myRid){
  try{
   if(myRid!==undefined&&myRid!==rid)return; // saiu da sala: cancela
-  const cur=rooms[rid];if(!cur||cur.g!=='quiz'||cur.status!=='open'||!cur.s)return;
+  const cur=rooms[rid];if(!cur||!isQuizGame(cur.g)||cur.status!=='open'||!cur.s)return;
   if(cur.s.qi==null)return;
   if(!quizClosedInfo(cur))return; // pergunta já avançou
   // Reivindica o avanço: só um cliente avança. Reivindicação velha (o
@@ -158,7 +189,7 @@ async function quizAdvanceAttempt(myRid){
    return undefined});
   if(!res||!res.committed)return; // outro cliente está avançando
   // Releitura após reivindicar: a pergunta pode ter avançado nesse meio tempo.
-  const cur2=rooms[rid];if(!cur2||cur2.g!=='quiz'||cur2.status!=='open'||!cur2.s)return;
+  const cur2=rooms[rid];if(!cur2||!isQuizGame(cur2.g)||cur2.status!=='open'||!cur2.s)return;
   if(!quizClosedInfo(cur2)){await R().child('s/qAdv').set(null);return}
   if((cur2.s.q||0)>=QUIZ_LEN){await R().child('s/qAdv').set(null);await finish();return}
   const ns=clone(cur2.s);quizDrawNext(ns); // quizDrawNext limpa ans/qClosed/qAdv
@@ -469,7 +500,7 @@ function normalizeState(g,s){
   if(typeof s.b!=='string'||s.b.length!==9)s.b='---------';
   if(s.t!=='X'&&s.t!=='O')s.t='X';
   return s}
- if(g==='quiz'){
+ if(isQuizGame(g)){
   if(!s.ans||typeof s.ans!=='object')s.ans={};
   if(!Array.isArray(s.asked))s.asked=arrFrom(s.asked);
   // v31: marcadores da corrida — formato errado de sala antiga some.
@@ -479,7 +510,10 @@ function normalizeState(g,s){
   // v29: tópico válido + qi dentro do banco DO TÓPICO (Bíblicas/Geral têm
   // tamanho diferente do de Natal — o teto antigo, QZ.length, cortava qi
   // válido de tópico bíblico/geral).
-  if(!QUIZ_TOPICS[s.topic])s.topic='natal';
+  // v45: tópico do Emoji usa o prefixo 'emoji-'; tópico inválido cai no
+  // Geral do Emoji (nunca no Natal, que é outro banco).
+  if(g==='emoji'){if(!(typeof s.topic==='string'&&s.topic.startsWith('emoji-')&&EMOJI_TOPICS[s.topic.slice(6)]))s.topic='emoji-geral'}
+  else if(!QUIZ_TOPICS[s.topic])s.topic='natal';
   if(s.qi==null||s.qi<0||s.qi>=quizBank(s).length)s.qi=(s.q||0)%quizBank(s).length;
   if(s.q==null)s.q=0;
   return s}
@@ -1176,10 +1210,11 @@ async function openPlay(g){
  const body=`<p>Como você quer jogar <b>${esc(m.nome)}</b>?</p>
  <div class="mode-pick">
   ${g==='quiz'?`<div class="dlg-field"><label>Tópico das perguntas</label><div class="seg" id="topicSeg">${Object.entries(QUIZ_TOPICS).map(([v,t])=>`<button type="button" class="seg-btn${v===QUIZ_TOPIC_SEL?' sel':''}" data-topic="${v}">${t.emoji} ${t.nome}</button>`).join('')}</div><p class="mut">Natal: ${QZ.length} perguntas · Bíblicas: ${QZB.length} · Geral: mistura os dois bancos.</p></div>`:''}
-  ${g==='quiz'?'':`${aiBtn}
+  ${g==='emoji'?`<div class="dlg-field"><label>Tópico das perguntas</label><div class="seg" id="emojiTopicSeg">${Object.entries(EMOJI_TOPICS).map(([v,t])=>`<button type="button" class="seg-btn${'emoji-'+v===EMOJI_TOPIC_SEL?' sel':''}" data-etopic="emoji-${v}">${t.emoji} ${t.nome}</button>`).join('')}</div><p class="mut">Geral: ${QZE.length} perguntas · Bíblico: ${QZEB.length} perguntas.</p></div>`:''}
+  ${isQuizGame(g)?'':`${aiBtn}
   <div class="dlg-field"><label>Nível da IA</label><div class="seg" id="playSeg">${lvlBtns}</div><p class="mut">Vale só para "Contra a IA".</p></div>`}
   <button type="button" class="mode-opt" data-a="play-mp" data-g="${esc(g)}"><span class="mode-emoji">👥</span><span><b>Sala online</b><small>Crie uma sala para jogar com a família e os amigos, na mesma sala ou à distância.</small></span></button>
-  ${g==='quiz'?`<button type="button" class="mode-opt" data-a="play-solo" data-g="${esc(g)}"><span class="mode-emoji">🎄</span><span><b>Jogar sozinho</b><small>Responda as 20 perguntas no seu ritmo, sem sala.</small></span></button>`:''}
+  ${isQuizGame(g)?`<button type="button" class="mode-opt" data-a="play-solo" data-g="${esc(g)}"><span class="mode-emoji">${g==='emoji'?'😀':'🎄'}</span><span><b>Jogar sozinho</b><small>Responda as 20 perguntas no seu ritmo, sem sala.</small></span></button>`:''}
  </div>`;
  pendingPlay=g;await showDlg('Jogar — '+m.nome,body,[{v:'cancel',label:'Cancelar',cls:'ghost'}]);pendingPlay=null}
 function playLevel(){const b=document.querySelector('#playSeg .seg-btn.sel');return b?b.dataset.lvl:'medio'}
@@ -1232,10 +1267,10 @@ async function createFromDlg(g,mode,level){
  // v18: sala multiplayer de Quiz nasce em saguão, SEM pergunta sorteada —
  // antes, a primeira pergunta já ia ao ar na criação e não dava para
  // esperar as pessoas entrarem. A pergunta só é sorteada no Começar.
- else if(mode==='mp'&&g==='quiz'){status='lobby';s={mode:'mp',q:0,pts:{[me.k]:0},ans:{},asked:[],topic:QUIZ_TOPIC_SEL}}
+ else if(mode==='mp'&&isQuizGame(g)){status='lobby';s={mode:'mp',q:0,pts:{[me.k]:0},ans:{},asked:[],topic:g==='emoji'?EMOJI_TOPIC_SEL:QUIZ_TOPIC_SEL}}
  const players={[me.k]:me.name};if(mode==='ai')players.ia=aiNameFor(level,'ia');
- if(g==='quiz'&&mode==='solo')s.solo=true;
- if(g==='quiz'&&!s.topic)s.topic=QUIZ_TOPIC_SEL;
+ if(isQuizGame(g)&&mode==='solo')s.solo=true;
+ if(isQuizGame(g)&&!s.topic)s.topic=g==='emoji'?EMOJI_TOPIC_SEL:QUIZ_TOPIC_SEL;
  // v17: lembrar de onde a sala foi aberta (página do jogo ou do grupo).
  if(gamePage)lastPage={game:gamePage};else if(groupPage)lastPage={group:groupPage};
  const ref=db.ref('rooms').push();rid=ref.key;
@@ -1366,7 +1401,7 @@ async function restartRoom(){
  // (apaga o nó, como o saved:null). No Jogo da Onça, preserva também o
  // lado escolhido (onça/cachorros).
  const {seats,queue}=computeRestartSeats(r);
- const s=initialState(r.g,r.s?.mode||(r.s?.ai?'ai':'mp'),r.s?.aiLevel||aiLevel(r.g),seats.length?seats:undefined,r.g==='quiz'?{topic:r.s?.topic}:r.g==='onca'?{side:r.s?.side}:undefined);
+ const s=initialState(r.g,r.s?.mode||(r.s?.ai?'ai':'mp'),r.s?.aiLevel||aiLevel(r.g),seats.length?seats:undefined,isQuizGame(r.g)?{topic:r.s?.topic}:r.g==='onca'?{side:r.s?.side}:undefined);
  // v18: o update() do Firebase funde folha a folha — o estado novo NÃO
  // apaga sozinho as chaves que só existiam no estado antigo. A partida
  // anterior deixou s._winner (ex.: 'empate'); sem apagá-lo aqui, o
@@ -1376,7 +1411,7 @@ async function restartRoom(){
  s._winner=null;
  if(SEAT_GAMES.includes(r.g)&&r.g!=='onca'){s.turn='p1'} // na Onça, a vez é de quem é a onça
  if(r.g==='velha'){s.x=seats[0]||r.host;s.o=seats[1]||''}
- if(r.g==='quiz'){s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0)}
+ if(isQuizGame(r.g)){s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0)}
  if(r.g==='livre'||GAMES[r.g][1]==='placar'){s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0)}
  // Mantém os jogadores e o modo; zera o placar do duelo local só se for IA? Não: mantém o histórico do duelo.
  SV.delete(rid);AI_DONE.delete(rid);SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;
@@ -1506,10 +1541,11 @@ function lobbyV(r){
  const s=r.s||{},ms=maxSeats(r.g);
  // v18: saguão do Quiz — sem assentos: lista os jogadores da sala e o
  // host começa o quiz com o botão; a pergunta só é sorteada ao começar.
- if(r.g==='quiz'){
+ // v45: vale também para o Quiz de Emoji (mesmo motor, kind 'quiz').
+ if(isQuizGame(r.g)){
   const P=r.players||{},names=Object.keys(P),n=names.length;
   const chips=names.map(k=>`<div class="opp"><span class="opp-avatar">${esc(((P[k]||'?').replace('🤖 ','')||'?')[0])}</span><span class="opp-info"><b>${esc(P[k])}</b><small>${k===r.host?'Anfitrião':'Jogador'}</small></span></div>`).join('');
-  return `<div class="card"><b>🚪 Saguão — aguardando jogadores</b><small>O anfitrião começa o quiz quando todos estiverem dentro. São ${QUIZ_LEN} perguntas por partida. Tópico: ${quizTopicLabel(s)}.</small></div><div class="opponents">${chips}</div><p class="mut">${n} jogador(es) na sala.</p>`+(r.host===me.k?`<p><button data-a="start-game" ${n<2?'disabled':''}>▶️ Começar quiz (${n} jogador${n>1?'es':''})</button></p>`:`<p class="mut">Aguardando o anfitrião começar…</p>`)}
+  return `<div class="card"><b>🚪 Saguão — aguardando jogadores</b><small>O anfitrião começa o ${r.g==='emoji'?'quiz de emoji':'quiz'} quando todos estiverem dentro. São ${QUIZ_LEN} perguntas por partida. Tópico: ${quizTopicLabel(s)}.</small></div><div class="opponents">${chips}</div><p class="mut">${n} jogador(es) na sala.</p>`+(r.host===me.k?`<p><button data-a="start-game" ${n<2?'disabled':''}>▶️ Começar ${r.g==='emoji'?'quiz de emoji':'quiz'} (${n} jogador${n>1?'es':''})</button></p>`:`<p class="mut">Aguardando o anfitrião começar…</p>`)}
  const n=lobbyPlayers(r).length;
  const seatedKeys=seatList(s).map(x=>s[x]);
  const waiting=lobbyPlayers(r).filter(k=>!seatedKeys.includes(k));
@@ -1573,7 +1609,13 @@ function quizV(r,P,s,done){
  // (qClosed) e ela avança sozinha; sem acerto, fecha quando todos
  // responderem ou o tempo esgotar. Não há mais botão "Próxima pergunta".
  const closed=quizClosedInfo(r),show=closed||a!=null;
- h+=`<h3>Pergunta ${s.q||1} de ${QUIZ_LEN} · ${q[0]}</h3>`+q[1].map((o,i)=>`<button class="opt ${show?(i===q[2]?'ok':i===a?'no':''):''}" data-a="ans" data-i="${i}" ${a!=null||closed||!P[me.k]?'disabled':''}>${o}</button>`).join('');
+ // v45: no Quiz de Emoji a pergunta é "Pista: <categoria>\n<emojis>" —
+ // a pista vai no título e a sequência de emojis em destaque, grande
+ // (classe .quiz-emoji). No Quiz de Natal o enunciado é uma linha só.
+ let qHead;
+ if(r.g==='emoji'&&q[0].includes('\n')){const nl=q[0].indexOf('\n');qHead=`<h3>Pergunta ${s.q||1} de ${QUIZ_LEN} · ${esc(q[0].slice(0,nl))}</h3><div class="quiz-emoji">${esc(q[0].slice(nl+1))}</div>`}
+ else qHead=`<h3>Pergunta ${s.q||1} de ${QUIZ_LEN} · ${q[0]}</h3>`;
+ h+=qHead+q[1].map((o,i)=>`<button class="opt ${show?(i===q[2]?'ok':i===a?'no':''):''}" data-a="ans" data-i="${i}" ${a!=null||closed||!P[me.k]?'disabled':''}>${o}</button>`).join('');
  if(closed)h+=closed.by?`<p class="mut">✅ ${esc(P[closed.by]||closed.by)} acertou! A resposta certa é <b>${esc(q[1][q[2]])}</b>. Avançando…</p>`:`<p class="mut">${closed.timeout?'⏱️ Tempo esgotado!':'Ninguém acertou.'} A resposta certa é <b>${esc(q[1][q[2]])}</b>. Avançando…</p>`;
  h+=helpDrawer('quiz',[`<p>Responderam ${Object.keys(s.ans||{}).length} de ${Object.keys(P).length}. Cada acerto vale 10 pontos. Banco com ${quizBank(s).length} perguntas (${quizTopicLabel(s)}) — ${(s.asked||[]).length} já sorteadas nesta partida, sem repetir.</p>`,'<p>Responda antes dos rivais — o primeiro acerto fecha a pergunta para todo mundo e vale 10 pontos. Se ninguém acertar, a pergunta passa quando todos responderem (ou em 60 segundos). A partida tem 20 perguntas e termina com o vencedor e o ranking.</p>']);
  return h;
@@ -1588,7 +1630,8 @@ const R=()=>db.ref('rooms/'+rid);
 async function finish(){const p=rooms[rid].s.pts||{};
  let winner=Object.keys(p).sort((a,b)=>p[b]-p[a])[0]||'';
  // v18: no Quiz, empate no topo é empate — ninguém "vence" sozinho.
- if(rooms[rid].g==='quiz'&&winner){const top=p[winner];if(Object.values(p).filter(v=>v===top).length>1)winner='empate'}
+ // v45: vale também para o Quiz de Emoji.
+ if(isQuizGame(rooms[rid].g)&&winner){const top=p[winner];if(Object.values(p).filter(v=>v===top).length>1)winner='empate'}
  await R().update({status:'done',winner})}
 function finishCard(r,s,winnerSeat){
  // winnerSeat: 'p1'..'p4' | 'empate' — converte para chave de usuário / 'ia*'.
@@ -1669,7 +1712,7 @@ function unoPlayable(c,top,color){if(c==='W'||c==='W4')return true;return c[0]==
 function initialState(g,mode,level,seatsArg,extra){
  const ai=mode==='ai',lv=level||aiLevel(g);
  if(g==='livre'||GAMES[g][1]==='placar')return {goal:GAMES[g][2]||0,st:GAMES[g][3]||0,pts:{[me.k]:0}};
- if(g==='quiz'){const st={q:0,pts:{[me.k]:0},ans:{},asked:[],topic:quizTopicOf(extra)};quizDrawNext(st);return st}
+ if(isQuizGame(g)){const st={q:0,pts:{[me.k]:0},ans:{},asked:[],topic:quizTopicOf(extra)};quizDrawNext(st);return st}
  if(g==='velha')return {b:'---------',t:'X',x:me.k,o:ai?'ia':'',ai:ai||false,aiLevel:ai?lv:''};
  if(BOARD.includes(g))return boardInitialState(g,mode,lv,seatsArg,extra);
  const free4=['uno','pife','cacheta','loveletter','domino'].includes(g);
@@ -2149,7 +2192,7 @@ function flashMsg(text,ms){
 function detectLogFlash(r){
  try{
   if(!r||!r.s||r.status==='lobby'||r.status==='done')return;
-  if(r.g==='livre'||r.g==='quiz')return; // placar e quiz não têm s.log de evento
+  if(r.g==='livre'||isQuizGame(r.g))return; // placar e quiz não têm s.log de evento
   const log=r.s.log||'';
   if(!(rid in LAST_LOG_SEEN)){LAST_LOG_SEEN[rid]=log;return} // primeira visão: não é novidade
   if(log===LAST_LOG_SEEN[rid])return; // sem mudança: não reinicia nem cancela
@@ -4207,7 +4250,7 @@ function diffEvents(r,p,cur){
 function detectRoomChange(r){
  try{
   if(!r||!r.s||r.status==='lobby')return;
-  if(r.g==='livre'||r.g==='quiz')return; // placar e quiz não têm vez nem jogadas marcáveis
+  if(r.g==='livre'||isQuizGame(r.g))return; // placar e quiz não têm vez nem jogadas marcáveis
   const cur=roomSigObj(r);
   const prev=PREV_ROOM_SIG;
   PREV_ROOM_SIG={rid,sig:stableStr(cur),obj:cur};
@@ -4287,7 +4330,7 @@ function endResult(r){
  const s=r.s||{},my=seatOf(r),w=r.winner;
  if(w==='empate')return {emoji:'🤝',title:'Empate!',cls:'draw',won:null};
  // v18: no Quiz solo não há rival — o fim é a pontuação final, não vitória.
- if(r.g==='quiz'&&s.solo)return {emoji:'🎄',title:'Quiz concluído!',cls:'win',won:true};
+ if(isQuizGame(r.g)&&s.solo)return {emoji:r.g==='emoji'?'😀':'🎄',title:r.g==='emoji'?'Quiz de Emoji concluído!':'Quiz concluído!',cls:'win',won:true};
  let won=false;
  if(w===me.k)won=true;
  else{const ws=SEATS.find(x=>seatKey(r,x)===w);
@@ -4298,7 +4341,8 @@ function endScoreText(r){
  if(r.g==='velha')return `X: ${esc(P[s.x]||'—')} · O: ${esc(P[s.o]||'—')}`;
  const pts=s.pts||{};
  // v18: ranking do Quiz — TODOS os jogadores, ordenados por pontos.
- if(r.g==='quiz'){
+ // v45: vale também para o Quiz de Emoji.
+ if(isQuizGame(r.g)){
   const rows=Object.keys(pts).map(k=>({n:P[k]||k,v:pts[k]||0})).sort((a,b)=>b.v-a.v);
   if(rows.length)return rows.map((x,i)=>`${i+1}º ${esc(x.n)}: ${x.v}`).join(' · ')}
  const rows=Object.keys(pts).map(k=>({n:seatName(r,k)||P[k]||k,v:pts[k]||0})).sort((a,b)=>b.v-a.v);
@@ -4328,7 +4372,7 @@ function endOverlayHTML(r){
   ${score?`<p class="end-score">${score}</p>`:''}
   <p class="mut">${r.winner==='empate'?'Ninguém levou desta vez.':res.won?'Parabéns! 🎉':'Na próxima você ganha! 💪'}</p>
   <div class="end-btns"><button class="gold" data-a="back">🚪 Sair</button><button data-a="restart" ${isHost?'':'disabled'}>↻ Reiniciar</button></div>
-  ${r.g==='quiz'&&isHost?`<p><button class="gold" data-a="quiz-again">${r.s?.solo?'🔄 Jogar novamente':'▶️ Iniciar novo quiz'}</button></p>`:''}
+  ${isQuizGame(r.g)&&isHost?`<p><button class="gold" data-a="quiz-again">${r.s?.solo?'🔄 Jogar novamente':'▶️ Iniciar novo quiz'}</button></p>`:''}
   ${isHost?'':'<p class="mut">Só o anfitrião pode reiniciar a partida.</p>'}
   <p><button class="ghost end-peek" data-a="end-peek">👀 Ver a mesa final</button></p>
  </div></div>`}
@@ -4664,6 +4708,9 @@ document.addEventListener('click',async e=>{
  // v29: escolha de tópico do Quiz no modal de entrada (mesmo padrão do nível).
  const topicBtn=e.target.closest('[data-topic]');
  if(topicBtn){QUIZ_TOPIC_SEL=topicBtn.dataset.topic;document.querySelectorAll('#topicSeg .seg-btn').forEach(b=>b.classList.toggle('sel',b===topicBtn));return}
+ // v45: escolha de tópico do Quiz de Emoji (mesmo padrão do Quiz).
+ const eTopicBtn=e.target.closest('[data-etopic]');
+ if(eTopicBtn){EMOJI_TOPIC_SEL=eTopicBtn.dataset.etopic;document.querySelectorAll('#emojiTopicSeg .seg-btn').forEach(b=>b.classList.toggle('sel',b===eTopicBtn));return}
  const el=e.target.closest('[data-a]');if(!el)return;
  const a=el.dataset.a,k=el.dataset.k,i=+el.dataset.i,id=el.dataset.id,r=rooms[rid];
  try{switch(a){
@@ -4684,21 +4731,21 @@ document.addEventListener('click',async e=>{
   case'play':return openPlay(el.dataset.g);
   case'play-ai':{const g=el.dataset.g,lv=playLevel();closeDlg(null);return createAiRoom(g,lv,el.dataset.side?{side:el.dataset.side}:undefined)}
   case'play-mp':{const g=el.dataset.g;closeDlg(null);return openCreate(g,'mp',null)}
-  case'play-solo':{const g=el.dataset.g;closeDlg(null);const s=initialState(g,'solo',null,null,g==='quiz'?{topic:QUIZ_TOPIC_SEL}:undefined);if(g==='quiz')s.solo=true;const ref=db.ref('rooms').push();if(gamePage)lastPage={game:gamePage};else if(groupPage)lastPage={group:groupPage};await ref.set({g,name:GAME_META[g].nome+' solo de '+me.name,host:me.k,status:'open',created:TS,grp:null,players:{[me.k]:me.name},s});rid=ref.key;SEL=new Set();ORGANIZE=false;render();return}
+  case'play-solo':{const g=el.dataset.g;closeDlg(null);const s=initialState(g,'solo',null,null,g==='quiz'?{topic:QUIZ_TOPIC_SEL}:g==='emoji'?{topic:EMOJI_TOPIC_SEL}:undefined);if(isQuizGame(g))s.solo=true;const ref=db.ref('rooms').push();if(gamePage)lastPage={game:gamePage};else if(groupPage)lastPage={group:groupPage};await ref.set({g,name:GAME_META[g].nome+' solo de '+me.name,host:me.k,status:'open',created:TS,grp:null,players:{[me.k]:me.name},s});rid=ref.key;SEL=new Set();ORGANIZE=false;render();return}
   case'join-code':return openJoinCode();
   case'copy-code':{const code=el.dataset.code||'';try{await navigator.clipboard.writeText(code);toast('Código copiado: '+code,'ok')}catch(x){toast('Código: '+code,'ok')}return}
   case'rules':return openRules(el.dataset.g);
   case'rules-close':{const d=$('#rulesDlg');if(d)typeof d.close==='function'?d.close():d.hidden=true;return}
   case'restart':return restartRoom();
-  case'quiz-again':{if(!r||r.host!==me.k||r.status!=='done'||r.g!=='quiz')return;
+  case'quiz-again':{if(!r||r.host!==me.k||r.status!=='done'||!isQuizGame(r.g))return;
    // v18: nova partida de Quiz na MESMA sala — placar zerado, perguntas
    // sorteadas de novo do zero (s.asked recomeça vazio, sem repetir dentro
    // da partida nova). v29: mantém o tópico da sala.
-   const s=initialState('quiz','mp',null,null,{topic:r.s?.topic});
+   const s=initialState(r.g,'mp',null,null,{topic:r.s?.topic});
    s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0);
    if(r.s?.solo)s.solo=true;
    delete END_HIDDEN[rid];
-   await R().update(stateUpdate({status:'open',winner:null,s}));SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;render();toast('Novo quiz começou! Boa sorte a todos.','ok');return}
+   await R().update(stateUpdate({status:'open',winner:null,s}));SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;render();toast(r.g==='emoji'?'Novo quiz de emoji começou! Boa sorte a todos.':'Novo quiz começou! Boa sorte a todos.','ok');return}
   case'go':{const x=rooms[id];if(!x)return;
    // v17: sala de grupo só abre para membros do grupo (a lista já filtra;
    // esta é a trava para quem chegar por outro caminho — o joinRoom
@@ -4717,12 +4764,12 @@ document.addEventListener('click',async e=>{
    // v18: Quiz — o host sorteia a primeira pergunta na hora de começar e
    // zera o placar com todos os jogadores da sala (antes, a pergunta já
    // nascia na criação da sala).
-   if(r.g==='quiz'){
+   if(isQuizGame(r.g)){
     const s=clone(r.s)||{q:0,pts:{},ans:{},asked:[]};
     s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0);
     s.ans={};s.asked=[];s.q=0;
     quizDrawNext(s);
-    await R().update(stateUpdate({status:'open',s}));SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;render();toast('Quiz começou! Boa sorte a todos.','ok');return}
+    await R().update(stateUpdate({status:'open',s}));SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;render();toast(r.g==='emoji'?'Quiz de Emoji começou! Boa sorte a todos.':'Quiz começou! Boa sorte a todos.','ok');return}
    // Assentos: UNIÃO dos assentos do estado com os jogadores da sala, na
    // ordem dos assentos. Se o cache do anfitrião ainda não recebeu a
    // entrada do segundo jogador, ele entra pela lista de jogadores — o

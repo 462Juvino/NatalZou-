@@ -25,6 +25,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .big{font-size:2rem;font-weight:700;color:var(--gold)}
 .opt{display:block;width:100%;margin:8px 0;text-align:left;background:var(--pine2);border:2px solid var(--gold)}
 .opt.ok{background:#2e8b57}.opt.no{background:var(--red)}
+/* v45: Quiz de Emoji — a sequência de emojis da pergunta, em destaque. */
+.quiz-emoji{font-size:44px;line-height:1.25;letter-spacing:6px;text-align:center;margin:10px 0 14px}
 .board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:320px;margin:12px 0}
 .cell{aspect-ratio:1;font-size:2.4rem;background:var(--pine2);border:2px solid var(--gold);padding:0}
 #msg{color:var(--gold);min-height:1.4em}
