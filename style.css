@@ -99,7 +99,7 @@ célula seguinte começa em 48px — nada é tapado. */
 .hand-cell{display:flex;flex-direction:column;align-items:flex-start;flex:0 0 auto;scroll-snap-align:center}
 .hand-cell+.hand-cell{margin-left:-14px}
 .hand-label{font-weight:600;color:#eef5ef;margin:10px 0 0}
-.pcard{min-width:62px;min-height:88px;padding:0;border-radius:12px;background:#fff;color:var(--ink);border:2px solid #d8e2da;font-size:1.05rem;font-weight:700;box-shadow:0 3px 8px rgba(0,0,0,.25);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;overflow:hidden}
+.pcard{min-width:72px;min-height:102px;padding:0;border-radius:12px;background:#fff;color:var(--ink);border:2px solid #d8e2da;font-size:1.05rem;font-weight:700;box-shadow:0 3px 8px rgba(0,0,0,.25);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;overflow:hidden}
 .pcard small{font-size:.75rem;font-weight:600}
 .pcard.sel{border-color:var(--gold);background:#fff8e1;transform:translateY(-8px)}
 /* --- Arrastar a carta / jogo feito / carta comprada (v11) --- */
@@ -158,14 +158,14 @@ abaixo da carta, na célula (nunca por cima do valor — lição da v24). */
 .uno-table .uno-pile .uno-back{cursor:pointer}
 .uno-table .uno-pile .uno-back:disabled{cursor:default;opacity:.55}
 /* pedra de dominó vertical, com bolinhas */
-.domino{padding:8px 6px;border-radius:10px;background:linear-gradient(180deg,#fff,#eceff0);color:var(--ink);border:2px solid #c8d8cc;font-weight:700;min-width:54px;min-height:96px;box-shadow:0 3px 8px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:0}
+.domino{padding:8px 6px;border-radius:10px;background:linear-gradient(180deg,#fff,#eceff0);color:var(--ink);border:2px solid #c8d8cc;font-weight:700;min-width:60px;min-height:104px;box-shadow:0 3px 8px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:0}
 .domino.sel{border-color:var(--gold);background:#fff8e1;transform:translateY(-8px)}
 .domino.playable{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 8px 16px rgba(0,0,0,.35);transform:translateY(-8px)}
 .domino.dim{opacity:.45;filter:saturate(.4)}
 .domino:disabled{opacity:.55}
 .dom-half{display:flex;align-items:center;justify-content:center;flex:1;width:100%}
 .dom-mid{width:80%;height:2px;background:#c8d8cc;border-radius:2px}
-.pips{display:grid;grid-template-columns:repeat(3,9px);grid-template-rows:repeat(3,9px);gap:2px}
+.pips{display:grid;grid-template-columns:repeat(3,10px);grid-template-rows:repeat(3,10px);gap:2px}
 .pips i{display:block;border-radius:50%}
 .pips i.on{background:#123524}
 .domino-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
@@ -249,7 +249,7 @@ abaixo da carta, na célula (nunca por cima do valor — lição da v24). */
 /* layout do jogo: retrato em coluna, paisagem em duas colunas */
 .game-layout{display:flex;flex-direction:column}
 .game-col{min-width:0}
-@media(max-width:559px){.games-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.game-card{padding:14px}.game-actions{flex-direction:column}.game-actions button{flex:none;width:100%}.game-emoji{font-size:2.4rem}.pcard{min-width:56px;min-height:80px;font-size:.95rem}.uno-oval{font-size:1.7rem}.uno-top{min-width:76px;min-height:106px}.domino{min-width:48px;min-height:88px}}
+@media(max-width:559px){.games-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.game-card{padding:14px}.game-actions{flex-direction:column}.game-actions button{flex:none;width:100%}.game-emoji{font-size:2.4rem}.pcard{min-width:64px;min-height:92px;font-size:.95rem}.uno-oval{font-size:1.7rem}.uno-top{min-width:76px;min-height:106px}.domino{min-width:56px;min-height:96px}}
 @media(orientation:landscape) and (max-height:600px){
  header{padding:6px 12px}
  h2{margin:.5em 0 .3em}
@@ -348,7 +348,7 @@ button.meld-chip:active{transform:scale(.97)}
 @media(prefers-reduced-motion:no-preference){.lig4-nextdot{animation:destPulse 1.1s ease-in-out infinite}}
 /* Dominó clássico (v14): o trem na horizontal, pedras ligadas, carroça
    atravessada e pontas abertas marcadas em dourado. */
-.dom-train{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:10px 0}
+.dom-train{display:flex;flex-wrap:nowrap;align-items:center;gap:4px;margin:10px 0;overflow-x:auto;scrollbar-width:thin;padding-bottom:4px}
 .dom-train-tile{display:flex;flex-direction:column;align-items:center;gap:2px}
 .dom-end-badge{font-size:.72rem;font-weight:700;color:var(--gold);background:rgba(0,0,0,.35);border-radius:999px;padding:1px 8px;white-space:nowrap}
 .dom-link{width:10px;height:2px;background:var(--gold);opacity:.6;flex:0 0 auto}
@@ -566,12 +566,12 @@ button.meld-chip:active{transform:scale(.97)}
 /* v36: a carta da vira encolhe (só informa) e a mesa cresce — as cartas
    da mesa (64px) ficam bem maiores que as da mão (52px no celular). */
 .vira-mini .pcard{min-width:34px;min-height:48px;font-size:.72rem}
-.truco-mesa{display:flex;justify-content:center;align-items:flex-end;gap:12px;flex-wrap:wrap;min-height:112px;padding:10px 0}
-.truco-mesa .pcard{min-width:64px;min-height:92px;font-size:1rem}
+.truco-mesa{display:flex;justify-content:center;align-items:flex-end;gap:12px;flex-wrap:wrap;min-height:140px;padding:10px 0}
+.truco-mesa .pcard{min-width:84px;min-height:120px;font-size:1rem}
 .hand-row{display:flex;align-items:center;gap:8px}
 .hand-row .hand{flex:1;min-width:0;margin:12px 0}
 .hand-side{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
-.truco-mini{min-height:40px;padding:6px 10px;font-size:.85rem;border-radius:999px;white-space:nowrap}
+.truco-mini{min-height:40px;padding:6px 10px;font-size:.85rem;border-radius:999px;white-space:nowrap;background:#1f9d55;color:#fff;border:2px solid #8ac926}
 /* v36: o balão da IA é um item normal do cartão do oponente (ao lado do
    nome), não mais absoluto por cima do avatar — antes ele cortava no
    topo (print do Rafael: "Corri! 😅" pela metade). O relative aqui NÃO
@@ -870,4 +870,145 @@ button.meld-chip:active{transform:scale(.97)}
  .game-layout:has(.board-grid) .table-area > .trilha-wrap,
  .game-layout:has(.board-grid) .table-area > .lig4-wrap{grid-column:1;grid-row:1 / span 6;align-self:center;justify-self:center;width:100%;margin-top:0;margin-bottom:0}
  .game-layout:has(.board-grid) .table-area > p{margin:2px 0;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+
+/* --- v47: mesa de feltro com cantos (referência TrucoON) ---
+   Moldura vinho/ameixa ao redor de feltro verde escuro; cada jogador senta
+   num canto da mesa com o avatar no canto, o leque de versos ao lado e a
+   contagem num selinho; a vez é uma pílula absoluta sobre o feltro (a
+   altura do layout nunca muda quando o texto troca — lição da v44).
+   Só vale dentro das salas de carta (.card-table): o tema verde-pinheiro
+   do app/portfólio não muda. Os jogos de tabuleiro não usam nada disto. */
+.table-area.card-table{position:relative;background:#6b1f4d;border-radius:20px;padding:40px 10px 48px;margin:14px 0;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.card-table .felt{position:relative;background:linear-gradient(180deg,#338a41,#267233);border-radius:16px;padding:46px 12px 48px;box-shadow:inset 0 0 0 3px #1d5c28,inset 0 6px 24px rgba(0,0,0,.3)}
+.felt-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
+.felt-top .score-panel{margin:0}
+/* Pílula de vez sobre a mesa: branca translúcida, centrada no topo do
+   feltro; o flash de evento (v27) usa a mesma pílula. */
+.turn-pill{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.92);color:#123524;border-radius:999px;padding:7px 16px;font-weight:700;font-size:.92rem;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 14px rgba(0,0,0,.35);z-index:5}
+.turn-pill.flash{background:#ffe9a8;box-shadow:0 0 0 3px var(--gold),0 4px 14px rgba(0,0,0,.35)}
+/* Assentos nos cantos: a camada cobre a moldura e cada assento é um ponto
+   no canto do feltro; os filhos são posicionados em volta desse ponto. */
+.corner-seats{position:absolute;inset:0;z-index:4;pointer-events:none}
+.seat{position:absolute;width:0;height:0}
+.seat-tl{left:10px;top:40px}.seat-tr{right:10px;top:40px}
+.seat-bl{left:10px;bottom:48px}.seat-br{right:10px;bottom:48px}
+.seat-avatar{position:absolute;left:-20px;top:-20px;width:40px;height:40px;border-radius:50%;background:var(--gold);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:1.25rem;font-weight:700;border:3px solid var(--ring,#f2c14e);box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.seat-turn .seat-avatar{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold),0 0 14px rgba(242,193,78,.7)}
+.seat.dead{opacity:.55}
+.seat-badge{position:absolute;right:-4px;bottom:-4px;min-width:18px;height:18px;border-radius:999px;background:#161616;color:#fff;border:2px solid #fff;font-size:.68rem;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 3px}
+.seat-turn-dot{position:absolute;left:-4px;top:-4px;width:16px;height:16px;border-radius:50%;background:var(--gold);color:#5a3d00;font-size:.6rem;display:flex;align-items:center;justify-content:center;font-style:normal}
+.seat-name{position:absolute;max-width:56px;font-size:.72rem;font-weight:700;color:#fff;background:rgba(0,0,0,.45);border-radius:999px;padding:2px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.seat-tl .seat-name{left:-10px;top:24px}.seat-tr .seat-name{left:-46px;top:24px}
+.seat-bl .seat-name{left:-10px;top:-40px}.seat-br .seat-name{left:-46px;top:-40px}
+/* Leque de versos do adversário (e o balão da IA, que ocupa o lugar dele
+   enquanto aparece): ao lado do avatar, para dentro da mesa. */
+.seat-fan{position:absolute;display:flex;align-items:center}
+.seat-fan .mini-back:nth-child(1){transform:rotate(-9deg);margin-right:-7px}
+.seat-fan .mini-back:nth-child(2){z-index:1}
+.seat-fan .mini-back:nth-child(3){transform:rotate(9deg);margin-left:-7px}
+.seat-tl .seat-fan,.seat-tl .opp-bubble{left:26px;top:-18px}
+.seat-tr .seat-fan,.seat-tr .opp-bubble{right:26px;top:-18px}
+.seat-bl .seat-fan,.seat-bl .opp-bubble{left:26px;top:24px}
+.seat-br .seat-fan,.seat-br .opp-bubble{right:26px;top:24px}
+.seat .opp-bubble{position:absolute;margin-left:0}
+.seat-r .opp-bubble::after{left:auto;right:-5px;border-right:0;border-left:6px solid #fff}
+/* Verso padrão de carta comum: azul-royal com círculos concêntricos. */
+.mini-back{width:22px;height:30px;border-radius:4px;background:repeating-radial-gradient(circle at 50% 50%,#2b6cb0 0 5px,#1d4e89 5px 10px);border:1.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4);display:inline-block;flex:0 0 auto}
+.std-back{background:repeating-radial-gradient(circle at 50% 50%,#2b6cb0 0 7px,#1d4e89 7px 14px);border-color:#fff}
+.std-back-rings{width:70%;height:56%;border-radius:50%;border:2px solid rgba(255,255,255,.85);box-shadow:0 0 0 4px rgba(255,255,255,.25),inset 0 0 0 4px rgba(255,255,255,.18)}
+/* Monte como pilha de versos na mesa (Buraco/Pife/Cacheta/Love Letter). */
+.deck-stack{position:relative;display:inline-block;width:56px;height:68px;flex:0 0 auto}
+.deck-stack .pcard{position:absolute;left:0;top:0}
+.deck-stack .pcard:nth-child(2){left:4px;top:-2px;transform:rotate(3deg)}
+.deck-stack .pcard:nth-child(3){left:8px;top:-4px;transform:rotate(6deg)}
+.deck-stack b{position:absolute;right:-4px;bottom:-4px;min-width:20px;height:20px;border-radius:999px;background:#161616;color:#fff;border:2px solid #fff;font-size:.72rem;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;z-index:2}
+/* Placar em grade (referência TrucoON): linhas por time/jogador com bolinha
+   da cor, colunas RODADA + PONTOS (+ Pedras no Dominó). */
+.score-board{display:grid;grid-template-columns:1fr;gap:2px 10px}
+.sb-row{display:grid;grid-template-columns:1fr auto auto;gap:4px 12px;align-items:center}
+.sb-row.sb-4{grid-template-columns:1fr auto auto auto}
+.sb-row>span:nth-child(n+2){text-align:right;font-weight:600}
+.sb-head{font-size:.75rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.sb-head>span{text-align:right}
+.sb-head>span:first-child{text-align:left}
+.sb-who{display:flex;align-items:center;gap:7px;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-dot{width:12px;height:12px;border-radius:50%;background:var(--c,#888);box-shadow:0 0 0 2px rgba(255,255,255,.25);flex:0 0 auto}
+.sb-meta{font-size:.82rem;margin-top:2px}
+/* Círculos de vazas do Truco (referência TrucoON): o círculo preenchido
+   com a cor do time vencedor marca a vaza; o nome fica no title e num span
+   acessível (o texto continua no DOM). */
+.trick-board .tb-slot{width:30px;height:30px;border-radius:50%;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.35);color:#fff;position:relative}
+.tb-slot.won{background:var(--tc,#888);border-color:#fff}
+.tb-slot.tie{background:#888;border-color:#fff}
+.tb-who{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Figuras J/Q/K ilustradas (SVG no centro da carta). */
+.std-center .std-figure{width:36px;height:50px;display:block}
+.std-card.mini .std-center .std-figure{width:22px;height:31px}
+.truco-mesa .std-card.mini .std-center .std-figure{width:44px;height:62px}
+/* Texto claro legível sobre o feltro verde. */
+.felt .mut{color:#d7ecd9}
+.felt .ll-hand{color:#d7ecd9}
+.felt .ll-row{border-color:rgba(255,255,255,.18)}
+.felt .ll-row.ll-turn-row{background:rgba(242,193,78,.25)}
+.felt .last-card small{color:#e8f5e9}
+.felt .vira-mini small{color:#d7ecd9}
+/* Dominó: faixa fixa das pontas abertas na mesa + anel dourado nas pedras
+   das pontas do trem + selos de ponta maiores. */
+.dom-ends{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px}
+.dom-end-chip{background:rgba(0,0,0,.35);border:2px solid var(--gold);color:#fff;border-radius:999px;padding:6px 14px;font-size:1.05rem;font-weight:700}
+.dom-ends-mid{font-size:.8rem;color:#d7ecd9;font-weight:600}
+.dom-train .dom-train-tile:first-child .domino,.dom-train .dom-train-tile:last-child .domino{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.dom-train .dom-end-badge{font-size:.8rem;padding:2px 10px}
+/* Animação de distribuição: as cartas voam do centro do feltro até cada
+   canto (versos para os adversários, a carta aberta para você). */
+.deal-ghosts{position:absolute;inset:0;pointer-events:none;z-index:5}
+.deal-ghost{position:absolute;left:50%;top:50%;--dx:0px;--dy:0px;animation:dealFly 1.1s ease-out forwards}
+.deal-ghost.to-tl{--dx:-130px;--dy:-100px}
+.deal-ghost.to-tr{--dx:130px;--dy:-100px}
+.deal-ghost.to-bl{--dx:-130px;--dy:100px}
+.deal-ghost.to-br{--dx:130px;--dy:100px}
+@keyframes dealFly{from{transform:translate(-50%,-50%) scale(1);opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.55);opacity:0}}
+@media(prefers-reduced-motion:reduce){.deal-ghost{animation:none;opacity:0}}
+/* Voo da carta jogada: fantasma fixed da mão até a mesa (350ms, WAAPI). */
+.card-flight-ghost{position:fixed;z-index:70;pointer-events:none;filter:drop-shadow(0 8px 16px rgba(0,0,0,.45))}
+.card-flight-ghost .pcard,.card-flight-ghost .domino{margin:0}
+/* Despoluir a mão: rótulo menor, Organizar como botão-ícone pequeno junto
+   à mão, barra de mover compacta. No Truco (3 cartas) não há sobreposição
+   e a mão fica centralizada. */
+.hand-label{font-size:.9rem;margin:8px 0 0}
+.organize-mini{min-height:32px;padding:4px 10px;font-size:.8rem;border-radius:999px;vertical-align:middle}
+.move-bar{padding:6px 10px;margin:6px 0}
+.move-bar button{min-height:40px;padding:6px 10px;font-size:.85rem}
+.hand-row .hand-cell+.hand-cell{margin-left:0}
+.hand-row .hand{justify-content:center}
+/* Retrato compacto: moldura e feltro mais baixos; a mesa do Truco usa
+   cartas de 70px — 4×70 + 3×6 = 298px, cabe nos 304px úteis de 360px
+   (360 − 24 do main − 16 da moldura − 16 do feltro). */
+@media(max-width:559px){
+ .table-area.card-table{padding:32px 8px 40px;margin:8px 0}
+ .card-table .felt{padding:44px 8px 40px}
+ .seat-avatar{width:36px;height:36px;min-width:36px;font-size:1.1rem;left:-18px;top:-18px}
+ .seat-tl{top:32px}.seat-tr{top:32px}.seat-bl{bottom:40px}.seat-br{bottom:40px}
+ .seat-tl .seat-fan,.seat-tr .seat-fan,.seat-tl .opp-bubble,.seat-tr .opp-bubble{top:-18px}
+ .turn-pill{top:12px;font-size:.85rem;padding:6px 12px}
+ .truco-mesa{gap:6px;min-height:120px}
+ .truco-mesa .pcard{min-width:70px;min-height:100px}
+ .score-board{gap:1px 8px}
+ .sb-row{font-size:.85rem}
+}
+/* Paisagem curta: a mesa vai para a coluna 1 e precisa caber na altura —
+   moldura e feltro compactos, avatares menores; o leque de baixo sai para
+   o espaço vazio abaixo da moldura (a coluna 1 só tem a mesa). */
+@media(orientation:landscape) and (max-height:600px){
+ .table-area.card-table{padding:24px 8px 28px;margin:6px 0}
+ .card-table .felt{padding:40px 10px 30px}
+ .seat-avatar{width:34px;height:34px;min-width:34px;font-size:1rem;left:-17px;top:-17px}
+ .seat-tl{top:24px}.seat-tr{top:24px}.seat-bl{bottom:28px}.seat-br{bottom:28px}
+ .seat-tl .seat-fan,.seat-tr .seat-fan,.seat-tl .opp-bubble,.seat-tr .opp-bubble{top:-18px}
+ .seat-tl .seat-name,.seat-tr .seat-name{top:20px}
+ .seat-bl .seat-name,.seat-br .seat-name{top:-30px}
+ .seat-bl .seat-fan,.seat-br .seat-fan,.seat-bl .opp-bubble,.seat-br .opp-bubble{top:20px}
+ .turn-pill{top:12px;font-size:.85rem;padding:6px 12px}
+ .truco-mesa{min-height:0;padding:4px 0}
 }

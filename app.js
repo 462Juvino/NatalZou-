@@ -865,6 +865,8 @@ function render(){
   try{detectRoomChange(rooms[rid])}catch(e){}
   // v27: s.log novo vira flash na faixa de vez (só exibição local).
   try{detectLogFlash(rooms[rid])}catch(e){}
+  // v47: virada de mão — as cartas voam do monte para cada assento.
+  try{noteDealAnim(rooms[rid])}catch(e){}
  }
  document.querySelectorAll('nav [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===tab&&!rid&&!gamePage&&!groupPage));
  let html;
@@ -896,6 +898,9 @@ function render(){
   // tabuleiro já desenhado; não mexe no estado nem no save. Depois de um
   // patch bem-sucedido é no-op quando nada se moveu (PREV_ANIM igual).
   if(rid&&rooms[rid])playBoardAnim(rooms[rid]);
+  // v47: voo da carta jogada até a mesa + rolagem do trem do Dominó até a
+  // última pedra. Locais, sem estado no Firebase; em jsdom são no-op.
+  if(rid&&rooms[rid]){try{maybeCardFlight(rooms[rid])}catch(e){}try{maybeDomScroll(rooms[rid])}catch(e){}}
   // v44: devolve a rolagem para o tabuleiro ficar no mesmo lugar da tela.
   // Roda antes do scrollIntoView de entrada (v19), que só acontece uma
   // vez por entrada e continua valendo.
@@ -2066,23 +2071,166 @@ function oncaApplyFull(s,seat,path){
    delete s.mid;s.turn=nextSeat(s,seat);return {over:false}}}
  return {over:false}}
 // --- Visão genérica dos jogos de cartas ---
+// --- v47: mesa de feltro com cantos (referência TrucoON) ---
+// Cada jogador senta num canto da mesa, com o avatar no canto, o leque de
+// versos ao lado (adversários) e a contagem de cartas num selinho no avatar.
+// O meu assento fica sempre embaixo à esquerda; os demais seguem a ordem
+// de vez (direita → topo → esquerda). 2 jogadores: só topo e embaixo.
+const SEAT_COLORS={p1:'#e5484d',p2:'#2b6cb0',p3:'#1f9d55',p4:'#f2c14e'};
+const SEAT_POS=['bl','br','tr','tl']; // rel 0..3 a partir de mim
+const FELT_GAMES=['truco','buraco','pife','cacheta','uno','loveletter','domino'];
+// Verso padrão de carta comum (estilo do .uno-back): azul-royal com
+// círculos concêntricos. O leque dos adversários e o monte usam ele.
+function cardBackHTML(cls){return `<span class="pcard std-back ${cls||''}" aria-hidden="true"><span class="std-back-rings"></span></span>`}
+function cornerSeatsHTML(r){
+ const s=r.s,my=seatOf(r);if(!my)return '';
+ const seats=seatList(s);if(seats.length<2)return '';
+ const mi=seats.indexOf(my);
+ const teamGame=(r.g==='truco'||r.g==='buraco')&&seats.length>2;
+ return `<div class="corner-seats">${seats.map(x=>{
+  const rel=(seats.indexOf(x)-mi+seats.length)%seats.length;
+  // v47: com 2 jogadores, o oponente fica no topo (frente a mim), não
+  // embaixo à direita — a mesa fica com os dois lados ocupados.
+  const pos=seats.length===2&&rel===1?'tr':(SEAT_POS[rel]||'tl');
+  const side=pos[1]==='l'?'l':'r';
+  const isTurn=s.turn===x;
+  const name=seatName(r,x);
+  const firstTok=(name.split(' ')[0]||'?');
+  const av=/^[A-Za-zÀ-ú]/.test(firstTok)?firstTok[0]:firstTok;
+  const hand=s.hands?.[x]?.length??0;
+  const ring=teamGame?(teamOf(x)==='A'?'#e5484d':'#2b6cb0'):SEAT_COLORS[x];
+  const dead=s.alive?.[x]===false;
+  const prot=s.prot?.[x];
+  const isMe=x===my;
+  // O balão da IA ocupa o lugar do leque enquanto aparece (é passageiro);
+  // o leque volta quando o balão some. A minha mão fica aberta embaixo da
+  // mesa, então o meu assento não tem leque.
+  const fan=!isMe?`<span class="seat-fan">${'<i class="mini-back"></i>'.repeat(Math.min(3,Math.max(1,hand)))}</span>`:'';
+  const bubble=!isMe?aiBubble(r,x):'';
+  return `<div class="seat seat-${pos} seat-${side}${isTurn?' seat-turn':''}${dead?' dead':''}" data-seat="${esc(x)}"><span class="seat-avatar" style="--ring:${ring}">${esc(av)}<b class="seat-badge">${hand}</b>${isTurn?'<i class="seat-turn-dot">●</i>':''}</span>${bubble||fan}<span class="seat-name">${esc(shortSeatName(r,x))}${prot?' 🛡️':''}${dead?' · fora':''}</span></div>`}).join('')}</div>`}
+// Pílula de vez SOBRE a mesa (v47): o mesmo texto do turnBanner, mas
+// absoluta dentro do feltro — a altura do layout nunca muda quando o texto
+// troca (lição da v44). O flash de evento (v27) usa a mesma pílula.
+function turnInfo(r){const s=r.s,my=seatOf(r);
+ if(r.status==='done')return {t:'',flash:false};
+ if(seatList(s).length<2&&!s.ai)return {t:'⏳ Aguardando mais jogadores entrarem na sala…',flash:false};
+ if(!my)return {t:'👀 Você está assistindo esta partida.',flash:false};
+ // v27: o flash SÓ toma o lugar da faixa de vez — nunca da faixa de espera
+ // nem da de espectador (o teste C da v27 prova isso).
+ if(flashActive())return {t:FLASH.text,flash:true};
+ if(r.g==='truco'&&s.trucoPending)return {t:`📣 ${seatName(r,s.trucoPending.by)} pediu TRUCO! Vale ${s.trucoPending.value} pontos.`,flash:false};
+ return {t:s.turn===my?'▶️ Sua vez':'⏳ Vez de '+seatName(r,s.turn)+'…',flash:false}}
+function turnText(r){return turnInfo(r).t}
+function turnPillHTML(r){const i=turnInfo(r);if(!i.t)return '';return `<div class="turn-pill${i.flash?' flash':''}">${esc(i.t)}</div>`}
+// Animação de distribuição (v47): no início da mão, as cartas voam do
+// monte central até cada assento (versos para os adversários, a primeira
+// carta aberta para você). Só local: um mapa por rid com o fim da animação.
+let DEAL_UNTIL={},LAST_HAND_NO={};
+function noteDealAnim(r){
+ if(!r||!r.s||!r.s.hands)return;
+ if(!FELT_GAMES.includes(r.g))return;
+ const hn=r.s.handNo||1;
+ if(LAST_HAND_NO[rid]!=null&&LAST_HAND_NO[rid]!==hn){
+  DEAL_UNTIL[rid]=Date.now()+1200;
+  const myRid=rid;
+  setTimeout(()=>{if(rid===myRid&&rooms[myRid]){delete DEAL_UNTIL[myRid];render()}},1300);
+ }
+ LAST_HAND_NO[rid]=hn}
+function dealFaceHTML(r,seat){
+ const s=r.s,hand=s.hands?.[seat]||[],c=hand[0];
+ if(!c)return cardBackHTML('mini');
+ if(r.g==='uno')return `<span class="pcard uno-card uno-${c[0]==='W'?'W':c[0]} mini">${unoCardHTML(c)}</span>`;
+ if(r.g==='domino')return `<span class="domino deal-face">${domTileHTML(c)}</span>`;
+ return `<span class="pcard std-card ${cardCls(c)} mini">${stdCardHTML(c,r.g==='truco'?trucoRank:undefined)}</span>`}
+function dealGhostsHTML(r){
+ const until=DEAL_UNTIL[rid];if(!until||Date.now()>=until)return '';
+ const s=r.s,my=seatOf(r);if(!my)return '';
+ const seats=seatList(s);const mi=seats.indexOf(my);
+ return `<div class="deal-ghosts">${seats.map(x=>{
+  const rel=(seats.indexOf(x)-mi+seats.length)%seats.length;
+  const pos=seats.length===2&&rel===1?'tr':(SEAT_POS[rel]||'tl');
+  return `<span class="deal-ghost to-${pos}">${x===my?dealFaceHTML(r,x):'<i class="mini-back"></i>'}</span>`}).join('')}</div>`}
+// Voo da carta jogada (v47): um fantasma da carta vai da mão (ou do avatar
+// do assento, no lance da IA) até o lugar dela na mesa, no padrão anim-ghost
+// dos tabuleiros. Só local, sem estado no Firebase. Em jsdom não há layout
+// (retângulos zerados) e a função só retorna false, sem quebrar o render.
+let FLIGHT_FROM=null,LAST_FLIGHT_KEY='';
+function maybeCardFlight(r){
+ if(typeof document==='undefined')return false;
+ if(!r||!r.s||!FELT_GAMES.includes(r.g))return false;
+ const lp=LAST_PLAY;
+ if(!lp||lp.rid!==rid||lp.g!==r.g||lp.kind!=='play')return false;
+ if(Date.now()-lp.ts>700)return false;
+ const key=lp.key+':'+lp.ts;
+ if(LAST_FLIGHT_KEY===key)return false;
+ const destSel=r.g==='truco'?'.truco-mesa .last-card:last-child .pcard'
+  :r.g==='uno'?'.uno-top'
+  :r.g==='domino'?'.dom-train .dom-train-tile:last-child .domino'
+  :'.last-cards .pcard:last-child';
+ const toEl=document.querySelector('#view '+destSel);
+ if(!toEl||typeof toEl.getBoundingClientRect!=='function')return false;
+ const to=toEl.getBoundingClientRect();
+ if(!to||to.width<=0||to.height<=0)return false;
+ let from=null;
+ if(FLIGHT_FROM&&Date.now()-FLIGHT_FROM.ts<1000)from=FLIGHT_FROM;
+ else if(lp.seat){
+  const av=document.querySelector('#view .seat[data-seat="'+lp.seat+'"] .seat-avatar');
+  if(av&&typeof av.getBoundingClientRect==='function'){const rc=av.getBoundingClientRect();if(rc&&rc.width>0)from={x:rc.left,y:rc.top,w:rc.width,h:rc.height,ts:lp.ts}}
+ }
+ FLIGHT_FROM=null;
+ if(!from)return false;
+ const ghost=document.createElement('div');
+ ghost.className='card-flight-ghost';
+ ghost.innerHTML=toEl.outerHTML;
+ ghost.style.cssText=`left:${from.x}px;top:${from.y}px;width:${from.w}px;height:${from.h}px`;
+ document.body.appendChild(ghost);
+ LAST_FLIGHT_KEY=key;
+ if(typeof ghost.animate==='function'){
+  ghost.animate([{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:`translate(${to.left-from.x}px,${to.top-from.y}px) rotate(6deg)`,opacity:.9}],{duration:350,easing:'ease-out'}).onfinish=()=>ghost.remove();
+  setTimeout(()=>{if(ghost.isConnected)ghost.remove()},500);
+ }else ghost.remove();
+ return true}
+// Trem do Dominó (v47): rola sozinho até a última pedra jogada (só quando
+// a jogada acabou de acontecer, para não lutar com a rolagem do usuário).
+let LAST_DOM_SCROLL=0;
+function maybeDomScroll(r){
+ if(!r||r.g!=='domino')return false;
+ const lp=LAST_PLAY;
+ if(!lp||lp.rid!==rid||lp.key!=='dom-last')return false;
+ if(Date.now()-lp.ts>1000||LAST_DOM_SCROLL===lp.ts)return false;
+ const tile=document.querySelector('#view .dom-train .dom-train-tile:last-child');
+ if(!tile||typeof tile.scrollIntoView!=='function')return false;
+ LAST_DOM_SCROLL=lp.ts;
+ try{tile.scrollIntoView({block:'nearest',inline:'end'})}catch(e){}
+ return true}
 function scoreLine(r){const s=r.s,n=seatList(s).length;
  // v35: no Truco, o placar é o das vazas (quem levou a 1ª/2ª/3ª) e, ao
  // lado e pequeno, o placar de quem faz 12 (com o valor da mão).
+ // v47: os 3 slots viram CÍRCULOS como na referência (TrucoON) — o círculo
+ // preenchido com a cor do time vencedor marca a vaza; o nome do vencedor
+ // fica no title e num span acessível (o texto continua no DOM: o teste
+ // da v35 prova "Empate" no placar).
  if(r.g==='truco'){
   const teamGame=n>2,tw=s.trickWins||{};
   const slot=k=>{const w=tw[k];
-   if(!w)return `<span class="tb-slot">${k}ª <b>—</b></span>`;
-   if(w==='tie')return `<span class="tb-slot">${k}ª <b>Empate</b></span>`;
-   return `<span class="tb-slot">${k}ª <b>${esc(shortSeatName(r,w))}</b></span>`};
+   if(!w)return `<span class="tb-slot">${k}ª</span>`;
+   if(w==='tie')return `<span class="tb-slot tie" title="Empate">${k}ª<span class="tb-who"> Empate</span></span>`;
+   const col=teamGame?(teamOf(w)==='A'?'#e5484d':'#2b6cb0'):SEAT_COLORS[w];
+   const who=teamGame?(teamOf(w)==='A'?'Dupla A':'Dupla B'):shortSeatName(r,w);
+   return `<span class="tb-slot won" style="--tc:${col}" title="${esc(who)}">${k}ª<span class="tb-who"> ${esc(who)}</span></span>`};
   const pts=teamGame?`Dupla A ${teamPts(s,'A')} × ${teamPts(s,'B')} Dupla B`:seatList(s).map(x=>`${esc(shortSeatName(r,x))} ${s.pts?.[x]||0}`).join(' × ');
   const onze=isMaoDeOnze(s)?' · ⚠️ Mão de onze!':'';
-  return `<div class="score-line truco-scores"><div class="trick-board"><span class="tb-title">Vazas</span>${slot(1)}${slot(2)}${slot(3)}</div><div class="points-board"><b>${pts}</b><small>Vale ${s.stake} · Meta 12${onze}</small></div></div>`}
- const teamGame=(r.g==='truco'||r.g==='buraco')&&n>2;
- const chips=teamGame
-  ?`<b>Dupla A (${esc(seatName(r,'p1'))} + ${esc(seatName(r,'p3'))}): ${teamPts(s,'A')}</b><b>Dupla B (${esc(seatName(r,'p2'))} + ${esc(seatName(r,'p4'))}): ${teamPts(s,'B')}</b>`
-  :seatList(s).map(x=>`<b>${esc(seatName(r,x))}: ${s.pts?.[x]||0}</b>`).join('');
- return `<div class="score-line">${chips}<span class="mut">Meta: ${GAMES[r.g][2]} · ${s.ai?('Contra a IA · '+AI_LEVELS[s.aiLevel||'medio']+(n>2?' · você + '+(n-1)+' IAs':'')):'Sala com '+n+' jogador(es)'}</span></div>`}
+  return `<div class="score-line truco-scores"><div class="trick-board"><span class="tb-title">Vazas</span>${slot(1)}${slot(2)}${slot(3)}</div><div class="points-board"><b>${pts}</b><small>Rodada ${s.handNo||1} · Vale ${s.stake} · Meta 12${onze}</small></div></div>`}
+ // v47: placar em grade compacta (referência TrucoON) — linhas por time ou
+ // por jogador, com bolinha da cor, e colunas RODADA + PONTOS (o Dominó
+ // ganha ainda a coluna de pedras na mão). A meta fica na linha de baixo.
+ const teamGame=r.g==='buraco'&&n>2;
+ const isDom=r.g==='domino';
+ const metaTxt=`Meta: ${GAMES[r.g][2]} · ${s.ai?('Contra a IA · '+AI_LEVELS[s.aiLevel||'medio']+(n>2?' · você + '+(n-1)+' IAs':'')):'Sala com '+n+' jogador(es)'}`;
+ const rows=teamGame
+  ?[['A','Dupla A',teamPts(s,'A')],['B','Dupla B',teamPts(s,'B')]].map(([t,nm,pt])=>`<div class="sb-row"><span class="sb-who"><i class="sb-dot" style="--c:${t==='A'?'#e5484d':'#2b6cb0'}"></i>${nm}</span><span>${s.handNo||1}</span><span>${pt}</span></div>`).join('')
+  :seatList(s).map(x=>`<div class="sb-row${isDom?' sb-4':''}"><span class="sb-who"><i class="sb-dot" style="--c:${SEAT_COLORS[x]}"></i>${esc(shortSeatName(r,x))}</span><span>${s.handNo||1}</span><span>${s.pts?.[x]||0}</span>${isDom?`<span>${(s.hands[x]||[]).length}</span>`:''}</div>`).join('');
+ return `<div class="score-line score-board"><div class="sb-row sb-head${isDom?' sb-4':''}"><span>${teamGame?'Dupla':'Jogador'}</span><span>Rodada</span><span>Pontos</span>${isDom?'<span>Pedras</span>':''}</div>${rows}<div class="sb-meta mut">${metaTxt}</div></div>`}
 function opponentsHTML(r,my){
  const s=r.s,others=seatList(s).filter(x=>x!==my);
  if(!others.length)return '';
@@ -2095,6 +2243,9 @@ function opponentsHTML(r,my){
   // do avatar — antes ele era absoluto e cortava no topo do cartão.
   const bubble=aiBubble(r,seat);
   return `<div class="opp${isTurn?' turn':''}${dead?' dead':''}"><span class="opp-avatar">${esc(av)}</span><span class="opp-info"><b>${esc(name)}</b><small>🃏 ${hand} carta(s)${prot?' · 🛡️ protegida':''}${dead?' · eliminado':''}${r.g==='domino'?' pedra(s)':''}</small></span>${bubble}${isTurn?'<span class="opp-turn">● vez</span>':''}</div>`}).join('')}</div>`}
+// v47: provocações da IA ao pedir truco (referência TrucoON: os bots
+// provocam em português). Uma por assento, fixa — ver trucoAiBubble.
+const TRUCO_TAUNTS_CALL=['📣 Truco! 😏','📣 Truco safado! 😏','📣 Truco! Corre! 🏃'];
 // --- v35: balãozinho de reação da IA no Truco — quando ela pede truco,
 // aceita, corre, ou está pensando no pedido do humano. O balão vive
 // enquanto o evento for o último (o log muda a cada vaza e apaga a reação).
@@ -2102,7 +2253,9 @@ function trucoAiBubble(r,seat){
  const s=r.s;
  if(!isAiSeat(s,seat))return '';
  if(s.trucoPending){
-  if(s.trucoPending.by===seat)return '<span class="opp-bubble">📣 Truco! 😏</span>';
+  // v47: a provocação varia por assento (determinística — o render não
+  // pode sortear, senão o balão mudaria a cada render).
+  if(s.trucoPending.by===seat)return '<span class="opp-bubble">'+TRUCO_TAUNTS_CALL[(seat.charCodeAt(1)||0)%TRUCO_TAUNTS_CALL.length]+'</span>';
   const resp=seatList(s).find(x=>isAiSeat(s,x)&&teamOf(x)!==teamOf(s.trucoPending.by));
   if(resp===seat)return '<span class="opp-bubble">🤔 Hmm…</span>';
   return ''}
@@ -2202,17 +2355,12 @@ function detectLogFlash(r){
   if(log)flashMsg(log);
  }catch(e){}
 }
-function turnBanner(r){const s=r.s,my=seatOf(r);
- if(r.status==='done')return '';
- if(seatList(s).length<2&&!s.ai)return '<div class="turn-banner">⏳ Aguardando mais jogadores entrarem na sala…</div>';
- if(!my)return '<div class="turn-banner">👀 Você está assistindo esta partida.</div>';
- // v27: mensagem passageira de evento toma o lugar da faixa por 3s e some
- // sozinha; sem flash, a faixa é a de sempre.
- if(flashActive())return `<div class="turn-banner flash">${esc(FLASH.text)}</div>`;
- // v35: no Truco, o texto de vez é bem menor e fica abaixo do placar
- // (o flash da vaza continua na faixa de sempre, acima).
- if(r.g==='truco')return `<div class="turn-line">${s.turn===my?'▶️ Sua vez':'⏳ Vez de '+esc(seatName(r,s.turn))+'…'}</div>`;
- return `<div class="turn-banner">${s.turn===my?'▶️ Sua vez':'⏳ Vez de '+esc(seatName(r,s.turn))+'…'}</div>`}
+function turnBanner(r){
+ // v47: o texto de vez vive em turnInfo (a pílula da mesa de cartas usa o
+ // mesmo texto); o Truco não usa mais a .turn-line (v35) — a vez dele é a
+ // pílula sobre a mesa. Os jogos de tabuleiro continuam com a faixa.
+ const i=turnInfo(r);if(!i.t)return '';
+ return `<div class="turn-banner${i.flash?' flash':''}">${esc(i.t)}</div>`}
 // --- v22: gavetas de ajuda ("💡 Como jogar") e do próprio tabuleiro (Naval) ---
 // Os textos de instrução/dica/legenda não ocupam mais a tela: vivem numa
 // gaveta recolhível por jogo, FECHADA por padrão, e o estado aberto/fechado
@@ -2248,10 +2396,28 @@ function unoCardHTML(c){
  if(c==='W4')return `<span class="uno-corner">+4</span><span class="uno-oval wild"><i></i><i></i><i></i><i></i></span><span class="uno-corner b">+4</span>`;
  const sym=unoSymText(c);
  return `<span class="uno-corner">${esc(sym)}</span><span class="uno-oval">${esc(sym)}</span><span class="uno-corner b">${esc(sym)}</span>`}
+// v47: figura ilustrada nas cartas J/Q/K (referência TrucoON: figuras de
+// corpo inteiro). Só exibição — o mapeamento J/Q/K/A continua só no Truco
+// e a ordem Valete > Dama não muda. Retrato simples em SVG: coroa dourada,
+// rosto, barba no Rei, cabelo na Dama; manto vermelho nos naipes vermelhos
+// e escuro nos pretos; o naipe aparece pequeno no peito. O canto continua
+// com a letra + o naipe, e as demais cartas seguem com o naipe gigante.
+function stdFigureHTML(rank,suit){
+ const red=suit==='H'||suit==='D';
+ const mantle=red?'#b3243b':'#123524';
+ const hair=rank==='Q'?'<path d="M11 22 Q9 10 20 8 Q31 10 29 22 L26.5 22 Q28 13 20 12 Q12 13 13.5 22 Z" fill="#6b4a2b"/>':'';
+ const beard=rank==='K'?'<path d="M12.5 25 Q20 40 27.5 25 Q27.5 33 20 35.5 Q12.5 33 12.5 25 Z" fill="#7a5c2e"/>':'';
+ const crown=rank==='J'
+  ?'<path d="M12 13 L20 5 L28 13 L26 15 L20 10 L14 15 Z" fill="#f2c14e" stroke="#d9a62e" stroke-width=".8"/>'
+  :'<path d="M12 12 L14 2 L18 8 L20 1 L22 8 L26 2 L28 12 Z" fill="#f2c14e" stroke="#d9a62e" stroke-width=".8"/>';
+ const smile=rank==='K'?'':'<path d="M17 27.5 Q20 29.5 23 27.5" stroke="#7a4a21" stroke-width="1.2" fill="none" stroke-linecap="round"/>';
+ const sym=SUIT_SYM[suit]||'';
+ return `<svg class="std-figure" viewBox="0 0 40 56" aria-hidden="true"><path d="M6 56 L10 36 Q20 29 30 36 L34 56 Z" fill="${mantle}"/><circle cx="20" cy="22" r="9.5" fill="#f6c89f"/>${hair}${beard}${crown}<circle cx="16.2" cy="21" r="1.3" fill="#222"/><circle cx="23.8" cy="21" r="1.3" fill="#222"/>${smile}<text x="20" y="52" text-anchor="middle" font-size="12" fill="rgba(255,255,255,.92)">${sym}</text></svg>`}
 function stdCardHTML(c,rankFn){
  if(c==='JK')return `<span class="std-corner">🃏</span><span class="std-center">🃏</span><span class="std-corner b">🃏</span>`;
  const r=rankFn?rankFn(c):cardRank(c),sym=SUIT_SYM[cardSuit(c)];
- return `<span class="std-corner">${esc(r)}<i>${sym}</i></span><span class="std-center">${sym}</span><span class="std-corner b">${esc(r)}<i>${sym}</i></span>`}
+ const center=(r==='J'||r==='Q'||r==='K')?stdFigureHTML(r,cardSuit(c)):sym;
+ return `<span class="std-corner">${esc(r)}<i>${sym}</i></span><span class="std-center">${center}</span><span class="std-corner b">${esc(r)}<i>${sym}</i></span>`}
 const PIP_CELLS={0:[],1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 function pipsHTML(n){return `<span class="pips">${[0,1,2,3,4,5,6,7,8].map(i=>`<i class="${(PIP_CELLS[n]||[]).includes(i)?'on':''}"></i>`).join('')}</span>`}
 function domTileHTML(t){const [a,b]=t.split('-').map(Number);
@@ -2313,7 +2479,12 @@ function handHTML(r,seat,opts){
 function cardGameV(r){
  const s=r.s||{};if(!s.hands)return '<p class="mut">Preparando o jogo…</p>';
  const parts=r.g==='uno'?unoV(r):r.g==='truco'?trucoV(r):(r.g==='buraco'||r.g==='pife'||r.g==='cacheta')?meldGameV(r):r.g==='loveletter'?loveV(r):dominoV(r);
- let h=`<div class="game-layout"><div class="game-col">${scoreLine(r)+turnBanner(r)+(r.g==='truco'?'':lastPlayHTML(r))+opponentsHTML(r,seatOf(r))+parts.table}</div><div class="game-col">${parts.hand}</div></div>`;
+ // v47: a vez e os oponentes vivem DENTRO da mesa — a pílula de vez sobre
+ // o feltro e os assentos nos cantos (ver cornerSeatsHTML/turnPillHTML).
+ // A coluna 1 é placar → (última jogada, exceto Truco) → mesa; a faixa de
+ // vez (.turn-banner) e a lista de oponentes (.opponents) continuam só nos
+ // jogos de tabuleiro (boardGameV).
+ let h=`<div class="game-layout"><div class="game-col">${scoreLine(r)+(r.g==='truco'?'':lastPlayHTML(r))+parts.table}</div><div class="game-col">${parts.hand}</div></div>`;
  // v21: barra de ação (parts.bar) DEPOIS do layout — filha direta da sala,
  // para o sticky bottom funcionar (ver boardGameV).
  if(parts.bar)h+=parts.bar;
@@ -2330,11 +2501,11 @@ function unoV(r){
  const drawnIdx=s.drew?(s.hands[my]||[]).lastIndexOf(s.drewCard):-1;
  const playable=isTurn?s.hands[my].map((c,i)=>unoPlayable(c,s.top,s.color)&&(drawnIdx<0||i===drawnIdx)):[];
  const unoColorName={R:'🔴 Vermelho',G:'🟢 Verde',B:'🔵 Azul',Y:'🟡 Amarelo'}[s.color]||'—';
- const table=`<div class="table-area uno-table"><div class="uno-pile"><button class="pcard uno-card uno-back" data-a="uno-draw" ${isTurn&&!s.drew?'':'disabled'} aria-label="Monte — comprar carta"><span class="uno-back-logo">UNO</span></button><span class="pcard uno-card uno-${s.top[0]==='W'?'W':s.top[0]} uno-top${LAST_PLAY&&LAST_PLAY.rid===rid&&LAST_PLAY.key==='uno-top'?' last-play':''}" aria-label="Carta da mesa">${unoCardHTML(s.top)}</span></div>${scorePanel('uno',`🎨 ${unoColorName.split(' ')[0]} · Monte ${s.deck.length}`,`<p><b>Cor atual:</b> ${unoColorName}</p><p><b>Monte:</b> ${s.deck.length} cartas</p>`)}${
+ const table=`<div class="table-area card-table uno-table">${cornerSeatsHTML(r)}<div class="felt">${turnPillHTML(r)}${dealGhostsHTML(r)}<div class="uno-pile"><button class="pcard uno-card uno-back" data-a="uno-draw" ${isTurn&&!s.drew?'':'disabled'} aria-label="Monte — comprar carta"><span class="uno-back-logo">UNO</span></button><span class="pcard uno-card uno-${s.top[0]==='W'?'W':s.top[0]} uno-top${LAST_PLAY&&LAST_PLAY.rid===rid&&LAST_PLAY.key==='uno-top'?' last-play':''}" aria-label="Carta da mesa">${unoCardHTML(s.top)}</span></div>${scorePanel('uno',`🎨 ${unoColorName.split(' ')[0]} · Monte ${s.deck.length}`,`<p><b>Cor atual:</b> ${unoColorName}</p><p><b>Monte:</b> ${s.deck.length} cartas</p>`)}${
   // v36: a faixa "Últimas cartas" vive DENTRO da mesa (como no Truco) —
   // antes ficava solta acima dos oponentes.
-  lastCardsHTML(r)}</div>`;
- const hand=`<p class="hand-label">Suas cartas — as levantadas podem ser jogadas.</p>`+handHTML(r,my,{uno:true,disabled:!isTurn,drawnIdx})+`<p><button class="ghost" data-a="organize">${ORGANIZE?'✓ Concluir organização':'↔️ Organizar mão'}</button></p>`+moveBarHTML(r)+helpDrawer('uno',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'','<p>Jogue uma carta da mesma cor, número ou símbolo da mesa — ou um coringa. Sem carta jogável, compre 1 do monte. Quem esvaziar a mão primeiro vence a rodada.</p>']);
+  lastCardsHTML(r)}</div></div>`;
+ const hand=`<p class="hand-label">Suas cartas — as levantadas podem ser jogadas. <button class="ghost organize-mini" data-a="organize">${ORGANIZE?'✓ Concluir organização':'↔️ Organizar mão'}</button></p>`+handHTML(r,my,{uno:true,disabled:!isTurn,drawnIdx})+moveBarHTML(r)+helpDrawer('uno',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'','<p>Jogue uma carta da mesma cor, número ou símbolo da mesa — ou um coringa. Sem carta jogável, compre 1 do monte. Quem esvaziar a mão primeiro vence a rodada.</p>']);
  // v21: Comprar/Passar na barra de ação (grudada na base da tela) — antes
  // ficavam no fim da página, abaixo da mão, e sumiam quando a mão era alta.
  const bar=isTurn?`<div class="action-bar">${s.drew?'<button class="gold" data-a="uno-pass">⏭️ Passar a vez</button>':(playable.some(Boolean)?'':'<span class="mut">Sem carta jogável — compre uma carta.</span> ')+'<button data-a="uno-draw">🃏 Comprar carta</button>'}</div>`:'';
@@ -2395,13 +2566,18 @@ function trucoV(r){
  const manilha=TRUCO_ORDER[(TRUCO_ORDER.indexOf(parseInt(s.vira))+1)%TRUCO_ORDER.length];
  // v35: vira pequena acima da mesa, só para informar; a mesa é única no
  // centro — cartas na mesa + últimas jogadas são a mesma coisa.
- const table=`<div class="table-area truco-table"><p class="vira-mini">🃏 Vira: <span class="pcard std-card ${cardCls(s.vira)} mini">${stdCardHTML(s.vira,trucoRank)}</span> <small>Manilha: ${TRUCO_FACE[manilha]||manilha}</small></p><div class="truco-mesa">${trucoMesaHTML(r)}</div></div>`+
- (s.trucoPending?`<div class="turn-banner">📣 ${esc(seatName(r,s.trucoPending.by))} pediu TRUCO! Vale ${s.trucoPending.value} pontos.</div>`:'');
+ // v47: a mesa é o feltro com os cantos (cornerSeatsHTML) e a pílula de vez
+ // (turnPillHTML); o pedido de truco aparece na pílula, não mais numa faixa
+ // solta — e o botão "Responder" abre o modal com placar, tempo e mesa.
+ const table=`<div class="table-area card-table truco-table">${cornerSeatsHTML(r)}<div class="felt">${turnPillHTML(r)}${dealGhostsHTML(r)}<p class="vira-mini">🃏 Vira: <span class="pcard std-card ${cardCls(s.vira)} mini">${stdCardHTML(s.vira,trucoRank)}</span> <small>Manilha: ${TRUCO_FACE[manilha]||manilha}</small></p><div class="truco-mesa">${trucoMesaHTML(r)}</div></div></div>`;
  // v35: Pedir/Aceitar/Correr num botão pequeno à direita da mão (não mais
  // na barra grudada embaixo). Na mão de onze (11 a 11, vale 3) não há pedido.
+ // v47: o botão continua pequeno (.truco-mini) mas VERDE, cor da mesa; o
+ // "Responder" abre o modal de truco com o contexto da rodada (placar,
+ // tempo e cartas já jogadas) e a opção de pedir SEIS.
  const next=s.stake===1?3:s.stake===3?6:12;
- const callBtn=(isTurn&&!s.trucoPending&&s.stake<12&&!isMaoDeOnze(s))?`<button class="truco-mini gold" data-a="truco-call">📣 Truco · vale ${next}</button>`:'';
- const respBtns=(s.trucoPending&&my&&teamOf(my)!==teamOf(s.trucoPending.by))?`<button class="truco-mini" data-a="truco-accept">Aceitar</button><button class="truco-mini ghost" data-a="truco-decline">Correr</button>`:'';
+ const callBtn=(isTurn&&!s.trucoPending&&s.stake<12&&!isMaoDeOnze(s))?`<button class="truco-mini" data-a="truco-call">📣 Truco · vale ${next}</button>`:'';
+ const respBtns=(s.trucoPending&&my&&teamOf(my)!==teamOf(s.trucoPending.by))?`<button class="truco-mini" data-a="truco-respond">📣 Responder</button><button class="truco-mini" data-a="truco-accept">Aceitar</button><button class="truco-mini ghost" data-a="truco-decline">Correr</button>`:'';
  const hand=`<div class="hand-row">${handHTML(r,my,{disabled:!isTurn||!!s.trucoPending,truco:true})}<span class="hand-side">${callBtn}${respBtns}</span></div>`;
  return {table,hand,bar:''}}
 // --- v35: mesa única do Truco — as cartas na mesa agora + as últimas
@@ -2481,13 +2657,15 @@ function meldGameV(r){
  const steps=g==='buraco'
   ?`<div class="steps"><span class="step${!s.drawn?' on':''}">1 · Comprar</span><span class="step${s.drawn?' on':''}">2 · Baixar jogo</span><span class="step${s.drawn?' on':''}">3 · Descartar</span></div>`
   :`<div class="steps"><span class="step${!s.drawn?' on':''}">1 · Comprar</span><span class="step${s.drawn?' on':''}">2 · Descartar</span><span class="step${s.drawn?' on':''}">3 · Bater (automático)</span></div>`;
- const table=`<div class="table-area">${scorePanel(g,`🃏 Monte ${s.deck.length}`,`<p><b>Monte:</b> ${s.deck.length} cartas</p><p><b>Descarte:</b> ${s.discard.length} carta(s)</p>`)}${steps}<p><b>Descarte:</b> ${s.discard.length?`<span class="pcard std-card ${cardCls(s.discard[s.discard.length-1])} mini${LAST_PLAY&&LAST_PLAY.key==='discard'?' last-play':''}">${stdCardHTML(s.discard[s.discard.length-1])}</span>`:'—'}</p>`+
+ // v47: o monte vira uma pilha de versos NA mesa (não só texto no painel).
+ const deckStack=`<span class="deck-stack" title="Monte — ${s.deck.length} cartas">${cardBackHTML('mini')}${cardBackHTML('mini')}${cardBackHTML('mini')}<b>${s.deck.length}</b></span>`;
+ const table=`<div class="table-area card-table">${cornerSeatsHTML(r)}<div class="felt">${turnPillHTML(r)}${dealGhostsHTML(r)}<div class="felt-top">${deckStack}${scorePanel(g,`🃏 Monte ${s.deck.length}`,`<p><b>Monte:</b> ${s.deck.length} cartas</p><p><b>Descarte:</b> ${s.discard.length} carta(s)</p>`)}</div>${steps}<p><b>Descarte:</b> ${s.discard.length?`<span class="pcard std-card ${cardCls(s.discard[s.discard.length-1])} mini${LAST_PLAY&&LAST_PLAY.key==='discard'?' last-play':''}">${stdCardHTML(s.discard[s.discard.length-1])}</span>`:'—'}</p>`+
  (g==='buraco'?seatList(s).map(x=>{const ms=s.melds?.[x]||[];const mine=x===my&&isTurn&&s.drawn;
   const body=ms.length?ms.map((m,i)=>mine?`<button class="meld-chip" data-a="meld-add" data-m="${i}">${m.map(cardLabel).join(' ')}</button>`:`<span class="meld-chip">${m.map(cardLabel).join(' ')}</span>`).join(' '):'nenhum';
   return `<p class="melds"><b>Jogos na mesa — ${esc(seatName(r,x))}:</b> ${body}</p>`}).join(''):'')+
  // v36: a faixa "Últimas cartas" vive DENTRO da mesa (como no Truco) —
  // antes ficava solta acima dos oponentes.
- `${lastCardsHTML(r)}</div>`;
+ `${lastCardsHTML(r)}</div></div>`;
  const groups=meldGroups(s.hands[my]||[],g);
  const meldNote=groups.starts.size?`<p class="meld-note">✨ Você já tem ${groups.starts.size} jogo(s) formado(s) na mão${g==='buraco'?' — selecione as cartas e toque em Baixar jogo.':' — descarte uma carta para bater!'}</p>`:'';
  const hand=`<p class="hand-label">${!s.drawn?'Toque numa carta do monte ou do descarte para comprar.':'Toque nas cartas para selecionar.'}</p>`+`${meldNote}`+handHTML(r,my,{act:'sel-card',disabled:false,meldGroups:groups})+moveBarHTML(r)+helpDrawer(g,[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',`<p>💡 Toque numa carta para selecionar; <b>segure e arraste</b> uma carta para movê-la (ou use ← → com 1 carta selecionada). A ordem fica guardada.</p>`,(isTurn&&s.drawn)?`<p>${g==='buraco'?'Baixe jogos com 3 ou mais cartas (trinca ou sequência do mesmo naipe). Se sua mão esvaziar, você bate.':`Para bater, descarte uma carta e deixe a mão formando ${g==='pife'?'3 jogos de 3 cartas':'jogos de 3 ou 4 cartas'} — a batida acontece na hora.`}</p>`:'',g==='buraco'?'<p>Para aumentar um jogo seu: selecione 1 carta na mão e toque no jogo na mesa.</p>':'']);
@@ -2637,7 +2815,9 @@ function loveV(r){
   const chips=(s.discards?.[x]||[]).length?(s.discards[x]||[]).map((c,ci)=>`<span class="ll-chip lv${(LL[c]||{}).v||''}${LAST_PLAY&&LAST_PLAY.key==='love:'+x&&ci===s.discards[x].length-1?' last-play':''}">${esc(llLabel(c))}</span>`).join(' '):'<span class="mut">—</span>';
   return `<div class="ll-row${alive?'':' ll-dead'}${x===s.turn?' ll-turn-row':''}"><span class="ll-who"><b>${esc(seatName(r,x))}</b>${x===s.turn?'<span class="ll-turn">● vez</span>':''}${s.prot?.[x]?'<span class="ll-prot">🛡️ Aia</span>':''}${alive?'':'<span class="ll-dead-tag">eliminado</span>'}${alive?'<span class="ll-hand">🃏 1 carta</span>':''}</span><span class="ll-disc">${chips}</span></div>`}).join('');
  // v36: a faixa "Últimas cartas" vive DENTRO da mesa (como no Truco).
- const table=`<div class="table-area">${scorePanel('loveletter',`🃏 Monte ${s.deck.length}`,`<p><b>Monte:</b> ${s.deck.length} carta(s)</p><p><b>Oculta:</b> 1 carta fora do jogo</p>`)}<p class="mut">Descartes de cada jogador:</p>${rows}${lastCardsHTML(r)}</div>`;
+ // v47: o monte também aparece como pilha de versos na mesa.
+ const deckStack=`<span class="deck-stack" title="Monte — ${s.deck.length} cartas">${cardBackHTML('mini')}${cardBackHTML('mini')}${cardBackHTML('mini')}<b>${s.deck.length}</b></span>`;
+ const table=`<div class="table-area card-table">${cornerSeatsHTML(r)}<div class="felt">${turnPillHTML(r)}${dealGhostsHTML(r)}<div class="felt-top">${deckStack}${scorePanel('loveletter',`🃏 Monte ${s.deck.length}`,`<p><b>Monte:</b> ${s.deck.length} carta(s)</p><p><b>Oculta:</b> 1 carta fora do jogo</p>`)}</div><p class="mut">Descartes de cada jogador:</p>${rows}${lastCardsHTML(r)}</div></div>`;
  const peek=(s.peek&&s.peek.by===my)?`<p class="peek-banner">🔍 Você espiou com o Padre: <b>${esc(llLabel(s.peek.card))}</b> na mão de ${esc(seatName(r,s.peek.target))}.</p>`:'';
  const hand=`<p class="hand-label">${isTurn?'Sua vez — toque numa carta para ver a ação dela e jogar.':'Aguarde sua vez — toque numa carta para ver a ação dela.'}</p>`+peek+handHTML(r,my,{love:true,act:'love-preview',disabled:false})+helpDrawer('loveletter',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'','<p>Na sua vez, compre 1 e jogue 1 seguindo o efeito. Você escolhe o alvo entre os jogadores vivos — quem está protegido pela Aia não pode ser alvo. Toque numa carta para ver a ação dela antes de jogar.</p>']);
  return {table,hand}}
@@ -2800,8 +2980,11 @@ function dominoV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
  const playable=isTurn?s.hands[my].filter(t=>domFits(s,t)):[];
  const counts=seatList(s).map(x=>esc(seatName(r,x))+': <b>'+(s.hands[x]||[]).length+'</b> pedra(s)').join(' · ');
- const table=`<div class="table-area">${scorePanel('domino',`◀ ${s.ends.l<0?'—':s.ends.l} · ${s.ends.r<0?'—':s.ends.r} ▶`,`<p><b>Pontas abertas:</b> ◀ ${s.ends.l<0?'—':s.ends.l} · ${s.ends.r<0?'—':s.ends.r} ▶</p><p>${counts} · <b>Monte:</b> ${s.deck.length} pedras · <b>Passes seguidos:</b> ${s.passes||0} de ${seatList(s).length}</p>`)}<p><b>Mesa — o trem de pedras:</b></p>${s.board.length?domTrainHTML(s.board,s.ends):'<span class="mut">Mesa vazia — jogue qualquer pedra para começar o trem.</span>'}</div>`;
- const hand=`<p class="hand-label">Suas pedras — toque numa pedra que encaixe nas pontas.</p>`+handHTML(r,my,{domino:true,disabled:!isTurn})+`<p><button class="ghost" data-a="organize">${ORGANIZE?'✓ Concluir organização':'↔️ Organizar mão'}</button></p>`+moveBarHTML(r)+helpDrawer('domino',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',(s.board.length?`<p>Na mesa, só valem pedras com ${s.ends.l} ou ${s.ends.r} (as pontas do trem).</p>`:'') ,(isTurn&&playable.length)?`<p>${playable.length} pedra(s) jogável(is) — as levantadas encaixam.</p>`:'','<p>Jogue uma pedra que encaixe numa ponta do trem; sem pedra, passe a vez. Quem esvaziar a mão vence; mesa fechada, vence quem tem menos pontos.</p>']);
+ // v47: as pontas abertas saem do painel recolhível e viram faixa fixa na
+ // mesa (sempre visíveis); o painel fica só com contagens/monte/passes.
+ const endsStrip=`<div class="dom-ends"><span class="dom-end-chip">◀ ${s.ends.l<0?'—':s.ends.l}</span><span class="dom-ends-mid">pontas abertas</span><span class="dom-end-chip">${s.ends.r<0?'—':s.ends.r} ▶</span></div>`;
+ const table=`<div class="table-area card-table">${cornerSeatsHTML(r)}<div class="felt">${turnPillHTML(r)}${dealGhostsHTML(r)}${endsStrip}${scorePanel('domino',`🀄 Monte ${s.deck.length}`,`<p>${counts} · <b>Monte:</b> ${s.deck.length} pedras · <b>Passes seguidos:</b> ${s.passes||0} de ${seatList(s).length}</p>`)}<p><b>Mesa — o trem de pedras:</b></p>${s.board.length?domTrainHTML(s.board,s.ends):'<span class="mut">Mesa vazia — jogue qualquer pedra para começar o trem.</span>'}</div></div>`;
+ const hand=`<p class="hand-label">Suas pedras — toque numa pedra que encaixe nas pontas. <button class="ghost organize-mini" data-a="organize">${ORGANIZE?'✓ Concluir organização':'↔️ Organizar mão'}</button></p>`+handHTML(r,my,{domino:true,disabled:!isTurn})+moveBarHTML(r)+helpDrawer('domino',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'',(s.board.length?`<p>Na mesa, só valem pedras com ${s.ends.l} ou ${s.ends.r} (as pontas do trem).</p>`:'') ,(isTurn&&playable.length)?`<p>${playable.length} pedra(s) jogável(is) — as levantadas encaixam.</p>`:'','<p>Jogue uma pedra que encaixe numa ponta do trem; sem pedra, passe a vez. Quem esvaziar a mão vence; mesa fechada, vence quem tem menos pontos.</p>']);
  // v21: Passar a vez na barra de ação (sempre visível); quando há pedra
  // jogável, não há botão — só o texto, que fica na mão.
  const bar=(isTurn&&!playable.length)?`<div class="action-bar"><span class="mut">Sem pedra para jogar.</span><button data-a="dom-pass">Passar a vez</button></div>`:'';
@@ -4882,6 +5065,9 @@ document.addEventListener('click',async e=>{
    return}
   case'play-card':{
    if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(!my||s.turn!==my){toast('Ainda não é a sua vez.','err');return}
+   // v47: guarda o retângulo da carta clicada — é a origem do voo até a
+   // mesa (maybeCardFlight, no render depois do save).
+   try{if(el&&typeof el.getBoundingClientRect==='function'){const rc=el.getBoundingClientRect();if(rc&&rc.width>0)FLIGHT_FROM={x:rc.left,y:rc.top,w:rc.width,h:rc.height,ts:Date.now()}}}catch(e){}
    if(r.g==='uno'){const card=s.hands[my][i];
     if(!unoPlayable(card,s.top,s.color)){toast('Essa carta não pode ser jogada agora.','err');return}
     let color=null;
@@ -4906,6 +5092,25 @@ document.addEventListener('click',async e=>{
   case'truco-decline':{if(!r)return;const s=clone(r.s);if(!s.trucoPending)return;const by=s.trucoPending.by;addPts(s,by,1,'truco');delete s.trucoPending;
    if(teamPts(s,teamOf(by))>=12){await R().update(stateUpdate(finishCard(r,s,by)));return}
    Object.assign(s,nextRoundState('truco',s));await R().update(stateUpdate({s}));return}
+  // v47: responder ao truco com contexto — o modal mostra o placar, o
+  // tempo e as cartas já jogadas nesta rodada, com CORRER / ACEITAR / SEIS.
+  // SEIS aceita o valor pedido e levanta para o próximo degrau da escada
+  // (1→3→6→9→12); a resposta da IA ao novo pedido usa trucoAiResolve, como
+  // no pedido normal. Não há temporizador: "sem limite".
+  case'truco-respond':{if(!r||r.status==='done')return;const s=clone(r.s);if(!s.trucoPending)return;
+   const p=s.trucoPending;
+   const next=p.value===1?3:p.value===3?6:p.value===6?9:12;
+   const canRaise=p.value<12;
+   const pts=seatList(s).length>2?`Dupla A ${teamPts(s,'A')} × ${teamPts(s,'B')} Dupla B`:seatList(s).map(x=>`${shortSeatName(r,x)} ${s.pts?.[x]||0}`).join(' × ');
+   const body=`<p><b>${esc(seatName(r,p.by))}</b> pediu truco — vale <b>${p.value}</b> pontos.</p><p>Placar: ${pts} · Rodada ${s.handNo||1} · Vale ${s.stake} · Meta 12</p><p>Tempo para responder: sem limite.</p><p>Cartas já jogadas nesta rodada:</p><div class="truco-mesa">${trucoMesaHTML(r)}</div>`;
+   const v=await showDlg('📣 Truco!',body,[{v:'decline',label:'🏃 Correr',cls:'ghost'},{v:'accept',label:'✅ Aceitar'},{v:'seis',label:'🔥 SEIS! (vale '+next+')',cls:'gold'}].filter(b=>b.v!=='seis'||canRaise));
+   if(!v)return;
+   if(v==='accept'){s.stake=p.value;delete s.trucoPending;await R().update(stateUpdate({s}));toast('Truco aceito! Vale '+s.stake+'.','ok');return}
+   if(v==='decline'){addPts(s,p.by,1,'truco');delete s.trucoPending;if(teamPts(s,teamOf(p.by))>=12){await R().update(stateUpdate(finishCard(r,s,p.by)));return}Object.assign(s,nextRoundState('truco',s));await R().update(stateUpdate({s}));return}
+   s.stake=p.value;s.trucoPending={by:seatOf(r),value:next};
+   await R().update(stateUpdate({s}));
+   if(s.ai)scheduleAi(r,s);
+   toast('Você pediu SEIS! Vale '+next+'.','ok');return}
   case'meld-draw':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my||s.drawn)return;
    const beforeLen=(s.hands[my]||[]).length;
    const res=meldApply(s,my,{type:'draw',src:el.dataset.src},r.g);
