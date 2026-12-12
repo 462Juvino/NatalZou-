@@ -853,6 +853,10 @@ function restoreBoardScroll(before){
 function render(){
  if(!me)return;
  if(rid&&!rooms[rid])rid=null;
+ // v48: fora da sala, a tela cheia não existe — sair (Voltar, aba, sala
+ // apagada) sempre desliga o modo, para o portfólio nunca abrir expandido.
+ // O mesmo quando a partida encerra (a tela de fim não vive no overlay).
+ if((!rid||rooms[rid]?.status==='done')&&TABLE_FULL)tableFullSet(false);
  $('#auth').hidden=true;$('#main').hidden=false;
  $('#who').textContent=me.name+(me.role==='admin'?' 👑':'');
  $('#adm').hidden=me.role!=='admin';
@@ -889,7 +893,11 @@ function render(){
   // v44: grava a posição do tabuleiro no documento ANTES de atualizar o
   // DOM (ver boardDocTop acima); depois do patch, restoreBoardScroll
   // devolve a rolagem para ele ficar no mesmo lugar da tela.
-  const boardTopBefore=boardDocTop();
+  // v48: com a tela cheia ligada, NÃO mede nem restaura — o tabuleiro vive
+  // dentro do overlay fixo e a janela atrás não rola; medir ali faria o
+  // restoreBoardScroll rolar a página escondida e, ao sair da tela cheia,
+  // o tabuleiro apareceria noutro lugar (o passeio da v44, ao contrário).
+  const boardTopBefore=TABLE_FULL?null:boardDocTop();
   const patched=(viewKey===LAST_VIEW_KEY&&LAST_VIEW_HTML!=null)?patchView(html):false;
   LAST_VIEW_HTML=html;LAST_VIEW_KEY=viewKey;
   if(!patched)$('#view').innerHTML=html;
@@ -1423,23 +1431,76 @@ async function restartRoom(){
  // Mantém os jogadores e o modo; zera o placar do duelo local só se for IA? Não: mantém o histórico do duelo.
  SV.delete(rid);AI_DONE.delete(rid);SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;
  await R().update(stateUpdate({status:'open',winner:null,saved:null,s,queue:queue.length?queue:null}));toast('Partida reiniciada!','ok')}
+// v48: saguão de salas abertas no topo do portfólio — reverte a decisão
+// da v17 (a lista tinha saído daqui) por pedido do Rafael: ver todas as
+// salas abertas de todos os jogos, menos privadas e de grupo, com o nome
+// do host, e entrar em qualquer uma. Compacto: no máximo 20 salas, com
+// rolagem interna (.open-rooms), para a grade de jogos não pular quando
+// salas abrem/fecham (lição da v44). Não se chama "Saguão": esse nome já
+// é o saguão DENTRO da sala ("🚪 Saguão — aguardando jogadores").
+// Salas contra a IA e Quiz solo NÃO entram: hoje elas aparecem por engano
+// nas listas por jogo (o filtro antigo não as excluía) — o mesmo conserto
+// vale para as listas por jogo (gameV). Placar livre também não: não há
+// partida para entrar, só placar.
+function isOpenRoom(r){
+ return !!r&&r.status!=='done'&&!r.private&&!r.grp&&!r.s?.ai&&!r.s?.solo&&r.g!=='livre'}
+function openRooms(){
+ return Object.entries(rooms).filter(([,r])=>isOpenRoom(r)).sort((a,b)=>(b[1].created||0)-(a[1].created||0)).slice(0,20)}
+// v48: tempo relativo curto ("há 5 min"). O render() só reconstrói quando
+// os dados mudam, então o texto atualiza quando alguma sala muda — não é
+// um relógio ao vivo, e está tudo bem assim.
+function relTime(ts){
+ if(!ts)return '';
+ const m=Math.max(0,Math.floor((Date.now()-ts)/6e4));
+ if(m<1)return 'agora mesmo';
+ if(m<60)return 'há '+m+' min';
+ const h=Math.floor(m/60);
+ if(h<24)return 'há '+h+' h';
+ return 'há '+Math.floor(h/24)+' d'}
+function lobbyHomeV(){
+ const rows=openRooms().map(([id,r])=>{
+  const m=GAME_META[r.g]||{emoji:'🎲',nome:r.g};
+  const n=Object.keys(r.players||{}).length;
+  const host=U[r.host]?.name||r.host||'—';
+  const waiting=r.status==='lobby';
+  const seated=roomSeatedKeys(r).includes(me.k);
+  // Quem já está jogando (ou a sala está aguardando) entra direto. Sala
+  // em andamento com assentos: o Rafael escolhe na hora de entrar —
+  // assistir, ou entrar na fila para jogar na próxima partida. No Quiz
+  // não há fila nem assentos: entrar é jogar a partir da próxima pergunta.
+  const btns=(waiting||seated)
+   ?`<button data-a="go" data-id="${esc(id)}">Entrar</button>`
+   :SEAT_GAMES.includes(r.g)
+    ?`<button data-a="go" data-id="${esc(id)}">👁️ Assistir</button><button class="ghost" data-a="go-queue" data-id="${esc(id)}">⏳ Entrar na fila</button>`
+    :`<button data-a="go" data-id="${esc(id)}">Entrar</button>`;
+  return `<div class="card"><b>${m.emoji} ${esc(m.nome)} — ${esc(r.name||'Sala')}</b><span>${btns}${r.host===me.k||me.role==='admin'?` <button class="ghost" data-a="del" data-id="${esc(id)}">Apagar</button>`:''}</span><small>${waiting?'🟢 Aguardando jogadores':'▶️ Em andamento'} · ${n}/${maxSeats(r.g)} jogador(es) · host ${esc(host)}${r.host===me.k?' (você)':''} · aberta ${relTime(r.created)}</small></div>`}).join('');
+ return `<h2>🟢 Salas abertas</h2><div class="open-rooms">${rows||'<p class="mut">Nenhuma sala aberta agora. Crie a primeira!</p>'}</div>`}
 function homeV(){
  const n=new Date(),y=n.getFullYear(),d=t=>Math.max(0,Math.ceil((t-n)/864e5));
  const cards=Object.entries(GAMES).map(([k,g])=>{const m=GAME_META[k]||{emoji:'🎄',grad:'linear-gradient(135deg,#1c4a34,#123524)',nome:g[0],desc:'',tipo:g[1],jog:''};
   return `<article class="game-card" style="background:${m.grad}"><div class="game-emoji" aria-hidden="true">${m.emoji}</div><h3>${esc(m.nome)}</h3><p>${esc(m.desc)}</p><p class="game-tags"><span>${esc(m.tipo)}</span><span>${esc(m.jog)}</span></p><span class="game-actions"><button data-a="game" data-g="${esc(k)}">Jogar</button><button class="ghost" data-a="rules" data-g="${esc(k)}">Regras</button></span></article>`}).join('');
  // v17: a lista de salas saiu daqui — cada jogo tem a sua página, com as
  // salas só dele. O portfólio continua sendo a única entrada.
+ // v48: o saguão de salas abertas voltou ao topo do portfólio (pedido do
+ // Rafael) — compacto, com rolagem interna, sem recriar a poluição da v17.
  return `<div class="count">🎄 Natal em <b>${d(new Date(y,11,25))}</b> dia(s)<br>🎆 Ano Novo em <b>${d(new Date(y+1,0,1))}</b> dia(s)</div>
+ ${lobbyHomeV()}
  <h2>Jogos</h2><div class="games-grid">${cards}</div>
  <div class="card"><b>🔐 Entrar com código</b><span><button class="gold" data-a="join-code">Entrar com código</button></span><small>Tem o código de uma sala privada? Digite o código de 6 letras para entrar.</small></div>`;
 }
 // --- Página do jogo (v17): uma página por jogo, com as salas só dele ---
 // Salas de grupo só aparecem para quem é membro do grupo; salas públicas
 // aparecem para todos. Salas privadas nunca aparecem (só com o código).
+// v48: salas contra a IA e Quiz solo não aparecem mais aqui (o filtro
+// antigo deixava passar: uma sala "Truco contra a IA" ou um "Quiz solo"
+// aparecia na lista "Salas abertas" do jogo). Salas de grupo seguem
+// aparecendo para membros e encerradas seguem com "Ver" — só o furo
+// da IA/solo foi fechado; o filtro estrito do saguão (sem grupo, sem
+// encerrada, sem placar livre) vive no isOpenRoom, não aqui.
 function gameV(g){
  const m=GAME_META[g];
  if(!m)return homeV();
- const list=Object.entries(rooms).filter(([id,r])=>r.g===g&&!r.private&&(!r.grp||G[r.grp]?.members?.[me.k])).sort((a,b)=>(b[1].created||0)-(a[1].created||0));
+ const list=Object.entries(rooms).filter(([id,r])=>r.g===g&&!r.private&&!r.s?.ai&&!r.s?.solo&&(!r.grp||G[r.grp]?.members?.[me.k])).sort((a,b)=>(b[1].created||0)-(a[1].created||0));
  const rows=list.map(([id,r])=>
   `<div class="card"><b>${esc(r.name)}</b><span><button data-a="go" data-id="${esc(id)}">${r.status==='done'?'Ver':'Entrar'}</button><button class="ghost" data-a="copy-link" data-id="${esc(id)}">🔗</button>${r.host===me.k||me.role==='admin'?`<button class="ghost" data-a="del" data-id="${esc(id)}">Apagar</button>`:''}</span>
   <small>${r.status==='done'?'encerrada':'aberta'}, ${Object.keys(r.players||{}).length} jogador(es), host ${esc(r.host)}${r.grp&&G[r.grp]?', grupo '+esc(G[r.grp].name):''}</small></div>`).join('');
@@ -1576,7 +1637,12 @@ function roomV(r){
   r.s=ns}
  const s=r.s||{},kind=GAMES[r.g][1],done=r.status==='done';
  const isHost=r.host===me.k||me.role==='admin';
- let h=`<div class="room-head"><button class="ghost" data-a="back">Voltar aos jogos</button><h2>${esc(r.name)}</h2></div>`;
+ // v48: botão de mesa/tabuleiro em tela cheia — só com a partida em
+ // andamento e com mesa/tabuleiro (jogos de carta, Dominó, tabuleiro e
+ // Velha). No saguão ainda não há mesa; Placar livre e Quiz não têm
+ // mesa/tabuleiro para ampliar.
+ const showFullBtn=r.status==='open'&&kind!=='placar'&&kind!=='quiz';
+ let h=`<div class="room-head"><button class="ghost" data-a="back">Voltar aos jogos</button><h2>${esc(r.name)}</h2>${showFullBtn?`<button class="ghost table-full-btn" data-a="table-full">${TABLE_FULL?'✕ Fechar tela cheia':'⛶ Tela cheia'}</button>`:''}</div>`;
  if(r.private)h+=`<p><span class="code-chip">🔐 Sala privada · Código: ${esc(r.code||'')} ${isHost?`<button class="ghost" data-a="copy-code" data-code="${esc(r.code||'')}">Copiar código</button>`:''} <button class="ghost" data-a="copy-link" data-id="${esc(rid||'')}">🔗 Copiar link</button></span></p>`;
  else h+=`<p class="invite-line"><button class="ghost" data-a="copy-link" data-id="${esc(rid||'')}">🔗 Copiar link da sala</button></p>`;
  if(done)h+=`<div class="count">Partida encerrada: ${r.winner==='empate'?'deu empate!':'venceu <b>'+esc(P[r.winner]||r.winner)+'</b> 🏆'}</div>`;
@@ -2387,6 +2453,19 @@ function helpDrawer(g,inner){
 let NAVAL_OWN_OPEN=false;
 try{NAVAL_OWN_OPEN=localStorage.getItem('nz-naval-own')==='1'}catch(e){}
 function navalOwnSet(open){NAVAL_OWN_OPEN=!!open;try{localStorage.setItem('nz-naval-own',NAVAL_OWN_OPEN?'1':'0')}catch(e){}}
+// v48: mesa/tabuleiro em tela cheia — estado SÓ local (como NAVAL_OWN_OPEN),
+// nunca vai para o Firebase. A classe vive no #view: o render não recria
+// o #view, então ela sobrevive aos renders do Firebase; entrar/sair NÃO
+// chama render(), então a compensação de rolagem da v44 não dispara — e,
+// com a tela cheia ligada, o render pula a compensação, porque o tabuleiro
+// vive dentro do overlay fixo e a janela atrás não rola.
+let TABLE_FULL=false;
+function tableFullSet(on){
+ TABLE_FULL=!!on;
+ const v=document.querySelector('#view');
+ if(v)v.classList.toggle('table-full',TABLE_FULL);
+ const b=document.querySelector('#view .table-full-btn');
+ if(b)b.textContent=TABLE_FULL?'✕ Fechar tela cheia':'⛶ Tela cheia'}
 // --- Cartas com cara de carta de verdade ---
 const UNO_SYM={S:'⊘',Rev:'↺','+2':'+2'};
 const UNO_COLOR_NAME={R:'Vermelho',G:'Verde',B:'Azul',Y:'Amarelo'};
@@ -2396,23 +2475,43 @@ function unoCardHTML(c){
  if(c==='W4')return `<span class="uno-corner">+4</span><span class="uno-oval wild"><i></i><i></i><i></i><i></i></span><span class="uno-corner b">+4</span>`;
  const sym=unoSymText(c);
  return `<span class="uno-corner">${esc(sym)}</span><span class="uno-oval">${esc(sym)}</span><span class="uno-corner b">${esc(sym)}</span>`}
-// v47: figura ilustrada nas cartas J/Q/K (referência TrucoON: figuras de
-// corpo inteiro). Só exibição — o mapeamento J/Q/K/A continua só no Truco
-// e a ordem Valete > Dama não muda. Retrato simples em SVG: coroa dourada,
-// rosto, barba no Rei, cabelo na Dama; manto vermelho nos naipes vermelhos
-// e escuro nos pretos; o naipe aparece pequeno no peito. O canto continua
-// com a letra + o naipe, e as demais cartas seguem com o naipe gigante.
+// v48: figuras J/Q/K redesenhadas (o print do Rafael na v47 mostrava um
+// borrão escuro: manto #123524 quase preto dominando a carta, rosto pequeno
+// escondido atrás do cabelo e da coroa, canto Q enorme por cima). Só
+// exibição — o mapeamento J/Q/K/A continua só no Truco e a ordem Valete >
+// Dama não muda. Retrato em SVG (viewBox 0 0 40 56, mesmas medidas do CSS):
+// rosto GRANDE e claro no centro, cabelo ATRÁS do rosto (nunca por cima),
+// coroa dourada acima do cabelo, manto VIVO (vermelho nos naipes vermelhos,
+// azul-royal nos pretos — nada de quase-preto), barba branca do Rei ABAIXO
+// da boca, e o naipe num medalhão branco no peito, legível. J jovem (faixa
+// dourada, cabelo curto), Q dama (cabelo longo nas laterais, coroa de 3
+// pontas), K rei (barba branca, coroa alta com joia).
 function stdFigureHTML(rank,suit){
  const red=suit==='H'||suit==='D';
- const mantle=red?'#b3243b':'#123524';
- const hair=rank==='Q'?'<path d="M11 22 Q9 10 20 8 Q31 10 29 22 L26.5 22 Q28 13 20 12 Q12 13 13.5 22 Z" fill="#6b4a2b"/>':'';
- const beard=rank==='K'?'<path d="M12.5 25 Q20 40 27.5 25 Q27.5 33 20 35.5 Q12.5 33 12.5 25 Z" fill="#7a5c2e"/>':'';
- const crown=rank==='J'
-  ?'<path d="M12 13 L20 5 L28 13 L26 15 L20 10 L14 15 Z" fill="#f2c14e" stroke="#d9a62e" stroke-width=".8"/>'
-  :'<path d="M12 12 L14 2 L18 8 L20 1 L22 8 L26 2 L28 12 Z" fill="#f2c14e" stroke="#d9a62e" stroke-width=".8"/>';
- const smile=rank==='K'?'':'<path d="M17 27.5 Q20 29.5 23 27.5" stroke="#7a4a21" stroke-width="1.2" fill="none" stroke-linecap="round"/>';
+ const mantle=red?'#b3243b':'#2b6cb0';
+ const suitCol=red?'#b3243b':'#222';
+ const hairCol=rank==='K'?'#cfcfcf':rank==='Q'?'#8a5a2b':'#6b4a2b';
  const sym=SUIT_SYM[suit]||'';
- return `<svg class="std-figure" viewBox="0 0 40 56" aria-hidden="true"><path d="M6 56 L10 36 Q20 29 30 36 L34 56 Z" fill="${mantle}"/><circle cx="20" cy="22" r="9.5" fill="#f6c89f"/>${hair}${beard}${crown}<circle cx="16.2" cy="21" r="1.3" fill="#222"/><circle cx="23.8" cy="21" r="1.3" fill="#222"/>${smile}<text x="20" y="52" text-anchor="middle" font-size="12" fill="rgba(255,255,255,.92)">${sym}</text></svg>`}
+ // Cabelo de fundo: capa atrás do rosto — aparece no topo e nas laterais,
+ // o rosto cobre o meio (nunca esconde os olhos nem a boca).
+ const hairBack=`<path d="M8 22 Q7 5 20 4 Q33 5 32 22 Q30 11 20 10 Q10 11 8 22 Z" fill="${hairCol}"/>`;
+ // Q: mechas longas nas laterais, fora do rosto (o rosto vai de x≈9 a 31).
+ const locks=rank==='Q'
+  ?'<path d="M4 13 Q3 30 6.5 38 Q9.5 33 9.5 15 Z" fill="#8a5a2b"/><path d="M36 13 Q37 30 33.5 38 Q30.5 33 30.5 15 Z" fill="#8a5a2b"/>':'';
+ // K: tufos cinzentos nas laterais + barba branca abaixo da boca (a boca
+ // fica em y≈26 e a barba começa em y≈26 nas laterais, com o topo em y≈33
+ // no meio — a boca continua visível).
+ const sideTufts=rank==='K'
+  ?'<path d="M8.5 13 Q7 22 9 27 Q11.5 22 11 14 Z" fill="#cfcfcf"/><path d="M31.5 13 Q33 22 31 27 Q28.5 22 29 14 Z" fill="#cfcfcf"/>':'';
+ const beard=rank==='K'
+  ?'<path d="M13 26 Q13 43 20 45 Q27 43 27 26 Q25 33 20 33 Q15 33 13 26 Z" fill="#f5f5f5" stroke="#d9d9d9" stroke-width=".7"/>':'';
+ const crown=rank==='J'
+  ?'<path d="M10 11 L20 3.5 L30 11 L28 12.5 L12 12.5 Z" fill="#f2c14e" stroke="#d9a62e" stroke-width=".8"/>'
+  :rank==='Q'
+  ?'<path d="M11 9 L13 1 L17 6 L20 0.5 L23 6 L27 1 L29 9 Z" fill="#f2c14e" stroke="#d9a62e" stroke-width=".8"/><circle cx="20" cy="5.5" r="1.1" fill="#b3243b"/>'
+  :'<path d="M10 9 L13 0.5 L17.5 6 L20 0 L22.5 6 L27 0.5 L30 9 Z" fill="#f2c14e" stroke="#d9a62e" stroke-width=".8"/><circle cx="20" cy="5" r="1.2" fill="#b3243b"/>';
+ const smile=rank==='K'?'':'<path d="M17 26.5 Q20 28.5 23 26.5" stroke="#7a4a21" stroke-width="1.2" fill="none" stroke-linecap="round"/>';
+ return `<svg class="std-figure" viewBox="0 0 40 56" aria-hidden="true"><path d="M5 56 L9 38 Q20 31 31 38 L35 56 Z" fill="${mantle}"/><path d="M13 38 Q20 33.5 27 38" stroke="#f2c14e" stroke-width="1" fill="none" opacity=".8"/>${hairBack}<circle cx="20" cy="21" r="11" fill="#f6c89f"/><circle cx="14.5" cy="25" r="1.3" fill="#e8907c" opacity=".55"/><circle cx="25.5" cy="25" r="1.3" fill="#e8907c" opacity=".55"/>${locks}${sideTufts}${beard}${crown}<circle cx="16" cy="20" r="1.4" fill="#222"/><circle cx="24" cy="20" r="1.4" fill="#222"/>${smile}<circle cx="20" cy="48" r="6.5" fill="#fff" stroke="rgba(0,0,0,.14)" stroke-width=".5"/><text x="20" y="52" text-anchor="middle" font-size="11" fill="${suitCol}">${sym}</text></svg>`}
 function stdCardHTML(c,rankFn){
  if(c==='JK')return `<span class="std-corner">🃏</span><span class="std-center">🃏</span><span class="std-corner b">🃏</span>`;
  const r=rankFn?rankFn(c):cardRank(c),sym=SUIT_SYM[cardSuit(c)];
@@ -2810,17 +2909,41 @@ function llName(c){return LL[c]?.n||c}
 function llLabel(c){return LL[c]?LL[c].v+' '+LL[c].n:c}
 function loveV(r){
  const s=r.s,my=seatOf(r),isTurn=my&&s.turn===my&&r.status!=='done';
+ // v48: os descartes são cartas DE VERDADE na mesa (antes eram etiquetas
+ // de texto "ll-chip"). Cada pilha fica na linha do jogador que jogou, com
+ // o nome e as marcas dele (vez, Aia, eliminado, carta na mão). A carta
+ // ENCOLHE conforme a pilha cresce (3 faixas: até 3, até 6, 7+) e o leque
+ // sobrepõe as cartas, para a pilha caber na mesa sem cobrir nada — a
+ // carta mais recente fica sempre por cima e visível, e o total aparece
+ // no selo ×N. Tocar na pilha (ou no botão "Ver descartes") abre a tela
+ // cheia com as cartas grandes.
  const rows=seatList(s).map(x=>{
   const alive=s.alive?.[x]!==false;
-  const chips=(s.discards?.[x]||[]).length?(s.discards[x]||[]).map((c,ci)=>`<span class="ll-chip lv${(LL[c]||{}).v||''}${LAST_PLAY&&LAST_PLAY.key==='love:'+x&&ci===s.discards[x].length-1?' last-play':''}">${esc(llLabel(c))}</span>`).join(' '):'<span class="mut">—</span>';
-  return `<div class="ll-row${alive?'':' ll-dead'}${x===s.turn?' ll-turn-row':''}"><span class="ll-who"><b>${esc(seatName(r,x))}</b>${x===s.turn?'<span class="ll-turn">● vez</span>':''}${s.prot?.[x]?'<span class="ll-prot">🛡️ Aia</span>':''}${alive?'':'<span class="ll-dead-tag">eliminado</span>'}${alive?'<span class="ll-hand">🃏 1 carta</span>':''}</span><span class="ll-disc">${chips}</span></div>`}).join('');
+  const cards=s.discards?.[x]||[];
+  const tier=cards.length<=3?1:cards.length<=6?2:3;
+  const pile=cards.length?`<span class="ll-pile ll-pile-t${tier}" data-a="love-discards" title="Toque para ver os descartes em tela cheia">${cards.map((c,ci)=>`<span class="pcard love-card lv${(LL[c]||{}).v||''}${LAST_PLAY&&LAST_PLAY.key==='love:'+x&&ci===cards.length-1?' last-play':''}">${loveCardHTML(c)}</span>`).join('')}</span>`:'<span class="mut">—</span>';
+  return `<div class="ll-row${alive?'':' ll-dead'}${x===s.turn?' ll-turn-row':''}"><span class="ll-who"><b>${esc(seatName(r,x))}</b>${x===s.turn?'<span class="ll-turn">● vez</span>':''}${s.prot?.[x]?'<span class="ll-prot">🛡️ Aia</span>':''}${alive?'':'<span class="ll-dead-tag">eliminado</span>'}${alive?'<span class="ll-hand">🃏 1 carta</span>':''}${cards.length?`<span class="ll-count">×${cards.length}</span>`:''}</span>${pile}</div>`}).join('');
  // v36: a faixa "Últimas cartas" vive DENTRO da mesa (como no Truco).
  // v47: o monte também aparece como pilha de versos na mesa.
  const deckStack=`<span class="deck-stack" title="Monte — ${s.deck.length} cartas">${cardBackHTML('mini')}${cardBackHTML('mini')}${cardBackHTML('mini')}<b>${s.deck.length}</b></span>`;
- const table=`<div class="table-area card-table">${cornerSeatsHTML(r)}<div class="felt">${turnPillHTML(r)}${dealGhostsHTML(r)}<div class="felt-top">${deckStack}${scorePanel('loveletter',`🃏 Monte ${s.deck.length}`,`<p><b>Monte:</b> ${s.deck.length} carta(s)</p><p><b>Oculta:</b> 1 carta fora do jogo</p>`)}</div><p class="mut">Descartes de cada jogador:</p>${rows}${lastCardsHTML(r)}</div></div>`;
+ const table=`<div class="table-area card-table">${cornerSeatsHTML(r)}<div class="felt">${turnPillHTML(r)}${dealGhostsHTML(r)}<div class="felt-top">${deckStack}${scorePanel('loveletter',`🃏 Monte ${s.deck.length}`,`<p><b>Monte:</b> ${s.deck.length} carta(s)</p><p><b>Oculta:</b> 1 carta fora do jogo</p>`)}</div><p class="mut">Descartes de cada jogador: <button class="ghost" data-a="love-discards">🔍 Ver descartes</button></p>${rows}${lastCardsHTML(r)}</div></div>`;
  const peek=(s.peek&&s.peek.by===my)?`<p class="peek-banner">🔍 Você espiou com o Padre: <b>${esc(llLabel(s.peek.card))}</b> na mão de ${esc(seatName(r,s.peek.target))}.</p>`:'';
  const hand=`<p class="hand-label">${isTurn?'Sua vez — toque numa carta para ver a ação dela e jogar.':'Aguarde sua vez — toque numa carta para ver a ação dela.'}</p>`+peek+handHTML(r,my,{love:true,act:'love-preview',disabled:false})+helpDrawer('loveletter',[hintFor(r)?`<p>${esc(hintFor(r))}</p>`:'','<p>Na sua vez, compre 1 e jogue 1 seguindo o efeito. Você escolhe o alvo entre os jogadores vivos — quem está protegido pela Aia não pode ser alvo. Toque numa carta para ver a ação dela antes de jogar.</p>']);
  return {table,hand}}
+// v48: corpo do modal de descartes em tela cheia — todas as cartas jogadas,
+// por jogador, GRANDES (tamanho da mão: 88×128, com número, nome e efeito),
+// na ordem em que foram jogadas. Só leitura: não joga nem muda nada.
+function loveDiscardsDlgHTML(r){
+ const s=r.s||{};
+ const secs=seatList(s).map(x=>{
+  const cards=s.discards?.[x]||[];
+  const alive=s.alive?.[x]!==false;
+  const head=`<h3>${esc(seatName(r,x))}${x===s.turn?' ● vez':''}${s.prot?.[x]?' 🛡️ Aia':''}${alive?'':' (eliminado)'}</h3>`;
+  const body=cards.length
+   ?`<div class="love-full-grid">${cards.map(c=>{const m=LL[c]||{n:c,v:'?'};return `<span class="pcard love-card lv${m.v}">${loveCardHTML(c)}</span>`}).join('')}</div>`
+   :'<p class="mut">Nenhuma carta jogada ainda.</p>';
+  return head+body}).join('');
+ return `<div class="love-discards-full">${secs||'<p class="mut">Nenhum descarte ainda.</p>'}</div>`}
 function loveEndRound(s,winnerSeat,reason){
  s.pts[winnerSeat]=(s.pts[winnerSeat]||0)+1;s.log=reason;
  if(s.pts[winnerSeat]>=4)return matchEnd(s,winnerSeat);
@@ -4500,7 +4623,7 @@ function lastCardsHTML(r){
   const nm=esc(seatName(r,e.who)||'—');
   let vis='';
   if(e.kind==='uno'){const c=e.card;vis=`<span class="pcard uno-card uno-${c[0]==='W'?'W':c[0]} mini">${unoCardHTML(c)}</span>`}
-  else if(e.kind==='love'){vis=`<span class="ll-chip lv${(LL[e.card]||{}).v||''}">${esc(llLabel(e.card))}</span>`}
+  else if(e.kind==='love'){vis=`<span class="pcard love-card lv${(LL[e.card]||{}).v||''} mini">${loveCardHTML(e.card)}</span>`}
   else{vis=`<span class="pcard std-card ${cardCls(e.card)} mini">${stdCardHTML(e.card,r.g==='truco'?trucoRank:undefined)}</span>`}
   return `<span class="last-card">${vis}<small>${nm}</small></span>`}).join('');
  return `<div class="last-cards"><b>🃏 Últimas cartas:</b>${items}</div>`}
@@ -4937,6 +5060,17 @@ document.addEventListener('click',async e=>{
    // verifica de novo). lastPage lembra de onde a sala foi aberta.
    if(gamePage)lastPage={game:gamePage};else if(groupPage)lastPage={group:groupPage};else lastPage=null;
    await joinRoom(id);return}
+  case'go-queue':{const x=rooms[id];if(!x)return;
+   // v48: entrar numa sala em andamento e já ficar na fila — o Rafael
+   // escolhe na hora de entrar: assistir (botão "Assistir", que é o 'go'
+   // normal) ou entrar na fila (este botão). O joinRoom entra como
+   // espectador (não toma assento no meio da partida) e o queueJoin põe
+   // na fila; quem já está jogando não entra na fila (trava do queueJoin).
+   // Se a sala sumiu, encheu ou é de grupo sem membro, o joinRoom avisa
+   // com toast e a fila nem é tentada.
+   if(gamePage)lastPage={game:gamePage};else if(groupPage)lastPage={group:groupPage};else lastPage=null;
+   if(await joinRoom(id)==='ok')await queueJoin();return}
+  case'table-full':{if(!rid)return;tableFullSet(!TABLE_FULL);return}
   case'copy-link':{const id2=el.dataset.id||rid;if(!id2)return;const link=inviteLinkFor(id2);try{await navigator.clipboard.writeText(link);toast('Link copiado! Cole no WhatsApp.','ok')}catch(x){toast('Link: '+link,'ok')}return}
   case'queue-join':return queueJoin();
   case'queue-leave':return queueLeave();
@@ -5044,6 +5178,17 @@ document.addEventListener('click',async e=>{
    await afterHumanCard(r,s);return}
   case'uno-pass':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my||!s.drew)return;
    s.drew=false;delete s.drewCard;s.turn=nextSeat(s,my);await afterHumanCard(r,s);return}
+  case'love-discards':{
+   // v48: descartes do Love Letter em TELA CHEIA — cartas grandes, por
+   // jogador. O modal usa o showDlg do app (nunca prompt/alert/confirm) e
+   // a classe 'full' deixa o diálogo quase em tela cheia; a classe sai
+   // quando o modal fecha, para os outros modais não herdarem o tamanho.
+   // Só leitura: não joga carta nem muda o estado.
+   if(!r||r.status==='done')return;
+   const dlg=$('#appDlg');if(dlg)dlg.classList.add('full');
+   await showDlg('🃏 Descartes jogados',loveDiscardsDlgHTML(r),[{v:'ok',label:'Fechar',cls:'gold'}]);
+   if(dlg)dlg.classList.remove('full');
+   return}
   case'love-preview':{
    // Tocar numa carta do Love Letter mostra o que ela faz; só joga ao confirmar.
    if(!r||r.status==='done')return;const s0=clone(r.s),my=seatOf(r);if(!my)return;

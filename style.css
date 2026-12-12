@@ -50,6 +50,11 @@ nav button.on{background:var(--gold);color:var(--ink)}
 /* portfólio em cards */
 .games-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin:8px 0 18px}
 .games-grid>*{min-width:0}
+/* v48: saguão de salas abertas no portfólio — altura máxima com rolagem
+   interna, para a grade de jogos não pular quando salas abrem/fecham. */
+.open-rooms{max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.open-rooms .card{margin:0}
+.open-rooms .mut{margin:4px 0}
 .game-card{min-width:0}
 .game-card>*{min-width:0}
 .game-actions button{min-width:0}
@@ -133,8 +138,10 @@ abaixo da carta, na célula (nunca por cima do valor — lição da v24). */
 .pcard:disabled{opacity:.55}
 /* carta de baralho branca, com naipe grande no centro */
 .std-card{background:linear-gradient(180deg,#fff,#f1f4f1)}
-.std-corner{position:absolute;top:4px;left:6px;display:flex;flex-direction:column;align-items:center;font-size:.95rem;line-height:1.05;font-weight:700}
-.std-corner i{font-style:normal;font-size:1rem}
+/* v48: canto da carta menor — na v47 o índice (.95rem) ficava enorme e
+   escuro por cima da figura, como no print do Rafael. */
+.std-corner{position:absolute;top:4px;left:6px;display:flex;flex-direction:column;align-items:center;font-size:.8rem;line-height:1.05;font-weight:700}
+.std-corner i{font-style:normal;font-size:.85rem}
 .std-corner.b{top:auto;left:auto;bottom:4px;right:6px;transform:rotate(180deg)}
 .std-center{font-size:2.1rem;line-height:1}
 .std-card.mini .std-center{font-size:1.5rem}.std-card.mini .std-corner{font-size:.7rem}
@@ -194,6 +201,42 @@ abaixo da carta, na célula (nunca por cima do valor — lição da v24). */
 .ll-disc{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
 .ll-chip{display:inline-block;padding:2px 8px;border-radius:999px;background:#f2efe6;border:1px solid #d8d2c2;font-size:.8rem;font-weight:700;color:#3a3527}
 .ll-chip.lv1{border-color:#bcaaa4}.ll-chip.lv4{border-color:#7fc89b;background:#e8f5ec}.ll-chip.lv6{border-color:#e07a8a;background:#fdecef}.ll-chip.lv8{border-color:#c9a227;background:#fff3c4}
+/* v48: descartes do Love Letter como cartas de verdade na mesa. A carta
+   encolhe conforme a pilha cresce (3 faixas) e o leque sobrepõe as cartas,
+   para a pilha caber na mesa sem cobrir nada; a mais recente fica por cima
+   e o total aparece no selo ×N. O efeito fica escondido na mesa (só número
+   + nome) — na tela cheia ele aparece. Tocar na pilha abre a tela cheia. */
+.ll-count{color:var(--gold);font-weight:700;font-size:.85rem}
+.ll-pile{display:flex;flex-wrap:nowrap;align-items:flex-start;margin-left:auto;overflow:hidden;max-width:100%;cursor:pointer}
+.ll-pile .love-card{flex:0 0 auto}
+.ll-pile .love-card+.love-card{margin-left:-12px}
+.ll-pile .love-eff{display:none}
+.ll-pile-t1 .love-card{min-width:52px;min-height:72px}
+.ll-pile-t1 .love-num{width:26px;height:26px;font-size:1.05rem}
+.ll-pile-t1 .love-name{font-size:.82rem}
+.ll-pile-t2 .love-card{min-width:44px;min-height:60px}
+.ll-pile-t2 .love-card+.love-card{margin-left:-10px}
+.ll-pile-t2 .love-num{width:22px;height:22px;font-size:.9rem}
+.ll-pile-t2 .love-name{font-size:.72rem}
+.ll-pile-t3 .love-card{min-width:36px;min-height:50px}
+.ll-pile-t3 .love-card+.love-card{margin-left:-8px}
+.ll-pile-t3 .love-num{width:18px;height:18px;font-size:.8rem}
+.ll-pile-t3 .love-name{font-size:.62rem}
+/* v48: "Últimas cartas" do Love Letter também como carta de verdade. */
+.last-cards .love-card{min-width:44px;min-height:60px}
+.last-cards .love-card .love-num{width:22px;height:22px;font-size:.9rem}
+.last-cards .love-card .love-name{font-size:.72rem}
+.last-cards .love-card .love-eff{display:none}
+/* v48: modal de descartes do Love Letter em tela cheia. */
+dialog.full{max-width:96vw;width:96vw;max-height:92vh}
+dialog.full #dlgBody{max-height:76vh;overflow-y:auto}
+.love-discards-full h3{margin:14px 0 6px;color:var(--pine)}
+.love-discards-full h3:first-child{margin-top:0}
+.love-full-grid{display:flex;flex-wrap:wrap;gap:8px}
+.love-full-grid .love-card{min-width:88px;min-height:128px}
+.love-full-grid .love-num{width:38px;height:38px;font-size:1.3rem}
+.love-full-grid .love-name{font-size:1.05rem}
+.love-full-grid .love-eff{font-size:.78rem;line-height:1.25}
 /* v22: cartas do Love Letter maiores e legíveis na mão (nome, valor e
    efeito visíveis no celular); na prévia do modal elas já eram grandes. */
 .hand .love-card{min-width:88px;min-height:128px}
@@ -248,6 +291,27 @@ abaixo da carta, na célula (nunca por cima do valor — lição da v24). */
 .step.on{background:var(--gold);border-color:var(--gold);color:var(--ink)}
 /* layout do jogo: retrato em coluna, paisagem em duas colunas */
 .game-layout{display:flex;flex-direction:column}
+/* v48: mesa/tabuleiro em tela cheia — os MESMOS elementos, maiores. A classe
+   vive no #view (o render não recria o #view, então ela sobrevive aos
+   renders do Firebase) e o estado é só local (TABLE_FULL, nunca no Firebase).
+   O cabeçalho da sala fica grudado no topo com o botão de fechar sempre
+   visível; a mão continua abaixo da mesa e jogável, com rolagem própria. */
+#view.table-full{position:fixed;inset:0;z-index:60;overflow-y:auto;background:var(--pine3);padding:10px 12px 96px}
+#view.table-full .room-head{position:sticky;top:0;z-index:3;background:var(--pine3);padding:8px 0}
+#view.table-full .pcard{min-width:88px;min-height:126px}
+#view.table-full .pcard.mini{min-width:56px;min-height:80px}
+#view.table-full .truco-mesa .pcard{min-width:100px;min-height:142px}
+#view.table-full .std-center .std-figure{width:44px;height:62px}
+#view.table-full .truco-mesa .std-card.mini .std-center .std-figure{width:52px;height:74px}
+#view.table-full .domino{min-width:76px;min-height:132px}
+#view.table-full .dom-train .domino{min-width:120px;min-height:70px}
+#view.table-full .dom-train .domino.cross{min-width:70px;min-height:120px}
+#view.table-full .dom-train .pips,#view.table-full .hand .pips{grid-template-columns:repeat(3,12px);grid-template-rows:repeat(3,12px)}
+#view.table-full .hand .love-card{min-width:104px;min-height:150px}
+#view.table-full .hand .love-card .love-num{width:44px;height:44px;font-size:1.5rem}
+#view.table-full .hand .love-card .love-name{font-size:1.15rem}
+#view.table-full .hand .love-card .love-eff{font-size:.85rem}
+#view.table-full .board{max-width:min(100%,600px)}
 .game-col{min-width:0}
 @media(max-width:559px){.games-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.game-card{padding:14px}.game-actions{flex-direction:column}.game-actions button{flex:none;width:100%}.game-emoji{font-size:2.4rem}.pcard{min-width:64px;min-height:92px;font-size:.95rem}.uno-oval{font-size:1.7rem}.uno-top{min-width:76px;min-height:106px}.domino{min-width:56px;min-height:96px}}
 @media(orientation:landscape) and (max-height:600px){
