@@ -458,6 +458,14 @@ function seatName(r,seat){const k=seatKey(r,seat);if(isAiKey(k))return aiNameFor
 function shortSeatName(r,seat){const nm=seatName(r,seat),k=seatKey(r,seat);return isAiKey(k)?nm:(nm.split(' ')[0]||nm)}
 // v35: mão de onze — 11 a 11 no Truco: a mão vale 3 e não aceita pedido.
 function isMaoDeOnze(s){return teamPts(s,'A')===11&&teamPts(s,'B')===11}
+// v50: escada completa do truco (1→3→6→9→12) e o nome de cada pedido.
+// Os pedidos ALTERNAM entre as duplas: quem pediu truco não pede seis —
+// quem aceitou é quem pode levantar (o Rafael cobrou: a Raposa pedia
+// truco, seis, nove e doze sozinha). s.lastRaiseTeam guarda a dupla do
+// último pedido da mão; aceitar NÃO muda, só um novo pedido muda. Sala
+// antiga sem o campo = nenhum pedido ainda nesta mão.
+function trucoNextStake(v){return v===1?3:v===3?6:v===6?9:12}
+function trucoCallName(v){return v===3?'TRUCO':v===6?'SEIS':v===9?'NOVE':'DOZE'}
 function teamOf(seat){return seat==='p1'||seat==='p3'?'A':'B'}
 function teamSeats(s,team){return seatList(s).filter(x=>teamOf(x)===team)}
 // Pontos da dupla = o valor guardado em cada parceiro (os dois recebem o
@@ -532,6 +540,7 @@ function normalizeState(g,s){
    if(!s.roundWins||typeof s.roundWins!=='object')s.roundWins={};
    seatList(s).forEach(x=>{if(s.roundWins[x]==null)s.roundWins[x]=0});
    if(s.stake==null)s.stake=1;if(s.roundNo==null)s.roundNo=1;if(!s.first)s.first='p1';
+   if(s.lastRaiseTeam!=='A'&&s.lastRaiseTeam!=='B')s.lastRaiseTeam=''; // v50: dupla do último pedido (sala antiga: nenhum)
    if(!s.vira)s.vira='2H';
    break;
   case 'uno':
@@ -1802,7 +1811,7 @@ function initialState(g,mode,level,seatsArg,extra){
  if(g==='truco'){const ranks=[1,2,3,4,5,6,7,10,11,12],d=shuffle(ranks.flatMap(r=>SUITS.map(s=>r+s)));
   dealSeats.forEach(x=>{hands[x]=d.splice(0,3)});const vira=d.pop();
   const table={},roundWins={};dealSeats.forEach(x=>{table[x]='';roundWins[x]=0});
-  return {...base,deck:d,hands,vira,table,roundWins,roundNo:1,stake:1,first:'p1',lastTable:{},trickWins:{}}}
+  return {...base,deck:d,hands,vira,table,roundWins,roundNo:1,stake:1,lastRaiseTeam:'',first:'p1',lastTable:{},trickWins:{}}}
  if(g==='buraco'){const d=stdDeck(true);dealSeats.forEach(x=>{hands[x]=d.splice(0,11)});
   const melds={};dealSeats.forEach(x=>{melds[x]=[]});
   return {...base,deck:d,discard:[d.pop()],hands,melds,drawn:false,reshuffles:0}}
@@ -2184,7 +2193,7 @@ function turnInfo(r){const s=r.s,my=seatOf(r);
  // v27: o flash SÓ toma o lugar da faixa de vez — nunca da faixa de espera
  // nem da de espectador (o teste C da v27 prova isso).
  if(flashActive())return {t:FLASH.text,flash:true};
- if(r.g==='truco'&&s.trucoPending)return {t:`📣 ${seatName(r,s.trucoPending.by)} pediu TRUCO! Vale ${s.trucoPending.value} pontos.`,flash:false};
+ if(r.g==='truco'&&s.trucoPending)return {t:`📣 ${seatName(r,s.trucoPending.by)} pediu ${trucoCallName(s.trucoPending.value)}! Vale ${s.trucoPending.value} pontos.`,flash:false};
  return {t:s.turn===my?'▶️ Sua vez':'⏳ Vez de '+seatName(r,s.turn)+'…',flash:false}}
 function turnText(r){return turnInfo(r).t}
 function turnPillHTML(r){const i=turnInfo(r);if(!i.t)return '';return `<div class="turn-pill${i.flash?' flash':''}">${esc(i.t)}</div>`}
@@ -2681,8 +2690,11 @@ function trucoV(r){
  // v47: o botão continua pequeno (.truco-mini) mas VERDE, cor da mesa; o
  // "Responder" abre o modal de truco com o contexto da rodada (placar,
  // tempo e cartas já jogadas) e a opção de pedir SEIS.
- const next=s.stake===1?3:s.stake===3?6:12;
- const callBtn=(isTurn&&!s.trucoPending&&s.stake<12&&!isMaoDeOnze(s))?`<button class="truco-mini" data-a="truco-call">📣 Truco · vale ${next}</button>`:'';
+ // v50: os pedidos alternam — se a MINHA dupla fez o último pedido, o
+ // botão some: quem pode levantar é quem aceitou, não quem pediu.
+ const next=trucoNextStake(s.stake);
+ const callName=trucoCallName(next).charAt(0)+trucoCallName(next).slice(1).toLowerCase();
+ const callBtn=(isTurn&&!s.trucoPending&&s.stake<12&&!isMaoDeOnze(s)&&s.lastRaiseTeam!==teamOf(my))?`<button class="truco-mini" data-a="truco-call">📣 ${callName} · vale ${next}</button>`:'';
  const respBtns=(s.trucoPending&&my&&teamOf(my)!==teamOf(s.trucoPending.by))?`<button class="truco-mini" data-a="truco-respond">📣 Responder</button><button class="truco-mini" data-a="truco-accept">Aceitar</button><button class="truco-mini ghost" data-a="truco-decline">Correr</button>`:'';
  const hand=`<div class="hand-row">${handHTML(r,my,{disabled:!isTurn||!!s.trucoPending,truco:true})}<span class="hand-side">${callBtn}${respBtns}</span></div>`;
  return {table,hand,bar:''}}
@@ -3959,7 +3971,7 @@ function aiStep(r,s){
   // v35: a IA também pede truco — antes, só respondia ao pedido do humano.
   // O pedido salva o trucoPending e NÃO joga carta: a vez fica com o
   // humano (aceitar/correr), e a IA joga no passo seguinte.
-  if(trucoAiWantsCall(s,seat)){const next=s.stake===1?3:s.stake===3?6:12;s.trucoPending={by:seat,value:next};s.log=aiNameFor(level,seat)+' pediu '+(next===3?'TRUCO':next===6?'SEIS':'DOZE')+'! Vale '+next+'.';return res}
+  if(trucoAiWantsCall(s,seat)){const next=trucoNextStake(s.stake);s.trucoPending={by:seat,value:next};s.lastRaiseTeam=teamOf(seat);s.log=aiNameFor(level,seat)+' pediu '+trucoCallName(next)+'! Vale '+next+'.';return res}
   const act=trucoAiAction(s,seat,level);
   const card=s.hands[seat].splice(act.idx,1)[0];s.table[seat]=card;s.turn=nextSeat(s,seat);trucoResolveRound(s,seat=>seatName(r,seat));
   if(s.phase==='over')return {over:true,winner:s._winner};
@@ -4129,7 +4141,8 @@ function finishCardOrState(r,s){
 // (paga o blefe), corre com mão ruim de verdade e, com mão muito forte,
 // às vezes aumenta (SEIS/NOVE/DOZE) em vez de só aceitar. No 2x2 quem
 // responde é o TIME: a mão do parceiro conta. Regras intactas: mão de
-// onze sem pedido, escada do app, correr entrega 1 ponto ao pedinte.
+// onze sem pedido, escada 1→3→6→9→12 alternando entre as duplas (v50),
+// correr entrega o valor anterior ao pedinte.
 function trucoCardValue(card,vira){const st=trucoStrength(card,vira);return st>=100?11+(st-100):st}
 function trucoHandScore(hand,vira){return (hand||[]).reduce((a,c)=>a+trucoCardValue(c,vira),0)}
 function trucoTricks(s,team){return teamSeats(s,team).reduce((a,x)=>a+(s.roundWins?.[x]||0),0)}
@@ -4143,9 +4156,10 @@ function trucoAiResolve(s){
  // O time responde: melhor mão cheia + 40% da mão do parceiro.
  const scores=teamSeats(s,team).map(x=>trucoHandScore(s.hands[x],s.vira)).sort((a,b)=>b-a);
  let pos=scores[0]+(scores[1]?scores[1]*0.4:0)+6*(trucoTricks(s,team)-trucoTricks(s,opp));
- // Pressão do placar: correr entrega 1 ponto — se isso fecha a partida
- // para o adversário, aceita quase sempre; pedido caro pede cautela.
- if(teamPts(s,opp)>=11)pos+=8;
+ // Pressão do placar: correr entrega o valor anterior (s.stake) — se isso
+ // fecha a partida para o adversário, aceita quase sempre; pedido caro
+ // pede cautela.
+ if(teamPts(s,opp)+s.stake>=12)pos+=8;
  if(teamPts(s,team)+p.value>=12)pos+=3;
  pos-=Math.max(0,p.value-3)*0.7;
  let acceptP,raiseP=0;
@@ -4160,12 +4174,16 @@ function trucoAiResolve(s){
  if(roll<raiseP){
   // Aumenta como o humano no modal SEIS: aceita o valor pedido e levanta
   // para o próximo degrau — a vez de responder passa para o humano.
-  const next=p.value===3?6:p.value===6?9:12;
-  s.stake=p.value;s.trucoPending={by:aiSeat,value:next};
-  s.log=aiNameFor(lv,aiSeat)+' pediu '+(next===6?'SEIS':next===9?'NOVE':'DOZE')+'! Vale '+next+'.';
+  // v50: responder levantando continua legal (é a alternância) e marca
+  // a dupla da IA como a do último pedido.
+  const next=trucoNextStake(p.value);
+  s.stake=p.value;s.trucoPending={by:aiSeat,value:next};s.lastRaiseTeam=team;
+  s.log=aiNameFor(lv,aiSeat)+' pediu '+trucoCallName(next)+'! Vale '+next+'.';
   return}
  if(roll<raiseP+(1-raiseP)*acceptP){s.stake=p.value;delete s.trucoPending;s.log=aiNameFor(lv,aiSeat)+' aceitou o truco! Vale '+p.value+'.';return}
- addPts(s,p.by,1,'truco');s.log=aiNameFor(lv,aiSeat)+' correu do truco! +1 ponto para você.';
+ // v50: correr entrega o valor ANTERIOR ao pedido (s.stake): correu do
+ // truco = 1, do seis = 3, do nove = 6, do doze = 9.
+ addPts(s,p.by,s.stake,'truco');s.log=aiNameFor(lv,aiSeat)+' correu do truco! +'+s.stake+' ponto(s) para você.';
  if(teamPts(s,teamOf(p.by))>=12){s.phase='over';s._winner=p.by;delete s.trucoPending;return}
  Object.assign(s,nextRoundState('truco',s));
  delete s.trucoPending}
@@ -4174,6 +4192,10 @@ function trucoAiResolve(s){
 // blefa de vez em quando. Na mão de onze (11 a 11) não há pedido.
 function trucoAiWantsCall(s,seat){
  if(s.trucoPending||s.stake>=12||isMaoDeOnze(s))return false;
+ // v50: os pedidos alternam — se a dupla da IA fez o último pedido, ela
+ // NÃO levanta de novo: quem pode pedir é quem aceitou. (Antes ela pedia
+ // truco, seis, nove e doze sozinha — o erro que o Rafael viu.)
+ if(s.lastRaiseTeam===teamOf(seat))return false;
  const hand=s.hands[seat]||[];if(!hand.length)return false;
  const lv=s.aiLevel||'medio',pos=trucoPosition(s,seat);
  // Depois de um aceite, não levanta de novo sem mão de verdade.
@@ -4185,8 +4207,8 @@ function trucoAiWantsCall(s,seat){
  else if(pos>=15)p=lv==='facil'?0.07:lv==='dificil'?0.3:0.22;
  else if(pos>=11)p=lv==='facil'?0.03:lv==='dificil'?0.2:0.16; // blefe
  else p=lv==='facil'?0.015:lv==='dificil'?0.12:0.09; // blefe
- const next=s.stake===1?3:s.stake===3?6:12;
- if(next>=12)p*=0.5;else if(next===6)p*=0.8; // blefar caro é mais raro
+ const next=trucoNextStake(s.stake);
+ if(next>=12)p*=0.5;else if(next===9)p*=0.65;else if(next===6)p*=0.8; // blefar caro é mais raro
  if(seatList(s).length>2)p*=0.72; // dupla: os dois não pedem toda hora
  if(teamPts(s,teamOf(seat))+next>=12&&pos>=17)p=Math.min(1,p+0.15); // fechar a partida
  return Math.random()<p}
@@ -5289,13 +5311,17 @@ document.addEventListener('click',async e=>{
     const res=domPlay(s,my,tile,side);if(res.err){toast(res.err,'err');return}await afterHumanCard(r,s,res);return}
    return}
   case'truco-call':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my)return;
-   const next=s.stake===1?3:s.stake===3?6:12;
+   // v50: mesma regra da IA — os pedidos alternam; quem pediu não levanta
+   // de novo, quem aceitou é quem pode pedir o próximo degrau.
+   if(s.trucoPending||s.stake>=12||isMaoDeOnze(s)||s.lastRaiseTeam===teamOf(my))return;
+   const next=trucoNextStake(s.stake);
+   s.lastRaiseTeam=teamOf(my);
    // v16: salva o pedido primeiro e agenda a resposta da IA — antes, a
    // resposta vinha no mesmo save e aparecia do nada.
    if(s.ai){s.trucoPending={by:my,value:next};await R().update(stateUpdate({s}));scheduleAi(r,s);return}
    s.trucoPending={by:my,value:next};await R().update(stateUpdate({s}));return}
   case'truco-accept':{if(!r)return;const s=clone(r.s);if(!s.trucoPending)return;s.stake=s.trucoPending.value;delete s.trucoPending;await R().update(stateUpdate({s}));toast('Truco aceito! Vale '+s.stake+'.','ok');return}
-  case'truco-decline':{if(!r)return;const s=clone(r.s);if(!s.trucoPending)return;const by=s.trucoPending.by;addPts(s,by,1,'truco');delete s.trucoPending;
+  case'truco-decline':{if(!r)return;const s=clone(r.s);if(!s.trucoPending)return;const by=s.trucoPending.by;addPts(s,by,s.stake,'truco');delete s.trucoPending;
    if(teamPts(s,teamOf(by))>=12){await R().update(stateUpdate(finishCard(r,s,by)));return}
    Object.assign(s,nextRoundState('truco',s));await R().update(stateUpdate({s}));return}
   // v47: responder ao truco com contexto — o modal mostra o placar, o
@@ -5305,18 +5331,20 @@ document.addEventListener('click',async e=>{
   // no pedido normal. Não há temporizador: "sem limite".
   case'truco-respond':{if(!r||r.status==='done')return;const s=clone(r.s);if(!s.trucoPending)return;
    const p=s.trucoPending;
-   const next=p.value===1?3:p.value===3?6:p.value===6?9:12;
+   const next=trucoNextStake(p.value);
    const canRaise=p.value<12;
    const pts=seatList(s).length>2?`Dupla A ${teamPts(s,'A')} × ${teamPts(s,'B')} Dupla B`:seatList(s).map(x=>`${shortSeatName(r,x)} ${s.pts?.[x]||0}`).join(' × ');
-   const body=`<p><b>${esc(seatName(r,p.by))}</b> pediu truco — vale <b>${p.value}</b> pontos.</p><p>Placar: ${pts} · Rodada ${s.handNo||1} · Vale ${s.stake} · Meta 12</p><p>Tempo para responder: sem limite.</p><p>Cartas já jogadas nesta rodada:</p><div class="truco-mesa">${trucoMesaHTML(r)}</div>`;
-   const v=await showDlg('📣 Truco!',body,[{v:'decline',label:'🏃 Correr',cls:'ghost'},{v:'accept',label:'✅ Aceitar'},{v:'seis',label:'🔥 SEIS! (vale '+next+')',cls:'gold'}].filter(b=>b.v!=='seis'||canRaise));
+   const body=`<p><b>${esc(seatName(r,p.by))}</b> pediu ${trucoCallName(p.value)} — vale <b>${p.value}</b> pontos.</p><p>Placar: ${pts} · Rodada ${s.handNo||1} · Vale ${s.stake} · Meta 12</p><p>Tempo para responder: sem limite.</p><p>Cartas já jogadas nesta rodada:</p><div class="truco-mesa">${trucoMesaHTML(r)}</div>`;
+   const v=await showDlg('📣 Truco!',body,[{v:'decline',label:'🏃 Correr',cls:'ghost'},{v:'accept',label:'✅ Aceitar'},{v:'seis',label:'🔥 '+trucoCallName(next)+'! (vale '+next+')',cls:'gold'}].filter(b=>b.v!=='seis'||canRaise));
    if(!v)return;
    if(v==='accept'){s.stake=p.value;delete s.trucoPending;await R().update(stateUpdate({s}));toast('Truco aceito! Vale '+s.stake+'.','ok');return}
-   if(v==='decline'){addPts(s,p.by,1,'truco');delete s.trucoPending;if(teamPts(s,teamOf(p.by))>=12){await R().update(stateUpdate(finishCard(r,s,p.by)));return}Object.assign(s,nextRoundState('truco',s));await R().update(stateUpdate({s}));return}
-   s.stake=p.value;s.trucoPending={by:seatOf(r),value:next};
+   if(v==='decline'){addPts(s,p.by,s.stake,'truco');delete s.trucoPending;if(teamPts(s,teamOf(p.by))>=12){await R().update(stateUpdate(finishCard(r,s,p.by)));return}Object.assign(s,nextRoundState('truco',s));await R().update(stateUpdate({s}));return}
+   // v50: levantar respondendo é a alternância — marca a minha dupla
+   // como a do último pedido (a IA não levanta de novo depois de aceitar).
+   s.stake=p.value;s.trucoPending={by:seatOf(r),value:next};s.lastRaiseTeam=teamOf(seatOf(r));
    await R().update(stateUpdate({s}));
    if(s.ai)scheduleAi(r,s);
-   toast('Você pediu SEIS! Vale '+next+'.','ok');return}
+   toast('Você pediu '+trucoCallName(next)+'! Vale '+next+'.','ok');return}
   case'meld-draw':{if(!r||r.status==='done')return;const s=clone(r.s),my=seatOf(r);if(s.turn!==my||s.drawn)return;
    const beforeLen=(s.hands[my]||[]).length;
    const res=meldApply(s,my,{type:'draw',src:el.dataset.src},r.g);
