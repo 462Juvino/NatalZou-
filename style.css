@@ -93,7 +93,10 @@ dialog p{margin:.6em 0}
 #toast.err{border-color:#ff6b81;background:#5a1420}
 #toast.ok{border-color:#7ee2a8;background:#1f5a3a}
 /* cartas e tabuleiros (v9) */
-.hand{display:flex;gap:0;flex-wrap:nowrap;overflow-x:auto;overflow-y:visible;margin:12px 0;padding:10px 4px 16px;align-items:flex-start;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+/* v49: mão mais perto da mesa (margens menores) para mesa + mão
+   caberem juntas na tela — pedido do Rafael no Love Letter, vale
+   para todos os jogos de carta/Dominó. */
+.hand{display:flex;gap:0;flex-wrap:nowrap;overflow-x:auto;overflow-y:visible;margin:6px 0;padding:8px 4px 10px;align-items:flex-start;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 .hand::-webkit-scrollbar{height:6px}.hand::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:99px}
 .hand .pcard,.hand .domino{flex:0 0 auto;scroll-snap-align:center}
 .hand .pcard+.pcard,.hand .domino+.domino{margin-left:-14px}
@@ -189,7 +192,7 @@ abaixo da carta, na célula (nunca por cima do valor — lição da v24). */
 /* Mesa do Love Letter (v12): uma linha por jogador, com descartes em fichas. */
 /* v22: a linha de quem está na vez ganha destaque dourado; quem está vivo
    mostra a carta na mão — vivo, protegido e vez saltam aos olhos. */
-.ll-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid #e4e9e4;border-radius:8px}
+.ll-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:5px 8px;border-bottom:1px solid #e4e9e4;border-radius:8px}
 .ll-row.ll-turn-row{background:rgba(242,193,78,.2);border:1px solid var(--gold)}
 .ll-row:last-child{border-bottom:none}
 .ll-row.ll-dead{opacity:.55}
@@ -237,12 +240,15 @@ dialog.full #dlgBody{max-height:76vh;overflow-y:auto}
 .love-full-grid .love-num{width:38px;height:38px;font-size:1.3rem}
 .love-full-grid .love-name{font-size:1.05rem}
 .love-full-grid .love-eff{font-size:.78rem;line-height:1.25}
-/* v22: cartas do Love Letter maiores e legíveis na mão (nome, valor e
-   efeito visíveis no celular); na prévia do modal elas já eram grandes. */
-.hand .love-card{min-width:88px;min-height:128px}
-.hand .love-card .love-num{width:38px;height:38px;font-size:1.3rem}
-.hand .love-card .love-name{font-size:1.05rem}
-.hand .love-card .love-eff{font-size:.78rem;line-height:1.25}
+/* v22: cartas do Love Letter legíveis na mão (nome, valor e efeito
+   visíveis no celular); na prévia do modal elas já eram grandes.
+   v49: o Rafael pediu as cartas da mão MENORES e mais perto da mesa
+   para ver mesa + mão juntas (88x128 -> 80x116; o efeito continua
+   legível e a prévia/modal seguem grandes). */
+.hand .love-card{min-width:80px;min-height:116px}
+.hand .love-card .love-num{width:34px;height:34px;font-size:1.2rem}
+.hand .love-card .love-name{font-size:1rem}
+.hand .love-card .love-eff{font-size:.76rem;line-height:1.25}
 /* v22: gavetas de ajuda ("💡 Como jogar") — fechadas por padrão; o estado
    aberto/fechado é lembrado por jogo e reaplicado a cada render. */
 .help-drawer{margin:6px 0 2px;border:1px solid rgba(242,193,78,.45);border-radius:10px;background:rgba(255,255,255,.05)}
@@ -267,8 +273,8 @@ dialog.full #dlgBody{max-height:76vh;overflow-y:auto}
 .love-preview .love-card{min-width:96px;min-height:132px;pointer-events:none}
 .love-preview p{margin:0}
 .table-area{background:rgba(0,0,0,.22);border-radius:16px;padding:14px;margin:10px 0}
-.score-line{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.score-line b{background:rgba(0,0,0,.25);border-radius:999px;padding:6px 12px}
+.score-line{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.score-line b{background:rgba(0,0,0,.25);border-radius:999px;padding:4px 10px}
 .melds{font-size:.95rem;color:#eef5ef}
 .code-chip{display:inline-flex;gap:8px;align-items:center;background:rgba(0,0,0,.3);border:1px dashed var(--gold);border-radius:999px;padding:6px 12px;font-weight:700;letter-spacing:.12em}
 /* v30: lista de espera e voz na sala */
@@ -286,32 +292,70 @@ dialog.full #dlgBody{max-height:76vh;overflow-y:auto}
 .lock{font-size:.9rem}
 .turn-banner{background:rgba(242,193,78,.18);border:1px solid var(--gold);border-radius:12px;padding:10px 14px;margin:10px 0;font-weight:600}
 .turn-banner.flash{background:rgba(242,193,78,.42)}
-.steps{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}
-.step{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:4px 10px;font-size:.85rem;font-weight:600;color:#cfe3d6}
+.steps{display:flex;gap:5px;flex-wrap:wrap;margin:2px 0 6px}
+.step{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px 8px;font-size:.8rem;font-weight:600;color:#cfe3d6}
 .step.on{background:var(--gold);border-color:var(--gold);color:var(--ink)}
 /* layout do jogo: retrato em coluna, paisagem em duas colunas */
 .game-layout{display:flex;flex-direction:column}
 /* v48: mesa/tabuleiro em tela cheia — os MESMOS elementos, maiores. A classe
    vive no #view (o render não recria o #view, então ela sobrevive aos
    renders do Firebase) e o estado é só local (TABLE_FULL, nunca no Firebase).
-   O cabeçalho da sala fica grudado no topo com o botão de fechar sempre
-   visível; a mão continua abaixo da mesa e jogável, com rolagem própria. */
-#view.table-full{position:fixed;inset:0;z-index:60;overflow-y:auto;background:var(--pine3);padding:10px 12px 96px}
-#view.table-full .room-head{position:sticky;top:0;z-index:3;background:var(--pine3);padding:8px 0}
-#view.table-full .pcard{min-width:88px;min-height:126px}
-#view.table-full .pcard.mini{min-width:56px;min-height:80px}
+   v49 (print do Rafael no Love Letter): a tela cheia vira uma coluna flex
+   da altura da tela — cabeçalho em cima, mesa no meio (rola por dentro se
+   precisar) e a MÃO GRUDADA embaixo, sempre visível e jogável, sem rolar
+   a página. Antes o overlay rolava inteiro e as cartas da mão (ainda
+   ampliadas!) ficavam cortadas abaixo da dobra. Só a MESA cresce: cartas
+   da mão ficam menores/perto da mesa, e as pilhas de descarte, o monte e
+   as miniaturas NÃO incham mais (a regra genérica .pcard da v48 fazia
+   descarte do Love Letter virar 88x126). Blocos secundários da sala
+   (convite, card da IA, fila, voz, regras, log, ajuda) somem na tela
+   cheia para a mesa + mão caberem juntas. */
+#view.table-full{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;overflow:hidden;background:var(--pine3);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+#view.table-full .room-head{flex:none;padding:4px 0}
+/* v49: na tela cheia somem os blocos secundários da sala (convite, card
+   da IA, fila, voz, regras) — mesa + mão são o que importa ali. */
+#view.table-full .room-extra,#view.table-full .ai-card,#view.table-full .queue-card,#view.table-full .voice-card,#view.table-full .room-log,#view.table-full .help-drawer{display:none}
+#view.table-full .game-layout{flex:1;min-height:0}
+#view.table-full .game-col:first-child{flex:1;min-height:0;overflow-y:auto}
+#view.table-full .game-col:last-child{flex:none}
+#view.table-full .action-bar{flex:none;margin:6px 0 0}
+#view.table-full .table-area{margin:6px 0}
+#view.table-full .hand-label{margin-top:4px}
+#view.table-full .hand{margin:4px 0 0;padding-top:8px;padding-bottom:6px}
 #view.table-full .truco-mesa .pcard{min-width:100px;min-height:142px}
-#view.table-full .std-center .std-figure{width:44px;height:62px}
 #view.table-full .truco-mesa .std-card.mini .std-center .std-figure{width:52px;height:74px}
+#view.table-full .uno-pile .pcard{min-width:88px;min-height:126px}
+#view.table-full .hand .pcard{min-width:64px;min-height:92px}
+#view.table-full .hand .love-card{min-width:80px;min-height:116px}
+#view.table-full .hand .love-card .love-num{width:34px;height:34px;font-size:1.2rem}
+#view.table-full .hand .love-card .love-name{font-size:1rem}
+#view.table-full .hand .love-card .love-eff{font-size:.76rem}
 #view.table-full .domino{min-width:76px;min-height:132px}
+#view.table-full .hand .domino{min-width:56px;min-height:96px}
 #view.table-full .dom-train .domino{min-width:120px;min-height:70px}
 #view.table-full .dom-train .domino.cross{min-width:70px;min-height:120px}
-#view.table-full .dom-train .pips,#view.table-full .hand .pips{grid-template-columns:repeat(3,12px);grid-template-rows:repeat(3,12px)}
-#view.table-full .hand .love-card{min-width:104px;min-height:150px}
-#view.table-full .hand .love-card .love-num{width:44px;height:44px;font-size:1.5rem}
-#view.table-full .hand .love-card .love-name{font-size:1.15rem}
-#view.table-full .hand .love-card .love-eff{font-size:.85rem}
-#view.table-full .board{max-width:min(100%,600px)}
+#view.table-full .dom-train .pips{grid-template-columns:repeat(3,12px);grid-template-rows:repeat(3,12px)}
+#view.table-full .board{max-width:min(100%,600px);margin-left:auto;margin-right:auto}
+/* v49: Love Letter na tela cheia compacto — as 4 linhas de descarte são a
+   parte alta da mesa; pilhas um pouco menores e sem a faixa de últimas
+   cartas (os descartes já mostram tudo) para mesa + mão caberem juntas
+   sem rolar nem por dentro. */
+#view.table-full .ll-row{padding:4px 6px}
+#view.table-full .ll-pile-t1 .love-card{min-width:44px;min-height:60px}
+#view.table-full .ll-pile-t2 .love-card{min-width:38px;min-height:52px}
+#view.table-full .ll-pile-t3 .love-card{min-width:32px;min-height:44px}
+#view.table-full .felt .last-cards{display:none}
+/* Paisagem na tela cheia: o layout continua em grade (mesa | mão lado a
+   lado), mas as colunas esticam até a altura da tela e rolam por dentro —
+   nada vaza para fora do overlay. */
+@media(orientation:landscape) and (max-height:600px){
+ #view.table-full .game-layout{align-items:stretch}
+ #view.table-full .game-col:first-child,#view.table-full .game-col:last-child{overflow-y:auto}
+}
+@media(min-width:700px) and (orientation:landscape){
+ #view.table-full .game-layout{align-items:stretch}
+ #view.table-full .game-col:first-child,#view.table-full .game-col:last-child{overflow-y:auto}
+}
 .game-col{min-width:0}
 @media(max-width:559px){.games-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.game-card{padding:14px}.game-actions{flex-direction:column}.game-actions button{flex:none;width:100%}.game-emoji{font-size:2.4rem}.pcard{min-width:64px;min-height:92px;font-size:.95rem}.uno-oval{font-size:1.7rem}.uno-top{min-width:76px;min-height:106px}.domino{min-width:56px;min-height:96px}}
 @media(orientation:landscape) and (max-height:600px){
@@ -633,7 +677,7 @@ button.meld-chip:active{transform:scale(.97)}
 .truco-mesa{display:flex;justify-content:center;align-items:flex-end;gap:12px;flex-wrap:wrap;min-height:140px;padding:10px 0}
 .truco-mesa .pcard{min-width:84px;min-height:120px;font-size:1rem}
 .hand-row{display:flex;align-items:center;gap:8px}
-.hand-row .hand{flex:1;min-width:0;margin:12px 0}
+.hand-row .hand{flex:1;min-width:0;margin:6px 0}
 .hand-side{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
 .truco-mini{min-height:40px;padding:6px 10px;font-size:.85rem;border-radius:999px;white-space:nowrap;background:#1f9d55;color:#fff;border:2px solid #8ac926}
 /* v36: o balão da IA é um item normal do cartão do oponente (ao lado do
@@ -945,26 +989,32 @@ button.meld-chip:active{transform:scale(.97)}
    do app/portfólio não muda. Os jogos de tabuleiro não usam nada disto. */
 .table-area.card-table{position:relative;background:#6b1f4d;border-radius:20px;padding:40px 10px 48px;margin:14px 0;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .card-table .felt{position:relative;background:linear-gradient(180deg,#338a41,#267233);border-radius:16px;padding:46px 12px 48px;box-shadow:inset 0 0 0 3px #1d5c28,inset 0 6px 24px rgba(0,0,0,.3)}
-.felt-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
+.felt-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px}
 .felt-top .score-panel{margin:0}
 /* Pílula de vez sobre a mesa: branca translúcida, centrada no topo do
    feltro; o flash de evento (v27) usa a mesma pílula. */
 .turn-pill{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.92);color:#123524;border-radius:999px;padding:7px 16px;font-weight:700;font-size:.92rem;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 14px rgba(0,0,0,.35);z-index:5}
 .turn-pill.flash{background:#ffe9a8;box-shadow:0 0 0 3px var(--gold),0 4px 14px rgba(0,0,0,.35)}
 /* Assentos nos cantos: a camada cobre a moldura e cada assento é um ponto
-   no canto do feltro; os filhos são posicionados em volta desse ponto. */
+   no canto do feltro; os filhos são posicionados em volta desse ponto.
+   v49: o ponto entra para 24px da borda — o avatar (40px, centrado no
+   ponto) fica TODO dentro da moldura; antes, a 10px, ele vazava 10px
+   para fora e cortava na borda da tela na tela cheia (print do Rafael). */
 .corner-seats{position:absolute;inset:0;z-index:4;pointer-events:none}
 .seat{position:absolute;width:0;height:0}
-.seat-tl{left:10px;top:40px}.seat-tr{right:10px;top:40px}
-.seat-bl{left:10px;bottom:48px}.seat-br{right:10px;bottom:48px}
+.seat-tl{left:24px;top:40px}.seat-tr{right:24px;top:40px}
+.seat-bl{left:24px;bottom:48px}.seat-br{right:24px;bottom:48px}
 .seat-avatar{position:absolute;left:-20px;top:-20px;width:40px;height:40px;border-radius:50%;background:var(--gold);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:1.25rem;font-weight:700;border:3px solid var(--ring,#f2c14e);box-shadow:0 3px 10px rgba(0,0,0,.4)}
 .seat-turn .seat-avatar{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold),0 0 14px rgba(242,193,78,.7)}
 .seat.dead{opacity:.55}
 .seat-badge{position:absolute;right:-4px;bottom:-4px;min-width:18px;height:18px;border-radius:999px;background:#161616;color:#fff;border:2px solid #fff;font-size:.68rem;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 3px}
 .seat-turn-dot{position:absolute;left:-4px;top:-4px;width:16px;height:16px;border-radius:50%;background:var(--gold);color:#5a3d00;font-size:.6rem;display:flex;align-items:center;justify-content:center;font-style:normal}
-.seat-name{position:absolute;max-width:56px;font-size:.72rem;font-weight:700;color:#fff;background:rgba(0,0,0,.45);border-radius:999px;padding:2px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
-.seat-tl .seat-name{left:-10px;top:24px}.seat-tr .seat-name{left:-46px;top:24px}
-.seat-bl .seat-name{left:-10px;top:-40px}.seat-br .seat-name{left:-46px;top:-40px}
+/* v49: selo do nome largo o bastante para "🦊 Raposa 2" caber sem virar
+   "Ra..." (era 56px); os da direita ancoram pela direita para o selo
+   crescer para dentro da mesa, nunca para fora da moldura. */
+.seat-name{position:absolute;max-width:96px;font-size:.72rem;font-weight:700;color:#fff;background:rgba(0,0,0,.45);border-radius:999px;padding:2px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.seat-tl .seat-name{left:-16px;top:24px}.seat-tr .seat-name{left:auto;right:-16px;top:24px}
+.seat-bl .seat-name{left:-16px;top:-40px}.seat-br .seat-name{left:auto;right:-16px;top:-40px}
 /* Leque de versos do adversário (e o balão da IA, que ocupa o lugar dele
    enquanto aparece): ao lado do avatar, para dentro da mesa. */
 .seat-fan{position:absolute;display:flex;align-items:center}
@@ -1040,7 +1090,7 @@ button.meld-chip:active{transform:scale(.97)}
 /* Despoluir a mão: rótulo menor, Organizar como botão-ícone pequeno junto
    à mão, barra de mover compacta. No Truco (3 cartas) não há sobreposição
    e a mão fica centralizada. */
-.hand-label{font-size:.9rem;margin:8px 0 0}
+.hand-label{font-size:.9rem;margin:6px 0 0}
 .organize-mini{min-height:32px;padding:4px 10px;font-size:.8rem;border-radius:999px;vertical-align:middle}
 .move-bar{padding:6px 10px;margin:6px 0}
 .move-bar button{min-height:40px;padding:6px 10px;font-size:.85rem}
@@ -1050,8 +1100,8 @@ button.meld-chip:active{transform:scale(.97)}
    cartas de 70px — 4×70 + 3×6 = 298px, cabe nos 304px úteis de 360px
    (360 − 24 do main − 16 da moldura − 16 do feltro). */
 @media(max-width:559px){
- .table-area.card-table{padding:32px 8px 40px;margin:8px 0}
- .card-table .felt{padding:44px 8px 40px}
+ .table-area.card-table{padding:30px 8px 34px;margin:6px 0}
+ .card-table .felt{padding:42px 8px 32px}
  .seat-avatar{width:36px;height:36px;min-width:36px;font-size:1.1rem;left:-18px;top:-18px}
  .seat-tl{top:32px}.seat-tr{top:32px}.seat-bl{bottom:40px}.seat-br{bottom:40px}
  .seat-tl .seat-fan,.seat-tr .seat-fan,.seat-tl .opp-bubble,.seat-tr .opp-bubble{top:-18px}
