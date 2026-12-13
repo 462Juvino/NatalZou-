@@ -1447,12 +1447,14 @@ async function restartRoom(){
 // rolagem interna (.open-rooms), para a grade de jogos não pular quando
 // salas abrem/fecham (lição da v44). Não se chama "Saguão": esse nome já
 // é o saguão DENTRO da sala ("🚪 Saguão — aguardando jogadores").
-// Salas contra a IA e Quiz solo NÃO entram: hoje elas aparecem por engano
-// nas listas por jogo (o filtro antigo não as excluía) — o mesmo conserto
-// vale para as listas por jogo (gameV). Placar livre também não: não há
-// partida para entrar, só placar.
+// Salas contra a IA e Quiz solo de OUTRAS pessoas não entram (v48: elas
+// apareciam por engano nas listas). v51: as MINHAS entram — o Rafael
+// abria a sala dele contra a IA, voltava e ela sumia de todas as listas,
+// sem como retomar a partida. A dele aparece aqui e na página do jogo
+// para retomar rápido; a dos outros continua escondida. Placar livre
+// também não: não há partida para entrar, só placar.
 function isOpenRoom(r){
- return !!r&&r.status!=='done'&&!r.private&&!r.grp&&!r.s?.ai&&!r.s?.solo&&r.g!=='livre'}
+ return !!r&&r.status!=='done'&&!r.private&&!r.grp&&r.g!=='livre'&&((!r.s?.ai&&!r.s?.solo)||r.host===me?.k)}
 function openRooms(){
  return Object.entries(rooms).filter(([,r])=>isOpenRoom(r)).sort((a,b)=>(b[1].created||0)-(a[1].created||0)).slice(0,20)}
 // v48: tempo relativo curto ("há 5 min"). O render() só reconstrói quando
@@ -1473,16 +1475,23 @@ function lobbyHomeV(){
   const host=U[r.host]?.name||r.host||'—';
   const waiting=r.status==='lobby';
   const seated=roomSeatedKeys(r).includes(me.k);
+  // v51: minha sala contra a IA / solo (só a minha chega aqui): retomar
+  // direto com Entrar — nada de Assistir/fila — e a linha diz o que ela
+  // é, sem contagem de vagas que não faz sentido contra a IA.
+  const aiSolo=r.s?.ai||r.s?.solo;
   // Quem já está jogando (ou a sala está aguardando) entra direto. Sala
   // em andamento com assentos: o Rafael escolhe na hora de entrar —
   // assistir, ou entrar na fila para jogar na próxima partida. No Quiz
   // não há fila nem assentos: entrar é jogar a partir da próxima pergunta.
-  const btns=(waiting||seated)
+  const btns=(waiting||seated||aiSolo)
    ?`<button data-a="go" data-id="${esc(id)}">Entrar</button>`
    :SEAT_GAMES.includes(r.g)
     ?`<button data-a="go" data-id="${esc(id)}">👁️ Assistir</button><button class="ghost" data-a="go-queue" data-id="${esc(id)}">⏳ Entrar na fila</button>`
     :`<button data-a="go" data-id="${esc(id)}">Entrar</button>`;
-  return `<div class="card"><b>${m.emoji} ${esc(m.nome)} — ${esc(r.name||'Sala')}</b><span>${btns}${r.host===me.k||me.role==='admin'?` <button class="ghost" data-a="del" data-id="${esc(id)}">Apagar</button>`:''}</span><small>${waiting?'🟢 Aguardando jogadores':'▶️ Em andamento'} · ${n}/${maxSeats(r.g)} jogador(es) · host ${esc(host)}${r.host===me.k?' (você)':''} · aberta ${relTime(r.created)}</small></div>`}).join('');
+  const info=aiSolo
+   ?`${waiting?'🟢 Aguardando jogadores':'▶️ Em andamento'} · ${r.s?.ai?'🤖 contra a IA':'solo'} · host ${esc(host)}${r.host===me.k?' (você)':''} · aberta ${relTime(r.created)}`
+   :`${waiting?'🟢 Aguardando jogadores':'▶️ Em andamento'} · ${n}/${maxSeats(r.g)} jogador(es) · host ${esc(host)}${r.host===me.k?' (você)':''} · aberta ${relTime(r.created)}`;
+  return `<div class="card"><b>${m.emoji} ${esc(m.nome)} — ${esc(r.name||'Sala')}</b><span>${btns}${r.host===me.k||me.role==='admin'?` <button class="ghost" data-a="del" data-id="${esc(id)}">Apagar</button>`:''}</span><small>${info}</small></div>`}).join('');
  return `<h2>🟢 Salas abertas</h2><div class="open-rooms">${rows||'<p class="mut">Nenhuma sala aberta agora. Crie a primeira!</p>'}</div>`}
 function homeV(){
  const n=new Date(),y=n.getFullYear(),d=t=>Math.max(0,Math.ceil((t-n)/864e5));
@@ -1500,19 +1509,24 @@ function homeV(){
 // --- Página do jogo (v17): uma página por jogo, com as salas só dele ---
 // Salas de grupo só aparecem para quem é membro do grupo; salas públicas
 // aparecem para todos. Salas privadas nunca aparecem (só com o código).
-// v48: salas contra a IA e Quiz solo não aparecem mais aqui (o filtro
-// antigo deixava passar: uma sala "Truco contra a IA" ou um "Quiz solo"
-// aparecia na lista "Salas abertas" do jogo). Salas de grupo seguem
-// aparecendo para membros e encerradas seguem com "Ver" — só o furo
-// da IA/solo foi fechado; o filtro estrito do saguão (sem grupo, sem
-// encerrada, sem placar livre) vive no isOpenRoom, não aqui.
+// v48: salas contra a IA e Quiz solo de OUTRAS pessoas não aparecem aqui
+// (o filtro antigo deixava passar: uma sala "Truco contra a IA" ou um
+// "Quiz solo" aparecia na lista "Salas abertas" do jogo).
+// v51: as MINHAS aparecem — senão, ao abrir a sala contra a IA e voltar,
+// ela sumia e não dava para retomar a partida (relato do Rafael). A linha
+// diz "🤖 contra a IA"/"solo" e não tem botão de copiar link (convite
+// para a sala de IA dos outros não faz sentido). Salas de grupo seguem
+// aparecendo para membros e encerradas seguem com "Ver" — o filtro
+// estrito do saguão (sem grupo, sem encerrada, sem placar livre) vive
+// no isOpenRoom, não aqui.
 function gameV(g){
  const m=GAME_META[g];
  if(!m)return homeV();
- const list=Object.entries(rooms).filter(([id,r])=>r.g===g&&!r.private&&!r.s?.ai&&!r.s?.solo&&(!r.grp||G[r.grp]?.members?.[me.k])).sort((a,b)=>(b[1].created||0)-(a[1].created||0));
- const rows=list.map(([id,r])=>
-  `<div class="card"><b>${esc(r.name)}</b><span><button data-a="go" data-id="${esc(id)}">${r.status==='done'?'Ver':'Entrar'}</button><button class="ghost" data-a="copy-link" data-id="${esc(id)}">🔗</button>${r.host===me.k||me.role==='admin'?`<button class="ghost" data-a="del" data-id="${esc(id)}">Apagar</button>`:''}</span>
-  <small>${r.status==='done'?'encerrada':'aberta'}, ${Object.keys(r.players||{}).length} jogador(es), host ${esc(r.host)}${r.grp&&G[r.grp]?', grupo '+esc(G[r.grp].name):''}</small></div>`).join('');
+ const list=Object.entries(rooms).filter(([id,r])=>r.g===g&&!r.private&&((!r.s?.ai&&!r.s?.solo)||r.host===me.k)&&(!r.grp||G[r.grp]?.members?.[me.k])).sort((a,b)=>(b[1].created||0)-(a[1].created||0));
+ const rows=list.map(([id,r])=>{
+  const aiSolo=r.s?.ai||r.s?.solo; // v51: só a minha chega aqui
+  return `<div class="card"><b>${esc(r.name)}</b><span><button data-a="go" data-id="${esc(id)}">${r.status==='done'?'Ver':'Entrar'}</button>${aiSolo?'':`<button class="ghost" data-a="copy-link" data-id="${esc(id)}">🔗</button>`}${r.host===me.k||me.role==='admin'?`<button class="ghost" data-a="del" data-id="${esc(id)}">Apagar</button>`:''}</span>
+  <small>${r.status==='done'?'encerrada':'aberta'}, ${aiSolo?(r.s?.ai?'🤖 contra a IA':'solo'):Object.keys(r.players||{}).length+' jogador(es)'}, host ${esc(r.host)}${r.grp&&G[r.grp]?', grupo '+esc(G[r.grp].name):''}</small></div>`}).join('');
  return `<button class="ghost" data-a="back">← Voltar aos jogos</button>
  <article class="game-card" style="background:${m.grad}"><div class="game-emoji" aria-hidden="true">${m.emoji}</div><h3>${esc(m.nome)}</h3><p>${esc(m.desc)}</p><p class="game-tags"><span>${esc(m.tipo)}</span><span>${esc(m.jog)}</span></p></article>
  <p><button class="gold" data-a="play" data-g="${esc(g)}">▶ Iniciar</button> <button class="ghost" data-a="rules" data-g="${esc(g)}">📖 Regras</button></p>
