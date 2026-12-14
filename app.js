@@ -6,14 +6,14 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 // id:[rótulo, tipo, meta] — tipo é o jogo jogável, exceto 'placar' (livre) e 'quiz' (quiz e emoji).
-const GAMES={truco:['Truco','truco',12],buraco:['Buraco / Canastra','buraco',500],pife:['Pife','pife',3],cacheta:['Cacheta','cacheta',3],uno:['UNO','uno',500],loveletter:['Love Letter','loveletter',4],domino:['Dominó','domino',100],livre:['Placar livre','placar',0],quiz:['Quiz de Natal','quiz'],emoji:['Quiz de Emoji','quiz'],velha:['Jogo da Velha','velha'],damas:['Damas','damas',0],onca:['Jogo da Onça','onca',5],ludo:['Ludo','ludo',4],lig4:['Lig 4','lig4',4],naval:['Batalha Naval','naval',5],reversi:['Reversi','reversi',0],pontinhos:['Jogo dos Pontinhos','pontinhos',0],trilha:['Trilha','trilha',0],xrelampago:['Xadrez Relâmpago','xrelampago',0]};
+const GAMES={truco:['Truco','truco',12],buraco:['Buraco / Canastra','buraco',500],pife:['Pife','pife',3],cacheta:['Cacheta','cacheta',3],uno:['UNO','uno',500],loveletter:['Love Letter','loveletter',4],domino:['Dominó','domino',100],livre:['Placar livre','placar',0],quiz:['Quiz de Natal','quiz'],emoji:['Quiz de Emoji','quiz'],velha:['Jogo da Velha','velha'],damas:['Damas','damas',0],onca:['Jogo da Onça','onca',5],ludo:['Ludo','ludo',4],lig4:['Lig 4','lig4',4],naval:['Batalha Naval','naval',5],reversi:['Reversi','reversi',0],pontinhos:['Jogo dos Pontinhos','pontinhos',0],trilha:['Trilha','trilha',0],xrelampago:['Xadrez Relâmpago','xrelampago',0],reverso:['Áudio Reverso','reverso',0]};
 const PLAYABLE=['truco','buraco','pife','cacheta','uno','loveletter','domino'];
 const BOARD=['damas','onca','ludo','lig4','naval','reversi','pontinhos','trilha','xrelampago'];
 // v33: jogos de carta (o Dominó tem mesa própria e fica no ritmo normal).
 const CARD_GAMES=['truco','buraco','pife','cacheta','uno','loveletter'];
 const SEAT_GAMES=[...PLAYABLE,...BOARD];
 // Ludo e os jogos de cartas aceitam até 4 jogadores; os demais tabuleiros são 2.
-function maxSeats(g){return (g==='ludo'||PLAYABLE.includes(g))?4:2}
+function maxSeats(g){return g==='reverso'?8:(g==='ludo'||PLAYABLE.includes(g))?4:2}
 const GAME_META={
  truco:{emoji:'🃏',grad:'linear-gradient(135deg,#b3243b,#7a1626)',nome:'Truco',desc:'3 cartas, manilha e truco. Vença 2 vazas e leve a mão. Até 12 pontos. Com 2 jogadores é 1×1; com 4, em duplas 2×2.',tipo:'Jogável',jog:'2 a 4 jogadores'},
  buraco:{emoji:'🃏',grad:'linear-gradient(135deg,#1c4a34,#123524)',nome:'Buraco / Canastra',desc:'Compre, forme jogos na mesa e bata. Some pontos até 500. Com 2 jogadores é 1×1; com 4, em duplas 2×2.',tipo:'Jogável',jog:'2 a 4 jogadores'},
@@ -34,6 +34,7 @@ const GAME_META={
  reversi:{emoji:'🔄',grad:'linear-gradient(135deg,#1c6b3a,#0a2418)',nome:'Reversi',desc:'Vire os discos do rival e termine com mais discos no tabuleiro. Clássico jogo de estratégia 8×8.',tipo:'Jogável',jog:'2 jogadores'},
  pontinhos:{emoji:'▦',grad:'linear-gradient(135deg,#2b6cb0,#123524)',nome:'Jogo dos Pontinhos',desc:'Desenhe linhas entre os pontinhos e feche quadrados. Quem fechar mais quadrados vence. Cuidado com o terceiro lado!',tipo:'Jogável',jog:'2 jogadores'},
  trilha:{emoji:'♟️',grad:'linear-gradient(135deg,#6b4a2b,#2a1c10)',nome:'Trilha',desc:'Coloque 9 peças, forme moinhos de 3 em linha e remova as peças do rival até ele ficar com 2 ou sem lance.',tipo:'Jogável',jog:'2 jogadores'},
+ reverso:{emoji:'🎙️',grad:'linear-gradient(135deg,#7b2fbe,#b3243b)',nome:'Áudio Reverso',desc:'Grave uma palavra, o app inverte o áudio e o outro tem que imitar o som estranho — ao inverter de novo, sai a palavra certa (ou quase!). No mesmo celular ou online com a turma.',tipo:'Jogável',jog:'2 ou mais'},
  xrelampago:{emoji:'⚡',grad:'linear-gradient(135deg,#2b6cb0,#123524)',nome:'Xadrez Relâmpago',desc:'Xadrez sem peões num 6×6. Xeque-mate ou corrida do rei até o outro lado — partidas rápidas de 13 a 16 lances. Jogo criado pelo Rafael!',tipo:'Jogável',jog:'2 jogadores'}};
 const RULES={
  truco:{t:'Truco — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> fazer 12 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 3 cartas e vira uma carta na mesa — a carta seguinte a ela é a manilha, a mais forte. Jogam-se até 3 vazas por mão: quem jogar a carta mais forte leva a vaza. Quem levar 2 vazas leva a mão.</p><p><b>Duplas (4 jogadores):</b> p1 e p3 formam uma dupla, p2 e p4 a outra — parceiros sentam frente a frente. A vez gira p1→p2→p3→p4 e a vaza é da dupla: a dupla que levar 2 vazas leva a mão e os pontos valem para os dois parceiros.</p><p><b>Truco:</b> toque em “Pedir truco!” para valer 3 pontos (depois 6 e 12). Qualquer jogador pode pedir; qualquer jogador da dupla adversária pode aceitar ou correr. A IA aceita ou corre conforme a mão dela.</p><p><b>Empate na vaza:</b> ninguém leva; a próxima vaza decide.</p><p><b>Contra a IA:</b> por enquanto, só 1×1. As duplas são só em salas multiplayer.</p>'},
@@ -56,6 +57,7 @@ const RULES={
  pontinhos:{t:'Jogo dos Pontinhos — regras',b:'<p><b>Objetivo:</b> fechar mais quadrados que o rival. São 16 quadrados (grade 5×5 de pontinhos, 40 linhas no total).</p><p><b>Como joga:</b> na sua vez, toque num traço entre dois pontinhos vizinhos (na horizontal ou na vertical) para desenhar a linha. Cada jogador desenha 1 linha por vez.</p><p><b>Fechou, jogou de novo:</b> quem fecha um quadrado marca o quadrado com a sua cor e joga de novo — dá para fechar vários quadrados numa só vez.</p><p><b>Cuidado com o terceiro lado:</b> deixar um quadrado com 3 lados desenhados é um convite: o rival fecha o quadrado na vez dele. Evite dar quadrados de presente!</p><p><b>Fim de jogo:</b> quando todas as 40 linhas forem desenhadas, vence quem fechou mais quadrados. Empate se os dois fecharem 8.</p><p><b>Contra a IA:</b> Fácil desenha linhas aleatórias; Médio fecha quadrados quando pode e evita dar o terceiro lado; Difícil pensa nas cadeias de quadrados — pega a cadeia inteira e entrega a menor cadeia possível ao rival.</p>'},
  trilha:{t:'Trilha — regras',b:'<p><b>Objetivo:</b> deixar o rival com 2 peças ou sem nenhum lance. Cada jogador tem 9 peças.</p><p><b>Tabuleiro:</b> 24 pontos — 3 quadrados ligados por linhas. As peças andam só pelas linhas.</p><p><b>1 · Colocar:</b> no começo, cada jogador coloca 1 peça por vez num ponto vazio, alternando, até os dois terem 9 peças no tabuleiro.</p><p><b>2 · Andar:</b> depois, toque numa peça sua e depois num ponto vazio vizinho (ligado por uma linha) para deslizá-la.</p><p><b>3 · Voar:</b> quem ficar com só 3 peças pode voar: mover a peça para QUALQUER ponto vazio do tabuleiro.</p><p><b>Moinho:</b> 3 peças suas em linha (numa das 16 linhas do tabuleiro) formam um moinho — e você remove 1 peça do rival na hora. Peças que estão num moinho não podem ser removidas, a não ser que TODAS as peças do rival estejam em moinhos.</p><p><b>Fim de jogo:</b> vence quem deixar o rival com 2 peças ou sem lance legal.</p><p><b>Contra a IA:</b> Fácil joga aleatório; Médio faz moinho quando pode, bloqueia o seu moinho e evita te entregar um; Difícil pensa 3 lances à frente (minimax) avaliando peças, moinhos, ameaças e mobilidade.</p>'},
  xrelampago:{t:'Xadrez Relâmpago — regras',b:'<p><b>Objetivo:</b> dar xeque-mate OU vencer a corrida do rei. Jogo criado pelo Rafael: xadrez sem peões num tabuleiro 6×6, 5 peças cada (rei, rainha, torre, bispo e cavalo).</p><p><b>Peças:</b> andam e capturam exatamente como no xadrez normal. Sem roque, promoção ou en passant. O rei nunca pode ficar em xeque nem pisar numa casa atacada.</p><p><b>Corrida do rei:</b> leve seu rei até a última fileira do rival — fileira 6 para as brancas, fileira 1 para as pretas — e você vence na hora. Se as brancas chegarem primeiro, as pretas têm UMA última chance: se o rei preto também chegar à fileira 1 com esse lance, é empate.</p><p><b>Limite:</b> 30 lances por jogador. No limite, mais material vence (rainha 9, torre 5, bispo 3, cavalo 3, rei 0); material igual é empate.</p><p><b>Outros empates:</b> afogamento (sem lance legal e sem xeque) e posição repetida 3 vezes.</p><p><b>Contra a IA:</b> Fácil pensa 1 lance à frente; Médio, 2; Difícil, 3 (minimax) avaliando material e o avanço do rei na corrida.</p>'},
+ reverso:{t:'Áudio Reverso — regras',b:'<p><b>Objetivo:</b> descobrir a palavra secreta ouvindo ela de trás para frente — e imitar o som reverso para, ao inverter de novo, sair a palavra certa.</p><p><b>📱 Mesmo celular:</b> um jogador grava uma palavra ou nome falando certo (até 4 segundos). O app inverte o áudio e toca o reverso. O outro escuta o reverso quantas vezes quiser, grava imitando aquele som estranho e o app inverte a imitação: se imitou bem, sai a palavra certa! Os dois áudios ficam um embaixo do outro para comparar. Vocês julgam: tocou em “Acertou!”, quem imitou ganha 1 ponto. Na rodada seguinte, troca quem grava primeiro.</p><p><b>🌐 Online:</b> a cada rodada, um jogador é o gravador: grava a palavra certa e escreve em segredo o que falou. Os outros escutam o áudio reverso, gravam a tentativa imitando e escrevem o palpite. Na revelação, aparece a palavra secreta, o áudio original e a tentativa de cada um já invertida. Quem escrever igual à palavra secreta (sem se preocupar com acento ou maiúscula) ganha 1 ponto. O gravador roda a cada rodada.</p><p><b>Microfone:</b> o navegador pede permissão na hora de gravar — é só permitir. As gravações são curtinhas e ficam só na rodada atual.</p>'},
  'velha-ia':{t:'Jogo da Velha contra a IA — regras',b:'<p><b>Objetivo:</b> fazer 3 em linha antes da IA. Você é o X e começa; a IA é o O.</p><p><b>Fácil:</b> a IA joga em casas aleatórias. Bom para começar e para as crianças.</p><p><b>Médio:</b> a IA ganha quando pode e bloqueia a sua vitória. Quando não há lance óbvio, prefere o centro e os cantos.</p><p><b>Difícil:</b> a IA joga perfeito (minimax) e nunca perde — no máximo você empata. Desafio para quem já domina o jogo.</p><p><b>Adaptação:</b> com 2 vitórias seguidas, o app sugere subir de nível; com 2 derrotas seguidas, sugere descer. O placar do duelo (você × IA) fica salvo neste aparelho.</p>'}};
 const QZ_FALLBACK=[["Em que data se comemora o Natal?",["24 de dezembro","25 de dezembro","31 de dezembro","6 de janeiro"],1],
 ["Quantas renas puxam o trenó do Papai Noel, contando o Rodolfo?",["7","8","9","12"],2],
@@ -527,6 +529,23 @@ function normalizeState(g,s){
   if(s.qi==null||s.qi<0||s.qi>=quizBank(s).length)s.qi=(s.q||0)%quizBank(s).length;
   if(s.q==null)s.q=0;
   return s}
+ if(g==='reverso'){
+  // v52: Áudio Reverso — s.ar guarda a rodada (online ou local). O
+  // Firebase apaga objetos vazios e null: guesses/audio podem sumir.
+  if(!s.ar||typeof s.ar!=='object')s.ar={};
+  const ar=s.ar;
+  if(ar.round==null)ar.round=1;
+  if(!ar.phase)ar.phase=ar.local?'rec1':'record';
+  if(!ar.guesses||typeof ar.guesses!=='object')ar.guesses={};
+  if(ar.secret==null)ar.secret='';
+  if(ar.scored==null)ar.scored=false;
+  if(ar.local){
+   if(!ar.scores||typeof ar.scores!=='object')ar.scores={a:0,b:0};
+   if(ar.scores.a==null)ar.scores.a=0;
+   if(ar.scores.b==null)ar.scores.b=0;
+   if(ar.first!=='a'&&ar.first!=='b')ar.first='a';
+   if(ar.judged==null)ar.judged=false}
+  return s}
  if(!GAMES[g]||GAMES[g][1]==='placar')return s;
  if(!s.hands||typeof s.hands!=='object')s.hands={};
  seatList(s).forEach(x=>{if(!Array.isArray(s.hands[x]))s.hands[x]=arrFrom(s.hands[x])});
@@ -945,6 +964,9 @@ function render(){
  // avança sozinha, com reivindicação anti-duplo-avanço (se o host dormir,
  // outro cliente assume o avanço).
  if(rid&&rooms[rid]){try{quizMaybeAdvance(rooms[rid])}catch(e){}}
+ // v52: Áudio Reverso online — quando todos palpitaram, o cliente do
+ // gravador revela e pontua sozinho (o botão de forçar cobre o resto).
+ if(rid&&rooms[rid]){try{arMaybeReveal(rooms[rid])}catch(e){}}
  // v30: voz — saiu da sala (ou trocou de sala) desliga a voz da sala
  // antiga; dentro da sala, a sinalização anda a cada render. O indicador
  // de quem fala é repintado depois de cada patch do DOM.
@@ -1195,7 +1217,7 @@ function voicePaintSpeaking(){
    el.classList.toggle('speaking',VOICE.speaking.has(el.dataset.voicePeer))});
  }catch(e){}}
 function voiceV(r){
- if(!r||r.s?.ai||!me)return '';
+ if(!r||r.s?.ai||!me||r.g==='reverso')return ''; // v52: no Áudio Reverso o microfone é do jogo
  const peers=voicePeers(r);
  const st=VOICE.state;
  let statusTxt='';
@@ -1221,6 +1243,15 @@ function voiceV(r){
 async function openPlay(g){
  const m=GAME_META[g];
  if(g==='livre')return openCreate(g,'mp',null);
+ // v52: Áudio Reverso tem dois modos próprios — mesmo celular (passando
+ // de mão em mão) ou sala online. Sem IA e sem nível.
+ if(g==='reverso'){
+  const body=`<p>Como você quer jogar <b>${esc(m.nome)}</b>?</p>
+ <div class="mode-pick">
+  <button type="button" class="mode-opt" data-a="play-local" data-g="reverso"><span class="mode-emoji">📱</span><span><b>Mesmo celular</b><small>Um grava a palavra certa, passa o celular, o outro escuta o reverso e imita. Placar de rodadas neste aparelho.</small></span></button>
+  <button type="button" class="mode-opt" data-a="play-mp" data-g="reverso"><span class="mode-emoji">🌐</span><span><b>Online</b><small>Sala com código para a turma: um grava e escreve a palavra em segredo, os outros escutam o reverso, imitam e escrevem o palpite.</small></span></button>
+ </div>`;
+  pendingPlay=g;await showDlg('Jogar — '+m.nome,body,[{v:'cancel',label:'Cancelar',cls:'ghost'}]);pendingPlay=null;return}
  const lvlBtns=Object.entries(AI_LEVELS).map(([v,l])=>`<button type="button" class="seg-btn${v===aiLevel(g)?' sel':''}" data-lvl="${v}">${l}</button>`).join('');
  // v31: janela ÚNICA de escolha — aqui se decide Contra a IA ou sala
  // online; no Quiz, o tópico (vale para solo e sala); nos outros jogos, a
@@ -1292,6 +1323,9 @@ async function createFromDlg(g,mode,level){
  // antes, a primeira pergunta já ia ao ar na criação e não dava para
  // esperar as pessoas entrarem. A pergunta só é sorteada no Começar.
  else if(mode==='mp'&&isQuizGame(g)){status='lobby';s={mode:'mp',q:0,pts:{[me.k]:0},ans:{},asked:[],topic:g==='emoji'?EMOJI_TOPIC_SEL:QUIZ_TOPIC_SEL}}
+ // v52: Áudio Reverso online também nasce em saguão — a primeira rodada
+ // (gravador = anfitrião) só começa no Começar, com todos dentro.
+ else if(mode==='mp'&&g==='reverso'){status='lobby';s={mode:'mp',pts:{[me.k]:0},ar:{round:0,phase:'lobby',recorder:'',secret:'',guesses:{},scored:false}}}
  const players={[me.k]:me.name};if(mode==='ai')players.ia=aiNameFor(level,'ia');
  if(isQuizGame(g)&&mode==='solo')s.solo=true;
  if(isQuizGame(g)&&!s.topic)s.topic=g==='emoji'?EMOJI_TOPIC_SEL:QUIZ_TOPIC_SEL;
@@ -1312,6 +1346,7 @@ async function joinRoom(id){
  if(x.grp&&!G[x.grp]?.members?.[me.k]){toast('Essa sala é de um grupo do qual você não faz parte.','err');return 'grupo'}
  if(!P[me.k]&&x.status!=='done'){
   if(x.s?.ai){rid=id;SEL=new Set();ORGANIZE=false;render();return 'ok'}
+  if(x.g==='reverso'&&Object.keys(P).length>=8){toast('Sala cheia (8 jogadores).','err');return 'cheia'}
   if(x.g==='velha'&&Object.keys(P).length>=2){toast('Sala cheia (2 jogadores).','err');return 'cheia'}
   const u={['players/'+me.k]:me.name};
   if(x.g==='velha')u['s/o']=me.k;
@@ -1331,6 +1366,7 @@ async function openJoinCode(){
  if(r.grp&&!G[r.grp]?.members?.[me.k]){toast('Essa sala é de um grupo do qual você não faz parte.','err');return}
  if(r.status==='done'){rid=id;render();return}
  if(!r.players?.[me.k]){
+  if(r.g==='reverso'&&Object.keys(r.players||{}).length>=8){toast('Sala cheia (8 jogadores).','err');return}
   const u={['players/'+me.k]:me.name};
   if(r.g==='velha'&&!r.s?.ai)u['s/o']=me.k;
   else if(SEAT_GAMES.includes(r.g)){
@@ -1437,6 +1473,9 @@ async function restartRoom(){
  if(r.g==='velha'){s.x=seats[0]||r.host;s.o=seats[1]||''}
  if(isQuizGame(r.g)){s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0)}
  if(r.g==='livre'||GAMES[r.g][1]==='placar'){s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0)}
+ // v52: Áudio Reverso — placar zerado para todos; o modo local continua
+ // solo (visível só para o dono) depois do reinício.
+ if(r.g==='reverso'){s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0);if(r.s?.solo)s.solo=true;AR_LOCAL_AUDIO[rid]=null;AR_PENDING=null;AR_DRAFT={secret:'',guess:''}}
  // Mantém os jogadores e o modo; zera o placar do duelo local só se for IA? Não: mantém o histórico do duelo.
  SV.delete(rid);AI_DONE.delete(rid);SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;
  await R().update(stateUpdate({status:'open',winner:null,saved:null,s,queue:queue.length?queue:null}));toast('Partida reiniciada!','ok')}
@@ -1637,6 +1676,12 @@ function lobbyV(r){
   const P=r.players||{},names=Object.keys(P),n=names.length;
   const chips=names.map(k=>`<div class="opp"><span class="opp-avatar">${esc(((P[k]||'?').replace('🤖 ','')||'?')[0])}</span><span class="opp-info"><b>${esc(P[k])}</b><small>${k===r.host?'Anfitrião':'Jogador'}</small></span></div>`).join('');
   return `<div class="card"><b>🚪 Saguão — aguardando jogadores</b><small>O anfitrião começa o ${r.g==='emoji'?'quiz de emoji':'quiz'} quando todos estiverem dentro. São ${QUIZ_LEN} perguntas por partida. Tópico: ${quizTopicLabel(s)}.</small></div><div class="opponents">${chips}</div><p class="mut">${n} jogador(es) na sala.</p>`+(r.host===me.k?`<p><button data-a="start-game" ${n<2?'disabled':''}>▶️ Começar ${r.g==='emoji'?'quiz de emoji':'quiz'} (${n} jogador${n>1?'es':''})</button></p>`:`<p class="mut">Aguardando o anfitrião começar…</p>`)}
+ // v52: saguão do Áudio Reverso — sem assentos, como o Quiz: lista os
+ // jogadores e o anfitrião começa (ele é o primeiro gravador).
+ if(r.g==='reverso'){
+  const P=r.players||{},names=Object.keys(P),n=names.length;
+  const chips=names.map(k=>`<div class="opp"><span class="opp-avatar">${esc(((P[k]||'?').replace('🤖 ','')||'?')[0])}</span><span class="opp-info"><b>${esc(P[k])}</b><small>${k===r.host?'Anfitrião · grava primeiro':'Jogador'}</small></span></div>`).join('');
+  return `<div class="card"><b>🚪 Saguão — aguardando jogadores</b><small>O anfitrião começa quando todos estiverem dentro (2 a 8 jogadores). A cada rodada um grava a palavra secreta e os outros tentam adivinhar pelo áudio reverso.</small></div><div class="opponents">${chips}</div><p class="mut">${n} jogador(es) na sala.</p>`+(r.host===me.k?`<p><button data-a="start-game" ${n<2?'disabled':''}>▶️ Começar Áudio Reverso (${n} jogador${n>1?'es':''})</button></p>`:`<p class="mut">Aguardando o anfitrião começar…</p>`)}
  const n=lobbyPlayers(r).length;
  const seatedKeys=seatList(s).map(x=>s[x]);
  const waiting=lobbyPlayers(r).filter(k=>!seatedKeys.includes(k));
@@ -1673,6 +1718,7 @@ function roomV(r){
  if(r.status==='lobby')h+=lobbyV(r);
  else if(kind==='placar')h+=placarV(P,s,done);
  else if(kind==='quiz')h+=quizV(r,P,s,done);
+ else if(kind==='reverso')h+=reversoV(r,P,s,done);
  else if(kind==='velha')h+=velhaV(P,s,done);
  else if(BOARD.includes(kind))h+=boardGameV(r);
  else h+=cardGameV(r);
@@ -1680,7 +1726,7 @@ function roomV(r){
  h+=voiceV(r);
  h+=`<p class="room-extra"><button class="ghost" data-a="rules" data-g="${r.g==='velha'&&s.ai?'velha-ia':esc(r.g)}">📖 Regras</button>${isHost&&r.status!=='lobby'?` <button class="ghost" data-a="restart">↻ Reiniciar partida</button>`:''}</p>`;
  if(isHost&&r.status!=='lobby'&&SEAT_GAMES.includes(r.g)){const seated=new Set(roomSeatedKeys(r));const waiters=Object.keys(P).filter(k=>!seated.has(k)&&!isAiKey(k));if(waiters.length||queueOf(r).length)h+=`<p class="mut room-extra">↻ No reinício jogam quem já estava na partida + a fila, até ${maxSeats(r.g)}.</p>`}
- if(r.host===me.k&&!done){if(kind==='placar')h+=`<p class="room-extra"><button class="ghost" data-a="addp">Adicionar jogador ou time</button> <button class="ghost" data-a="goal">Mudar meta</button></p>`;if(kind!=='velha'&&!SEAT_GAMES.includes(r.g))h+=`<p class="room-extra"><button data-a="fin">Encerrar partida</button></p>`}
+ if(r.host===me.k&&!done){if(kind==='placar')h+=`<p class="room-extra"><button class="ghost" data-a="addp">Adicionar jogador ou time</button> <button class="ghost" data-a="goal">Mudar meta</button></p>`;if(kind!=='velha'&&!SEAT_GAMES.includes(r.g)&&!(r.g==='reverso'&&s.ar?.local))h+=`<p class="room-extra"><button data-a="fin">Encerrar partida</button></p>`}
  // v16: tela de fim por cima do jogo — resultado, placar e Sair/Reiniciar,
  // fixos e visíveis sem rolar. "Ver a mesa final" esconde só neste aparelho.
  // v17: com a mesa escondida, um botão flutuante "Ver resultado" reabre a
@@ -1727,7 +1773,7 @@ async function finish(){const p=rooms[rid].s.pts||{};
  let winner=Object.keys(p).sort((a,b)=>p[b]-p[a])[0]||'';
  // v18: no Quiz, empate no topo é empate — ninguém "vence" sozinho.
  // v45: vale também para o Quiz de Emoji.
- if(isQuizGame(rooms[rid].g)&&winner){const top=p[winner];if(Object.values(p).filter(v=>v===top).length>1)winner='empate'}
+ if((isQuizGame(rooms[rid].g)||rooms[rid].g==='reverso')&&winner){const top=p[winner];if(Object.values(p).filter(v=>v===top).length>1)winner='empate'}
  await R().update({status:'done',winner})}
 function finishCard(r,s,winnerSeat){
  // winnerSeat: 'p1'..'p4' | 'empate' — converte para chave de usuário / 'ia*'.
@@ -1810,6 +1856,12 @@ function initialState(g,mode,level,seatsArg,extra){
  if(g==='livre'||GAMES[g][1]==='placar')return {goal:GAMES[g][2]||0,st:GAMES[g][3]||0,pts:{[me.k]:0}};
  if(isQuizGame(g)){const st={q:0,pts:{[me.k]:0},ans:{},asked:[],topic:quizTopicOf(extra)};quizDrawNext(st);return st}
  if(g==='velha')return {b:'---------',t:'X',x:me.k,o:ai?'ia':'',ai:ai||false,aiLevel:ai?lv:''};
+ // v52: Áudio Reverso — sem assentos (como o Quiz): jogadores pela chave
+ // de usuário e pontos em s.pts. Local = solo neste aparelho (s.solo,
+ // visível só para o dono, como o Quiz solo); online nasce em saguão.
+ if(g==='reverso'){
+  if(mode==='solo')return {mode:'solo',solo:true,pts:{[me.k]:0},ar:{local:true,round:1,phase:'rec1',first:'a',scores:{a:0,b:0},judged:false}};
+  return {mode:'mp',pts:{[me.k]:0},ar:{round:1,phase:'record',recorder:me.k,secret:'',guesses:{},scored:false}}}
  if(BOARD.includes(g))return boardInitialState(g,mode,lv,seatsArg,extra);
  const free4=['uno','pife','cacheta','loveletter','domino'].includes(g);
  let seats=seatsArg;
@@ -4655,7 +4707,7 @@ function diffEvents(r,p,cur){
 function detectRoomChange(r){
  try{
   if(!r||!r.s||r.status==='lobby')return;
-  if(r.g==='livre'||isQuizGame(r.g))return; // placar e quiz não têm vez nem jogadas marcáveis
+  if(r.g==='livre'||isQuizGame(r.g)||r.g==='reverso')return; // placar, quiz e áudio reverso não têm vez nem jogadas marcáveis
   const cur=roomSigObj(r);
   const prev=PREV_ROOM_SIG;
   PREV_ROOM_SIG={rid,sig:stableStr(cur),obj:cur};
@@ -5097,6 +5149,273 @@ async function playLoveCard(r,s,my,i){
  const res=lovePlay(s,my,i,guess,target);
  if(res.err){toast(res.err,'err');return false}
  await afterHumanCard(r,s,res);return true}
+// --- v52: Áudio Reverso (desafio do áudio invertido, ideia do Rafael) ---
+// Um grava a palavra certa; o app inverte o áudio; o outro escuta o
+// reverso, imita o som estranho e o app inverte a imitação — se imitou
+// bem, sai a palavra certa. Dois modos: 📱 mesmo celular (solo neste
+// aparelho, s.solo — visível só para o dono, como o Quiz solo; o áudio
+// fica SÓ na memória do aparelho) e 🌐 online (sala com código; o áudio
+// curto vai em base64 no estado da rodada e é apagado ao avançar, para
+// não inchar o RTDB gratuito).
+// Inversão sempre no aparelho (WebAudio): decodifica, inverte as
+// amostras de cada canal e toca. Guardamos o áudio ORIGINAL e invertemos
+// ao tocar — assim o mesmo arquivo serve para ouvir certo e reverso, em
+// qualquer navegador que decodifique o formato gravado (opus/webm no
+// Chrome/Android; mp4/aac no Safari). Limitação conhecida, igual à das
+// outras salas: quem lê a árvore rooms/ com um cliente modificado vê o
+// texto secreto antes da revelação — a interface nunca o mostra.
+const AR_MAX_MS=4000; // gravação curta: palavra ou nome
+let AR_PENDING=null; // {rid,role,audio:{d,m}} gravação aguardando envio/passo
+let AR_LOCAL_AUDIO={}; // rid -> {orig:{d,m},try:{d,m}} (só memória)
+let AR_DRAFT={secret:'',guess:''}; // textos digitados (sobrevivem ao render)
+let AR_DRAFT_KEY='';
+let AR_REC=null; // gravação em andamento {rid,role,rec,stream,chunks,t0,tick,stopTimer,discard}
+let AR_PLAY=null; // reprodução em andamento {src,timer}
+let AR_BUF={}; // cache de AudioBuffer decodificado (e invertido, sufixo :rev)
+function arNormText(t){return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim().replace(/\s+/g,' ')}
+function arGuessOk(secret,guess){const a=arNormText(secret),b=arNormText(guess);return !!a&&a===b}
+// Inversão pura das amostras (testável sem WebAudio): recebe os canais
+// (arrays de amostras) e devolve cópias invertidas, sem tocar nos originais.
+function arReverseSamples(channels){return channels.map(ch=>{const out=new Float32Array(ch.length);for(let i=0;i<ch.length;i++)out[i]=ch[ch.length-1-i];return out})}
+function arSetPending(p){AR_PENDING=p}
+function arMime(){try{if(typeof MediaRecorder!=='undefined'&&MediaRecorder.isTypeSupported){for(const m of ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/aac','audio/ogg;codecs=opus'])if(MediaRecorder.isTypeSupported(m))return m}}catch(e){}return ''}
+function arBlobToAudio(blob,mime){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const s=String(fr.result||'');res({d:s.slice(s.indexOf(',')+1),m:mime||blob.type||'audio/webm'})};fr.onerror=rej;fr.readAsDataURL(blob)})}
+async function arMicDenied(){await showDlg('🎙️ Microfone não liberado','<p>Para gravar, o NatalZou! precisa da permissão do microfone.</p><p>Toque no cadeado ou no ícone de configurações ao lado do endereço do site, libere o <b>Microfone</b> e tente gravar de novo. No app instalado, libere nas configurações do aparelho, em Apps &gt; NatalZou!/navegador &gt; Permissões.</p>',[{v:'ok',label:'Entendi',cls:'gold'}])}
+async function arStartRec(role){
+ if(AR_REC||!rid)return;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){
+  await showDlg('🎙️ Gravação não suportada','<p>Este navegador/aparelho não suporta gravar áudio aqui. Tente no Chrome do Android ou num navegador atualizado.</p>',[{v:'ok',label:'Entendi',cls:'gold'}]);return}
+ let stream;
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
+ catch(e){await arMicDenied();return}
+ const mime=arMime();
+ let rec;
+ try{rec=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:24000}:{audioBitsPerSecond:24000})}
+ catch(e){try{rec=new MediaRecorder(stream)}catch(e2){stream.getTracks().forEach(t=>t.stop());await arMicDenied();return}}
+ const myRid=rid;
+ AR_REC={rid:myRid,role,rec,stream,chunks:[],t0:Date.now(),discard:false,tick:null,stopTimer:null};
+ rec.ondataavailable=e=>{if(e.data&&e.data.size)AR_REC&&AR_REC.chunks.push(e.data)};
+ rec.onstop=async()=>{
+  const cur=AR_REC;AR_REC=null;
+  if(cur){clearInterval(cur.tick);clearTimeout(cur.stopTimer);cur.stream.getTracks().forEach(t=>t.stop())}
+  if(!cur||cur.discard){render();return}
+  try{
+   const blob=new Blob(cur.chunks,{type:rec.mimeType||mime||'audio/webm'});
+   const audio=await arBlobToAudio(blob,rec.mimeType||mime);
+   if(audio.d.length>600000){toast('Gravação muito longa. Fale só a palavra, curtinho.','err');render();return}
+   AR_PENDING={rid:cur.rid,role:cur.role,audio};
+   if(cur.role==='local1'||cur.role==='local2'){
+    const la=AR_LOCAL_AUDIO[cur.rid]||(AR_LOCAL_AUDIO[cur.rid]={});
+    if(cur.role==='local1')la.orig=audio;else la.try=audio}
+  }catch(e){toast('Não consegui guardar a gravação. Tente de novo.','err')}
+  render()};
+ try{rec.start()}catch(e){AR_REC=null;stream.getTracks().forEach(t=>t.stop());toast('Não consegui começar a gravar. Tente de novo.','err');return}
+ // Contador e barra direto no DOM (sem render, para não brigar com o patch).
+ AR_REC.tick=setInterval(()=>{
+  const el=document.querySelector('#arRecTime'),bar=document.querySelector('#arRecBar');
+  const left=Math.max(0,AR_MAX_MS-(Date.now()-AR_REC.t0));
+  if(el)el.textContent=(left/1000).toFixed(1).replace('.',',')+'s';
+  if(bar)bar.style.width=Math.min(100,(Date.now()-AR_REC.t0)/AR_MAX_MS*100)+'%';
+ },100);
+ AR_REC.stopTimer=setTimeout(()=>arStopRec(),AR_MAX_MS);
+ render()}
+function arStopRec(){if(AR_REC&&AR_REC.rec.state!=='inactive'){try{AR_REC.rec.stop()}catch(e){}}}
+function arCancelRec(){if(AR_REC){AR_REC.discard=true;arStopRec()}}
+function arStopPlay(){if(AR_PLAY){clearInterval(AR_PLAY.timer);try{AR_PLAY.src.stop()}catch(e){}AR_PLAY=null;
+ document.querySelectorAll('[data-ar-prog]').forEach(el=>{el.style.width='0%'})}}
+async function arDecode(audio){
+ const ctx=audioCtx();if(!ctx)throw new Error('sem-audio');
+ const key=audio.d.length+':'+audio.d.slice(0,64);
+ if(AR_BUF[key])return AR_BUF[key];
+ const bin=atob(audio.d),bytes=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+ const buf=await ctx.decodeAudioData(bytes.buffer.slice(0));
+ AR_BUF[key]=buf;return buf}
+function arReversedBuffer(ctx,buf){
+ const key='rev:'+buf.length+':'+buf.sampleRate+':'+buf.numberOfChannels+':'+(buf.getChannelData(0)[0]||0);
+ if(AR_BUF[key])return AR_BUF[key];
+ const chans=[];for(let c=0;c<buf.numberOfChannels;c++)chans.push(buf.getChannelData(c));
+ const rev=arReverseSamples(chans);
+ const out=ctx.createBuffer(buf.numberOfChannels,buf.length,buf.sampleRate);
+ rev.forEach((data,c)=>out.getChannelData(c).set(data));
+ AR_BUF[key]=out;return out}
+async function arPlay(audio,reverse,progKey){
+ if(!audio||!audio.d){toast('Áudio não encontrado.','err');return}
+ const ctx=audioCtx();if(!ctx){toast('Áudio não suportado neste navegador.','err');return}
+ arStopPlay();
+ let buf;
+ try{buf=await arDecode(audio)}catch(e){toast('Não consegui tocar este áudio neste aparelho.','err');return}
+ if(reverse)buf=arReversedBuffer(ctx,buf);
+ const src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);
+ const t0=ctx.currentTime,dur=buf.duration||1;
+ const timer=setInterval(()=>{
+  const el=document.querySelector('[data-ar-prog="'+progKey+'"]');
+  if(el)el.style.width=Math.min(100,(ctx.currentTime-t0)/dur*100)+'%';
+ },80);
+ AR_PLAY={src,timer};
+ src.onended=()=>{if(AR_PLAY&&AR_PLAY.src===src)arStopPlay()};
+ try{src.start()}catch(e){arStopPlay()}}
+// Qual áudio tocar, conforme o botão (data-which) e a fase.
+function arAudioFor(r,which,k){
+ const s=r.s||{},ar=s.ar||{},la=AR_LOCAL_AUDIO[rid]||{};
+ switch(which){
+  case 'secret':return ar.audio||null; // online: palavra do gravador
+  case 'pending':return AR_PENDING&&AR_PENDING.rid===rid?AR_PENDING.audio:null;
+  case 'try':return (ar.guesses&&ar.guesses[k]&&ar.guesses[k].a)||null;
+  case 'local-orig':return la.orig||null;
+  case 'local-try':return la.try||null;
+  default:return null}}
+function arPlayBtn(which,reverse,label,k,cls){
+ const pk=which+(k?'-'+k:'')+(reverse?'-rev':'');
+ return `<span class="ar-playwrap"><button type="button" class="${cls||'soft'}" data-a="ar-play" data-which="${esc(which)}" data-rev="${reverse?1:0}"${k?` data-k="${esc(k)}"`:''}>${label}</button><span class="ar-prog"><i data-ar-prog="${esc(pk)}"></i></span></span>`}
+function arRecUI(role,label){
+ if(AR_REC&&AR_REC.rid===rid&&AR_REC.role===role){
+  return `<div class="ar-recording"><button type="button" class="ar-rec-btn recording" data-a="ar-stop" aria-label="Parar gravação">⏹️</button><div class="ar-rec-info"><b>Gravando… fale agora!</b><span class="ar-prog big"><i id="arRecBar"></i></span><small>Para sozinho em <b id="arRecTime">4,0s</b> · <button type="button" class="ghost ar-mini" data-a="ar-cancel-rec">Cancelar</button></small></div></div>`}
+ return `<div class="ar-recrow"><button type="button" class="ar-rec-btn" data-a="ar-rec" data-role="${esc(role)}" aria-label="${esc(label)}">🎙️</button><b>${esc(label)}</b><small class="mut">Até 4 segundos — só a palavra ou o nome.</small></div>`}
+function arPendingUI(role,playWhich){
+ if(!AR_PENDING||AR_PENDING.rid!==rid||AR_PENDING.role!==role)return '';
+ return `<div class="ar-pending"><b>✅ Gravação pronta!</b><span>${arPlayBtn(playWhich,false,'▶️ Ouvir certo')}${arPlayBtn(playWhich,true,'🔄 Ouvir reverso')}<button type="button" class="ghost" data-a="ar-rerecord">↻ Regravar</button></span></div>`}
+function arScoreLineOnline(r,P,s){
+ const rows=Object.keys(P).map(k=>({k,n:P[k],v:s.pts?.[k]||0})).sort((a,b)=>b.v-a.v);
+ return `<div class="card quiz-area ar-score">${rows.map(x=>esc(x.n)+': <b>'+x.v+'</b>').join(' &nbsp; ')}</div>`}
+function arHelpHTML(){
+ return helpDrawer('reverso',[
+  '<p><b>📱 Mesmo celular:</b> um grava a palavra certa, passa o celular, o outro escuta o reverso e grava imitando. O app inverte a imitação e os dois áudios ficam um embaixo do outro para comparar. “Acertou!” dá 1 ponto para quem imitou; na rodada seguinte troca quem grava primeiro.</p>',
+  '<p><b>🌐 Online:</b> o gravador da rodada grava e escreve a palavra em segredo. Os outros escutam o reverso, gravam a tentativa e escrevem o palpite. Na revelação, quem escreveu igual à palavra secreta (acento e maiúscula não importam) ganha 1 ponto. O gravador roda a cada rodada; o anfitrião encerra a partida quando quiser.</p>',
+  '<p>Gravações de até 4 segundos. O navegador pede permissão do microfone na hora de gravar.</p>'])}
+function reversoV(r,P,s,done){
+ const ar=s.ar||{};
+ // Rascunhos de texto são por sala+rodada+fase: rodada nova limpa.
+ const dk=(rid||'')+'|'+(ar.round||0)+'|'+(ar.phase||'');
+ if(AR_DRAFT_KEY!==dk){AR_DRAFT_KEY=dk;AR_DRAFT={secret:'',guess:''}}
+ let main='',side='';
+ if(ar.local){const v=arLocalV(r,P,s,ar,done);main=v.main;side=v.side}
+ else{const v=arOnlineV(r,P,s,ar,done);main=v.main;side=v.side}
+ return `<div class="game-layout"><div class="game-col">${main}</div><div class="game-col">${side}${arHelpHTML()}</div></div>`}
+function arLocalV(r,P,s,ar,done){
+ const la=AR_LOCAL_AUDIO[rid]||{};
+ const first=ar.first==='b'?'b':'a',other=first==='a'?'b':'a';
+ const name=x=>x==='a'?'Jogador 1':'Jogador 2';
+ // Sem o áudio na memória (recarregou a página no meio), volta para o
+ // passo de gravar — o estado salvo sozinho não tem o som.
+ let phase=ar.phase||'rec1';
+ if(phase!=='rec1'&&!la.orig)phase='rec1';
+ if(phase==='compare'&&!la.try)phase='rec2';
+ const score=`<div class="card quiz-area ar-score">🏆 ${name('a')}: <b>${ar.scores?.a||0}</b> &nbsp; ${name('b')}: <b>${ar.scores?.b||0}</b></div>`;
+ let main=`<p class="turn-banner">📱 Mesmo celular · Rodada ${ar.round||1} — ${name(first)} grava primeiro</p>${score}`;
+ if(done){main+=`<p class="mut">Partida encerrada. Reinicie para jogar de novo.</p>`;return {main,side:''}}
+ if(phase==='rec1'){
+  main+=`<div class="table-area ar-area"><h3>🎙️ ${name(first)}, grave a palavra certa</h3>
+  <p class="mut">Fale uma palavra ou um nome, bem clarinho. O app vai inverter o áudio para ${name(other)} tentar adivinhar imitando.</p>
+  ${arRecUI('local1','Gravar a palavra')}
+  ${arPendingUI('local1','local-orig')}
+  ${la.orig?`<p><button class="gold" data-a="ar-local-pass">📱 Passar o celular para ${name(other)} →</button></p>`:''}
+  </div>`}
+ else if(phase==='rec2'){
+  main+=`<div class="table-area ar-area"><h3>🔄 ${name(other)}, escute o reverso e imite!</h3>
+  <p class="mut">Ouça o áudio invertido quantas vezes quiser. Depois grave imitando aquele som estranho — ao inverter a sua imitação, tem que sair a palavra certa.</p>
+  <p>${arPlayBtn('local-orig',true,'🔄 Ouvir o reverso','','gold')}</p>
+  ${arRecUI('local2','Gravar a imitação')}
+  ${arPendingUI('local2','local-try')}
+  ${la.try?`<p><button class="gold" data-a="ar-local-compare">🎧 Comparar os áudios</button></p>`:''}
+  </div>`}
+ else{ // compare: os dois áudios um embaixo do outro
+  main+=`<div class="table-area ar-area"><h3>🎧 Comparando… saiu a palavra certa?</h3>
+  <div class="ar-audiorow"><b>1 · Palavra original (certo)</b>${arPlayBtn('local-orig',false,'▶️ Ouvir')}</div>
+  <div class="ar-audiorow"><b>2 · Imitação de ${name(other)} invertida</b>${arPlayBtn('local-try',true,'▶️ Ouvir')}</div>
+  ${ar.judged?`<p class="mut">Ponto marcado! Próxima rodada: ${name(other)} grava primeiro.</p><p><button class="gold" data-a="ar-local-next">▶️ Próxima rodada</button></p>`
+   :`<p class="mut">Vocês julgam: a imitação virou a palavra certa?</p><p><button class="gold" data-a="ar-judge" data-v="1">✅ Acertou! (+1 para ${name(other)})</button> <button data-a="ar-judge" data-v="0">❌ Errou</button></p>`}
+  </div>`}
+ const side=`<div class="card"><b>🏆 Placar</b><small>${name('a')}: ${ar.scores?.a||0} ponto(s)<br>${name('b')}: ${ar.scores?.b||0} ponto(s)<br>Rodada ${ar.round||1} · quem imita e acerta ganha 1 ponto.</small></div>`;
+ return {main,side}}
+function arOnlineV(r,P,s,ar,done){
+ const recorder=ar.recorder||r.host;
+ const recName=P[recorder]||recorder;
+ const isRec=me.k===recorder,isHost=r.host===me.k;
+ const guesses=ar.guesses||{};
+ const others=Object.keys(P).filter(k=>k!==recorder);
+ const sent=others.filter(k=>guesses[k]);
+ let main=`<p class="turn-banner">🌐 Online · Rodada ${ar.round||1} — 🎙️ ${esc(recName)} ${ar.phase==='record'?'grava a palavra secreta':ar.phase==='guess'?'gravou! Adivinhem pelo reverso':'· revelação'}</p>${arScoreLineOnline(r,P,s)}`;
+ if(done){main+=`<p class="mut">Partida encerrada. Reinicie para jogar de novo.</p>`;return {main,side:''}}
+ if(ar.phase==='record'){
+  if(isRec){
+   main+=`<div class="table-area ar-area"><h3>🎙️ Sua vez de gravar a palavra secreta</h3>
+   <p class="mut">Grave falando certo e escreva em segredo o que você falou. Os outros só vão ouvir o áudio <b>reverso</b>.</p>
+   ${arRecUI('secret','Gravar a palavra')}
+   ${arPendingUI('secret','pending')}
+   <div class="dlg-field"><label for="arSecret">✍️ O que você falou (segredo!)</label><input id="arSecret" type="text" maxlength="40" placeholder="Ex.: banana" value="${esc(AR_DRAFT.secret)}" autocomplete="off"></div>
+   <p><button class="gold" data-a="ar-send-secret">🔄 Enviar o reverso para a sala</button></p>
+   </div>`}
+  else main+=`<div class="table-area ar-area"><h3>⏳ ${esc(recName)} está gravando…</h3><p class="mut">Prepare o ouvido: já já chega o áudio reverso para você imitar e adivinhar.</p></div>`}
+ else if(ar.phase==='guess'){
+  if(isRec){
+   main+=`<div class="table-area ar-area"><h3>🔄 Reverso enviado!</h3>
+   <p class="mut">Sua palavra secreta está guardada. Aguardando os palpites: <b>${sent.length} de ${others.length}</b> enviaram.</p>
+   ${others.map(k=>`<div class="ar-audiorow"><b>${esc(P[k]||k)}</b><span>${guesses[k]?'✅ palpite enviado':'⏳ pensando…'}</span></div>`).join('')}
+   <p><button class="gold" data-a="ar-reveal">🎉 Revelar agora</button></p>
+   <p class="mut">A revelação também acontece sozinha quando todos enviarem.</p></div>`}
+  else if(guesses[me.k]){
+   main+=`<div class="table-area ar-area"><h3>✅ Palpite enviado!</h3>
+   <p class="mut">Você escreveu <b>“${esc(guesses[me.k].t||'')}”</b>. Aguardando os outros: <b>${sent.length} de ${others.length}</b> enviaram.</p>
+   <p>${arPlayBtn('secret',true,'🔄 Ouvir o reverso de novo')}${guesses[me.k].a?arPlayBtn('try',true,'🎧 Sua tentativa invertida',me.k):''}</p>
+   ${isHost?`<p><button class="gold" data-a="ar-reveal">🎉 Revelar agora</button></p>`:''}
+   </div>`}
+  else{
+   main+=`<div class="table-area ar-area"><h3>🔄 Escute o reverso, imite e adivinhe!</h3>
+   <p class="mut">${esc(recName)} falou uma palavra e o app inverteu. Ouça quantas vezes quiser, grave imitando o som estranho e escreva o que você acha que era.</p>
+   <p>${arPlayBtn('secret',true,'🔄 Ouvir o reverso','','gold')}</p>
+   ${arRecUI('guess','Gravar a imitação')}
+   ${arPendingUI('guess','pending')}
+   <div class="dlg-field"><label for="arGuess">✍️ Seu palpite</label><input id="arGuess" type="text" maxlength="40" placeholder="O que você acha que era?" value="${esc(AR_DRAFT.guess)}" autocomplete="off"></div>
+   <p><button class="gold" data-a="ar-send-guess">📩 Enviar palpite</button></p>
+   ${isHost?`<p><button class="ghost" data-a="ar-reveal">🎉 Revelar agora (anfitrião)</button></p>`:''}
+   </div>`}}
+ else{ // reveal
+  const winners=others.filter(k=>arGuessOk(ar.secret,guesses[k]&&guesses[k].t));
+  main+=`<div class="table-area ar-area"><h3>🎉 A palavra era: <span class="ar-secret">${esc(ar.secret||'—')}</span></h3>
+  <p>${arPlayBtn('secret',false,'▶️ Ouvir o original certo','','gold')}${arPlayBtn('secret',true,'🔄 Ouvir o reverso')}</p>
+  ${others.map(k=>{const g=guesses[k];const ok=g&&arGuessOk(ar.secret,g.t);
+   return `<div class="ar-audiorow"><b>${esc(P[k]||k)}</b><span>${g?`escreveu “${esc(g.t||'')}” ${ok?'✅ +1 ponto':'❌'}`:'não palpitou ⏳'}${g&&g.a?arPlayBtn('try',true,'🎧 Tentativa invertida',k):''}</span></div>`}).join('')}
+  <p class="mut">${winners.length?('🏆 Acertou: '+winners.map(k=>esc(P[k]||k)).join(', ')+'.'):'Ninguém acertou a palavra desta vez! 😂'}</p>
+  ${isRec||isHost?`<p><button class="gold" data-a="ar-next">▶️ Próxima rodada</button></p>`:`<p class="mut">Aguardando ${esc(recName)} começar a próxima rodada…</p>`}
+  </div>`}
+ const side=`<div class="card"><b>🏆 Placar</b><small>${Object.keys(P).map(k=>esc(P[k])+': '+(s.pts?.[k]||0)+' ponto(s)').join('<br>')}<br>Rodada ${ar.round||1} · gravador: ${esc(recName)}.</small></div>`;
+ return {main,side}}
+// Quem acertou o texto (comparação normalizada), sem o gravador.
+function arWinners(ar,P){
+ const guesses=ar.guesses||{};
+ return Object.keys(P).filter(k=>k!==ar.recorder&&guesses[k]&&arGuessOk(ar.secret,guesses[k].t))}
+async function arReveal(r){
+ const s=r.s||{},ar=s.ar||{};
+ if(r.g!=='reverso'||ar.local||ar.phase!=='guess'||ar.scored)return;
+ const P=r.players||{},winners=arWinners(ar,P);
+ const u={'s/ar/phase':'reveal','s/ar/scored':true};
+ winners.forEach(k=>{u['s/pts/'+k]=(s.pts?.[k]||0)+1});
+ AR_PENDING=null;
+ await R().update(u);
+ sfx(winners.length?'win':'turn')}
+function arMaybeReveal(r){
+ if(!r||r.g!=='reverso'||r.status!=='open')return;
+ const ar=r.s?.ar||{};
+ if(ar.local||ar.phase!=='guess'||ar.scored)return;
+ if(me.k!==ar.recorder)return; // só o cliente do gravador revela sozinho
+ const P=r.players||{},others=Object.keys(P).filter(k=>k!==ar.recorder);
+ if(others.length&&others.every(k=>ar.guesses&&ar.guesses[k]))arReveal(r)}
+async function arNextRound(r){
+ const s=r.s||{},ar=s.ar||{},P=r.players||{};
+ const keys=Object.keys(P).sort();
+ const i=keys.indexOf(ar.recorder);
+ const next=keys.length?keys[(i+1)%keys.length]:r.host;
+ AR_PENDING=null;AR_DRAFT={secret:'',guess:''};
+ // Áudio e palpites da rodada anterior são apagados (null) — só a
+ // rodada atual guarda áudio no RTDB.
+ await R().update({'s/ar/round':(ar.round||1)+1,'s/ar/phase':'record','s/ar/recorder':next,'s/ar/secret':'','s/ar/audio':null,'s/ar/guesses':null,'s/ar/scored':false});
+ toast('Nova rodada! Agora quem grava é '+(P[next]||next)+'.','ok')}
+// v52: rascunhos do Áudio Reverso — o texto digitado vive fora do DOM,
+// para um render vindo do Firebase não apagar o que a pessoa escreveu.
+document.addEventListener('input',e=>{
+ if(e.target&&e.target.id==='arSecret')AR_DRAFT.secret=e.target.value;
+ else if(e.target&&e.target.id==='arGuess')AR_DRAFT.guess=e.target.value});
 document.addEventListener('click',async e=>{
  // Fim de um arraste de carta (v11): o clique que chega logo depois do
  // pointerup não pode selecionar/jogar a carta onde o dedo parou.
@@ -5137,6 +5456,7 @@ document.addEventListener('click',async e=>{
   case'play-ai':{const g=el.dataset.g,lv=playLevel();closeDlg(null);return createAiRoom(g,lv,el.dataset.side?{side:el.dataset.side}:undefined)}
   case'play-mp':{const g=el.dataset.g;closeDlg(null);return openCreate(g,'mp',null)}
   case'play-solo':{const g=el.dataset.g;closeDlg(null);const s=initialState(g,'solo',null,null,g==='quiz'?{topic:QUIZ_TOPIC_SEL}:g==='emoji'?{topic:EMOJI_TOPIC_SEL}:undefined);if(isQuizGame(g))s.solo=true;const ref=db.ref('rooms').push();if(gamePage)lastPage={game:gamePage};else if(groupPage)lastPage={group:groupPage};await ref.set({g,name:GAME_META[g].nome+' solo de '+me.name,host:me.k,status:'open',created:TS,grp:null,players:{[me.k]:me.name},s});rid=ref.key;SEL=new Set();ORGANIZE=false;render();return}
+  case'play-local':{closeDlg(null);const s=initialState('reverso','solo');const ref=db.ref('rooms').push();if(gamePage)lastPage={game:gamePage};else if(groupPage)lastPage={group:groupPage};await ref.set({g:'reverso',name:'Áudio Reverso — mesmo celular',host:me.k,status:'open',created:TS,grp:null,players:{[me.k]:me.name},s});rid=ref.key;AR_LOCAL_AUDIO[rid]=null;AR_PENDING=null;SEL=new Set();ORGANIZE=false;render();toast('📱 Mesmo celular: o Jogador 1 grava a palavra certa!','ok');return}
   case'join-code':return openJoinCode();
   case'copy-code':{const code=el.dataset.code||'';try{await navigator.clipboard.writeText(code);toast('Código copiado: '+code,'ok')}catch(x){toast('Código: '+code,'ok')}return}
   case'rules':return openRules(el.dataset.g);
@@ -5186,6 +5506,14 @@ document.addEventListener('click',async e=>{
     s.ans={};s.asked=[];s.q=0;
     quizDrawNext(s);
     await R().update(stateUpdate({status:'open',s}));SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;render();toast(r.g==='emoji'?'Quiz de Emoji começou! Boa sorte a todos.':'Quiz começou! Boa sorte a todos.','ok');return}
+   // v52: Áudio Reverso — placar zerado e primeira rodada com o
+   // anfitrião como gravador.
+   if(r.g==='reverso'){
+    if(Object.keys(r.players||{}).length<2){toast('Espere pelo menos 2 jogadores para começar.','err');return}
+    const s=clone(r.s)||{mode:'mp',pts:{}};
+    s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0);
+    s.ar={round:1,phase:'record',recorder:r.host,secret:'',guesses:{},scored:false};
+    await R().update(stateUpdate({status:'open',s}));SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;render();toast('Áudio Reverso começou! Você grava a primeira palavra.','ok');return}
    // Assentos: UNIÃO dos assentos do estado com os jogadores da sala, na
    // ordem dos assentos. Se o cache do anfitrião ainda não recebeu a
    // entrada do segundo jogador, ele entra pela lista de jogadores — o
@@ -5213,6 +5541,42 @@ document.addEventListener('click',async e=>{
     await R().child('s/pts/'+me.k).transaction(v=>(v||0)+10);
    }else await R().child('s/ans/'+me.k).set(i);
    return}
+  // --- v52: Áudio Reverso ---
+  case'ar-rec':return arStartRec(el.dataset.role);
+  case'ar-stop':arStopRec();return;
+  case'ar-cancel-rec':arCancelRec();return;
+  case'ar-rerecord':{AR_PENDING=null;const la=AR_LOCAL_AUDIO[rid];if(la){if(r?.s?.ar?.phase==='rec1')la.orig=null;if(r?.s?.ar?.phase==='rec2')la.try=null}return render()}
+  case'ar-play':{if(!r)return;const which=el.dataset.which,k2=el.dataset.k;const audio=arAudioFor(r,which,k2);const pk=which+(k2?'-'+k2:'')+(el.dataset.rev==='1'?'-rev':'');return arPlay(audio,el.dataset.rev==='1',pk)}
+  case'ar-send-secret':{
+   if(!r||r.g!=='reverso'||r.s?.ar?.phase!=='record'||r.s.ar.recorder!==me.k)return;
+   const secret=(document.querySelector('#arSecret')?.value||AR_DRAFT.secret||'').trim();
+   if(!AR_PENDING||AR_PENDING.rid!==rid||AR_PENDING.role!=='secret'){toast('Grave a palavra primeiro, tocando no microfone.','err');return}
+   if(!secret){toast('Escreva em segredo o que você falou.','err');return}
+   const audio=AR_PENDING.audio;AR_PENDING=null;AR_DRAFT={secret:'',guess:''};
+   await R().update({'s/ar/secret':secret.slice(0,40),'s/ar/audio':audio,'s/ar/phase':'guess','s/ar/guesses':null,'s/ar/scored':false});
+   toast('🔄 Reverso enviado! Agora é com eles.','ok');return}
+  case'ar-send-guess':{
+   if(!r||r.g!=='reverso'||r.s?.ar?.phase!=='guess'||r.s.ar.recorder===me.k)return;
+   if(r.s.ar.guesses?.[me.k])return;
+   const guess=(document.querySelector('#arGuess')?.value||AR_DRAFT.guess||'').trim();
+   if(!guess){toast('Escreva seu palpite primeiro.','err');return}
+   const audio=(AR_PENDING&&AR_PENDING.rid===rid&&AR_PENDING.role==='guess')?AR_PENDING.audio:null;
+   if(!audio&&!(await confirmDlg('Enviar sem a imitação?','Você ainda não gravou a tentativa imitando o reverso. Dá para enviar só o palpite escrito, mas a graça é ouvir sua imitação invertida na revelação.','Enviar só o palpite')))return;
+   AR_PENDING=null;AR_DRAFT={secret:'',guess:''};
+   await R().update({['s/ar/guesses/'+me.k]:{t:guess.slice(0,40),a:audio}});
+   toast('📩 Palpite enviado!','ok');return}
+  case'ar-reveal':{if(!r||r.g!=='reverso')return;if(r.s?.ar?.recorder!==me.k&&r.host!==me.k)return;return arReveal(r)}
+  case'ar-next':{if(!r||r.g!=='reverso'||r.s?.ar?.phase!=='reveal')return;if(r.s.ar.recorder!==me.k&&r.host!==me.k)return;return arNextRound(r)}
+  case'ar-local-pass':{if(!r||r.g!=='reverso'||!r.s?.ar?.local)return;if(!(AR_LOCAL_AUDIO[rid]||{}).orig){toast('Grave a palavra primeiro.','err');return}AR_PENDING=null;await R().update({'s/ar/phase':'rec2'});return}
+  case'ar-local-compare':{if(!r||r.g!=='reverso'||!r.s?.ar?.local)return;if(!(AR_LOCAL_AUDIO[rid]||{}).try){toast('Grave a imitação primeiro.','err');return}AR_PENDING=null;await R().update({'s/ar/phase':'compare'});return}
+  case'ar-judge':{if(!r||r.g!=='reverso'||!r.s?.ar?.local||r.s.ar.judged)return;
+   const ar=r.s.ar,imitator=ar.first==='a'?'b':'a';
+   const u={'s/ar/judged':true};
+   if(el.dataset.v==='1')u['s/ar/scores/'+imitator]=(ar.scores?.[imitator]||0)+1;
+   await R().update(u);sfx(el.dataset.v==='1'?'win':'lose');return}
+  case'ar-local-next':{if(!r||r.g!=='reverso'||!r.s?.ar?.local)return;
+   const ar=r.s.ar;AR_LOCAL_AUDIO[rid]=null;AR_PENDING=null;
+   await R().update({'s/ar/round':(ar.round||1)+1,'s/ar/phase':'rec1','s/ar/first':ar.first==='a'?'b':'a','s/ar/judged':false});return}
   case'fin':return finish();
   case'gnew':{const n=await inputDlg('Criar grupo','Nome do grupo',{placeholder:'Ex.: Família Silva',ok:'Criar'});if(n)return db.ref('groups').push().set({name:n.slice(0,30),owner:me.k,created:TS,members:{[me.k]:Date.now()}});return}
   case'gopen':{const g=G[id];if(!g||!g.members?.[me.k]){toast('Você não faz parte deste grupo. Peça para participar.','err');return}groupPage=id;gamePage=null;lastPage=null;return render()}
