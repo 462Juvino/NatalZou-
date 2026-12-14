@@ -6,14 +6,14 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 // id:[rótulo, tipo, meta] — tipo é o jogo jogável, exceto 'placar' (livre) e 'quiz' (quiz e emoji).
-const GAMES={truco:['Truco','truco',12],buraco:['Buraco / Canastra','buraco',500],pife:['Pife','pife',3],cacheta:['Cacheta','cacheta',3],uno:['UNO','uno',500],loveletter:['Love Letter','loveletter',4],domino:['Dominó','domino',100],livre:['Placar livre','placar',0],quiz:['Quiz de Natal','quiz'],emoji:['Quiz de Emoji','quiz'],velha:['Jogo da Velha','velha'],damas:['Damas','damas',0],onca:['Jogo da Onça','onca',5],ludo:['Ludo','ludo',4],lig4:['Lig 4','lig4',4],naval:['Batalha Naval','naval',5],reversi:['Reversi','reversi',0],pontinhos:['Jogo dos Pontinhos','pontinhos',0],trilha:['Trilha','trilha',0],xrelampago:['Xadrez Relâmpago','xrelampago',0],reverso:['Áudio Reverso','reverso',0]};
+const GAMES={truco:['Truco','truco',12],buraco:['Buraco / Canastra','buraco',500],pife:['Pife','pife',3],cacheta:['Cacheta','cacheta',3],uno:['UNO','uno',500],loveletter:['Love Letter','loveletter',4],domino:['Dominó','domino',100],livre:['Placar livre','placar',0],quiz:['Quiz de Natal','quiz'],emoji:['Quiz de Emoji','quiz'],velha:['Jogo da Velha','velha'],damas:['Damas','damas',0],onca:['Jogo da Onça','onca',5],ludo:['Ludo','ludo',4],lig4:['Lig 4','lig4',4],naval:['Batalha Naval','naval',5],reversi:['Reversi','reversi',0],pontinhos:['Jogo dos Pontinhos','pontinhos',0],trilha:['Trilha','trilha',0],xrelampago:['Xadrez Relâmpago','xrelampago',0],reverso:['Áudio Reverso','reverso',0],desenho:['Adivinha o Desenho','desenho',0]};
 const PLAYABLE=['truco','buraco','pife','cacheta','uno','loveletter','domino'];
 const BOARD=['damas','onca','ludo','lig4','naval','reversi','pontinhos','trilha','xrelampago'];
 // v33: jogos de carta (o Dominó tem mesa própria e fica no ritmo normal).
 const CARD_GAMES=['truco','buraco','pife','cacheta','uno','loveletter'];
 const SEAT_GAMES=[...PLAYABLE,...BOARD];
 // Ludo e os jogos de cartas aceitam até 4 jogadores; os demais tabuleiros são 2.
-function maxSeats(g){return g==='reverso'?8:(g==='ludo'||PLAYABLE.includes(g))?4:2}
+function maxSeats(g){return (g==='reverso'||g==='desenho')?8:(g==='ludo'||PLAYABLE.includes(g))?4:2}
 const GAME_META={
  truco:{emoji:'🃏',grad:'linear-gradient(135deg,#b3243b,#7a1626)',nome:'Truco',desc:'3 cartas, manilha e truco. Vença 2 vazas e leve a mão. Até 12 pontos. Com 2 jogadores é 1×1; com 4, em duplas 2×2.',tipo:'Jogável',jog:'2 a 4 jogadores'},
  buraco:{emoji:'🃏',grad:'linear-gradient(135deg,#1c4a34,#123524)',nome:'Buraco / Canastra',desc:'Compre, forme jogos na mesa e bata. Some pontos até 500. Com 2 jogadores é 1×1; com 4, em duplas 2×2.',tipo:'Jogável',jog:'2 a 4 jogadores'},
@@ -35,6 +35,7 @@ const GAME_META={
  pontinhos:{emoji:'▦',grad:'linear-gradient(135deg,#2b6cb0,#123524)',nome:'Jogo dos Pontinhos',desc:'Desenhe linhas entre os pontinhos e feche quadrados. Quem fechar mais quadrados vence. Cuidado com o terceiro lado!',tipo:'Jogável',jog:'2 jogadores'},
  trilha:{emoji:'♟️',grad:'linear-gradient(135deg,#6b4a2b,#2a1c10)',nome:'Trilha',desc:'Coloque 9 peças, forme moinhos de 3 em linha e remova as peças do rival até ele ficar com 2 ou sem lance.',tipo:'Jogável',jog:'2 jogadores'},
  reverso:{emoji:'🎙️',grad:'linear-gradient(135deg,#7b2fbe,#b3243b)',nome:'Áudio Reverso',desc:'Grave uma palavra, o app inverte o áudio e o outro tem que imitar o som estranho — ao inverter de novo, sai a palavra certa (ou quase!). No mesmo celular ou online com a turma.',tipo:'Jogável',jog:'2 ou mais'},
+ desenho:{emoji:'🎨',grad:'linear-gradient(135deg,#2b6cb0,#c94f7c)',nome:'Adivinha o Desenho',desc:'Um desenha no quadro, o outro tem que descobrir o que é! Cores, pincéis e borracha. No mesmo celular ou online com a turma.',tipo:'Jogável',jog:'2 ou mais'},
  xrelampago:{emoji:'⚡',grad:'linear-gradient(135deg,#2b6cb0,#123524)',nome:'Xadrez Relâmpago',desc:'Xadrez sem peões num 6×6. Xeque-mate ou corrida do rei até o outro lado — partidas rápidas de 13 a 16 lances. Jogo criado pelo Rafael!',tipo:'Jogável',jog:'2 jogadores'}};
 const RULES={
  truco:{t:'Truco — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> fazer 12 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 3 cartas e vira uma carta na mesa — a carta seguinte a ela é a manilha, a mais forte. Jogam-se até 3 vazas por mão: quem jogar a carta mais forte leva a vaza. Quem levar 2 vazas leva a mão.</p><p><b>Duplas (4 jogadores):</b> p1 e p3 formam uma dupla, p2 e p4 a outra — parceiros sentam frente a frente. A vez gira p1→p2→p3→p4 e a vaza é da dupla: a dupla que levar 2 vazas leva a mão e os pontos valem para os dois parceiros.</p><p><b>Truco:</b> toque em “Pedir truco!” para valer 3 pontos (depois 6 e 12). Qualquer jogador pode pedir; qualquer jogador da dupla adversária pode aceitar ou correr. A IA aceita ou corre conforme a mão dela.</p><p><b>Empate na vaza:</b> ninguém leva; a próxima vaza decide.</p><p><b>Contra a IA:</b> por enquanto, só 1×1. As duplas são só em salas multiplayer.</p>'},
@@ -58,6 +59,7 @@ const RULES={
  trilha:{t:'Trilha — regras',b:'<p><b>Objetivo:</b> deixar o rival com 2 peças ou sem nenhum lance. Cada jogador tem 9 peças.</p><p><b>Tabuleiro:</b> 24 pontos — 3 quadrados ligados por linhas. As peças andam só pelas linhas.</p><p><b>1 · Colocar:</b> no começo, cada jogador coloca 1 peça por vez num ponto vazio, alternando, até os dois terem 9 peças no tabuleiro.</p><p><b>2 · Andar:</b> depois, toque numa peça sua e depois num ponto vazio vizinho (ligado por uma linha) para deslizá-la.</p><p><b>3 · Voar:</b> quem ficar com só 3 peças pode voar: mover a peça para QUALQUER ponto vazio do tabuleiro.</p><p><b>Moinho:</b> 3 peças suas em linha (numa das 16 linhas do tabuleiro) formam um moinho — e você remove 1 peça do rival na hora. Peças que estão num moinho não podem ser removidas, a não ser que TODAS as peças do rival estejam em moinhos.</p><p><b>Fim de jogo:</b> vence quem deixar o rival com 2 peças ou sem lance legal.</p><p><b>Contra a IA:</b> Fácil joga aleatório; Médio faz moinho quando pode, bloqueia o seu moinho e evita te entregar um; Difícil pensa 3 lances à frente (minimax) avaliando peças, moinhos, ameaças e mobilidade.</p>'},
  xrelampago:{t:'Xadrez Relâmpago — regras',b:'<p><b>Objetivo:</b> dar xeque-mate OU vencer a corrida do rei. Jogo criado pelo Rafael: xadrez sem peões num tabuleiro 6×6, 5 peças cada (rei, rainha, torre, bispo e cavalo).</p><p><b>Peças:</b> andam e capturam exatamente como no xadrez normal. Sem roque, promoção ou en passant. O rei nunca pode ficar em xeque nem pisar numa casa atacada.</p><p><b>Corrida do rei:</b> leve seu rei até a última fileira do rival — fileira 6 para as brancas, fileira 1 para as pretas — e você vence na hora. Se as brancas chegarem primeiro, as pretas têm UMA última chance: se o rei preto também chegar à fileira 1 com esse lance, é empate.</p><p><b>Limite:</b> 30 lances por jogador. No limite, mais material vence (rainha 9, torre 5, bispo 3, cavalo 3, rei 0); material igual é empate.</p><p><b>Outros empates:</b> afogamento (sem lance legal e sem xeque) e posição repetida 3 vezes.</p><p><b>Contra a IA:</b> Fácil pensa 1 lance à frente; Médio, 2; Difícil, 3 (minimax) avaliando material e o avanço do rei na corrida.</p>'},
  reverso:{t:'Áudio Reverso — regras',b:'<p><b>Objetivo:</b> descobrir a palavra secreta ouvindo ela de trás para frente — e imitar o som reverso para, ao inverter de novo, sair a palavra certa.</p><p><b>📱 Mesmo celular:</b> um jogador grava uma palavra ou nome falando certo (até 4 segundos). O app inverte o áudio e toca o reverso. O outro escuta o reverso quantas vezes quiser, grava imitando aquele som estranho e o app inverte a imitação: se imitou bem, sai a palavra certa! Os dois áudios ficam um embaixo do outro para comparar. Vocês julgam: tocou em “Acertou!”, quem imitou ganha 1 ponto. Na rodada seguinte, troca quem grava primeiro.</p><p><b>🌐 Online:</b> a cada rodada, um jogador é o gravador: grava a palavra certa e escreve em segredo o que falou. Os outros escutam o áudio reverso, gravam a tentativa imitando e escrevem o palpite. Na revelação, aparece a palavra secreta, o áudio original e a tentativa de cada um já invertida. Quem escrever igual à palavra secreta (sem se preocupar com acento ou maiúscula) ganha 1 ponto. O gravador roda a cada rodada.</p><p><b>Microfone:</b> o navegador pede permissão na hora de gravar — é só permitir. As gravações são curtinhas e ficam só na rodada atual.</p>'},
+ desenho:{t:'Adivinha o Desenho — regras',b:'<p><b>Objetivo:</b> descobrir o que o outro desenhou no quadro.</p><p><b>📱 Mesmo celular:</b> um jogador pensa numa palavra (só na cabeça, sem escrever nada) e desenha no quadro — tem cores, 3 tamanhos de pincel, borracha, desfazer e limpar. Depois passa o celular: o outro olha o desenho e tenta descobrir falando em voz alta. Vocês julgam: tocou em “Acertou!”, quem adivinhou ganha 1 ponto. Na rodada seguinte, troca quem desenha.</p><p><b>🌐 Online:</b> a cada rodada, um jogador escreve a palavra em segredo e desenha no quadro — o desenho aparece para a sala enquanto ele desenha. Os outros escrevem o palpite. Na revelação, aparece a palavra secreta e o palpite de cada um: quem escrever igual (sem se preocupar com acento ou maiúscula) ganha 1 ponto. Quem desenha roda a cada rodada; só quem desenha mexe no quadro.</p>'},
  'velha-ia':{t:'Jogo da Velha contra a IA — regras',b:'<p><b>Objetivo:</b> fazer 3 em linha antes da IA. Você é o X e começa; a IA é o O.</p><p><b>Fácil:</b> a IA joga em casas aleatórias. Bom para começar e para as crianças.</p><p><b>Médio:</b> a IA ganha quando pode e bloqueia a sua vitória. Quando não há lance óbvio, prefere o centro e os cantos.</p><p><b>Difícil:</b> a IA joga perfeito (minimax) e nunca perde — no máximo você empata. Desafio para quem já domina o jogo.</p><p><b>Adaptação:</b> com 2 vitórias seguidas, o app sugere subir de nível; com 2 derrotas seguidas, sugere descer. O placar do duelo (você × IA) fica salvo neste aparelho.</p>'}};
 const QZ_FALLBACK=[["Em que data se comemora o Natal?",["24 de dezembro","25 de dezembro","31 de dezembro","6 de janeiro"],1],
 ["Quantas renas puxam o trenó do Papai Noel, contando o Rodolfo?",["7","8","9","12"],2],
@@ -546,6 +548,26 @@ function normalizeState(g,s){
    if(ar.first!=='a'&&ar.first!=='b')ar.first='a';
    if(ar.judged==null)ar.judged=false}
   return s}
+ if(g==='desenho'){
+  // v53: Adivinha o Desenho — s.dz guarda a rodada (online ou local).
+  // Os traços são uma lista {c,w,p}; o Firebase pode devolver a lista
+  // como objeto de chaves numéricas — arrFrom normaliza, e traço
+  // inválido de sala antiga é descartado.
+  if(!s.dz||typeof s.dz!=='object')s.dz={};
+  const dz=s.dz;
+  if(dz.round==null)dz.round=1;
+  if(!dz.phase)dz.phase=dz.local?'draw':'secret';
+  if(!dz.guesses||typeof dz.guesses!=='object')dz.guesses={};
+  if(typeof dz.secret!=='string')dz.secret='';
+  if(dz.scored==null)dz.scored=false;
+  dz.strokes=arrFrom(dz.strokes).map(dzNormStroke).filter(Boolean);
+  if(dz.local){
+   if(!dz.scores||typeof dz.scores!=='object')dz.scores={a:0,b:0};
+   if(dz.scores.a==null)dz.scores.a=0;
+   if(dz.scores.b==null)dz.scores.b=0;
+   if(dz.first!=='a'&&dz.first!=='b')dz.first='a';
+   if(dz.judged==null)dz.judged=false}
+  return s}
  if(!GAMES[g]||GAMES[g][1]==='placar')return s;
  if(!s.hands||typeof s.hands!=='object')s.hands={};
  seatList(s).forEach(x=>{if(!Array.isArray(s.hands[x]))s.hands[x]=arrFrom(s.hands[x])});
@@ -942,6 +964,9 @@ function render(){
   // vez por entrada e continua valendo.
   restoreBoardScroll(boardTopBefore);
  }
+ // v53: o canvas do Adivinha o Desenho é repintado a partir dos traços
+ // depois de qualquer render (patch ou innerHTML novo apaga o desenho).
+ if(rid&&rooms[rid]?.g==='desenho'){try{dzPaintAll()}catch(e){}}
  // v19: ao ENTRAR numa sala, a mesa/tabuleiro rola para o centro da tela
  // UMA vez — antes, a tela abria no topo (cabeçalho, card da IA, faixa de
  // vez) e o tabuleiro ficava lá embaixo, cortado. Só rola na entrada: se
@@ -967,6 +992,9 @@ function render(){
  // v52: Áudio Reverso online — quando todos palpitaram, o cliente do
  // gravador revela e pontua sozinho (o botão de forçar cobre o resto).
  if(rid&&rooms[rid]){try{arMaybeReveal(rooms[rid])}catch(e){}}
+ // v53: Adivinha o Desenho online — todos palpitaram, o cliente de quem
+ // desenha revela e pontua sozinho (o botão de forçar cobre o resto).
+ if(rid&&rooms[rid]){try{dzMaybeReveal(rooms[rid])}catch(e){}}
  // v30: voz — saiu da sala (ou trocou de sala) desliga a voz da sala
  // antiga; dentro da sala, a sinalização anda a cada render. O indicador
  // de quem fala é repintado depois de cada patch do DOM.
@@ -1245,11 +1273,13 @@ async function openPlay(g){
  if(g==='livre')return openCreate(g,'mp',null);
  // v52: Áudio Reverso tem dois modos próprios — mesmo celular (passando
  // de mão em mão) ou sala online. Sem IA e sem nível.
- if(g==='reverso'){
+ if(g==='reverso'||g==='desenho'){
+  const localTxt=g==='reverso'?'Um grava a palavra certa, passa o celular, o outro escuta o reverso e imita. Placar de rodadas neste aparelho.':'Um desenha no quadro, passa o celular, o outro tenta descobrir falando em voz alta. Sem caixa de texto. Placar de rodadas neste aparelho.';
+  const mpTxt=g==='reverso'?'Sala com código para a turma: um grava e escreve a palavra em segredo, os outros escutam o reverso, imitam e escrevem o palpite.':'Sala com código para a turma: um escreve a palavra em segredo e desenha, os outros veem o desenho e escrevem o palpite.';
   const body=`<p>Como você quer jogar <b>${esc(m.nome)}</b>?</p>
  <div class="mode-pick">
-  <button type="button" class="mode-opt" data-a="play-local" data-g="reverso"><span class="mode-emoji">📱</span><span><b>Mesmo celular</b><small>Um grava a palavra certa, passa o celular, o outro escuta o reverso e imita. Placar de rodadas neste aparelho.</small></span></button>
-  <button type="button" class="mode-opt" data-a="play-mp" data-g="reverso"><span class="mode-emoji">🌐</span><span><b>Online</b><small>Sala com código para a turma: um grava e escreve a palavra em segredo, os outros escutam o reverso, imitam e escrevem o palpite.</small></span></button>
+  <button type="button" class="mode-opt" data-a="play-local" data-g="${esc(g)}"><span class="mode-emoji">📱</span><span><b>Mesmo celular</b><small>${localTxt}</small></span></button>
+  <button type="button" class="mode-opt" data-a="play-mp" data-g="${esc(g)}"><span class="mode-emoji">🌐</span><span><b>Online</b><small>${mpTxt}</small></span></button>
  </div>`;
   pendingPlay=g;await showDlg('Jogar — '+m.nome,body,[{v:'cancel',label:'Cancelar',cls:'ghost'}]);pendingPlay=null;return}
  const lvlBtns=Object.entries(AI_LEVELS).map(([v,l])=>`<button type="button" class="seg-btn${v===aiLevel(g)?' sel':''}" data-lvl="${v}">${l}</button>`).join('');
@@ -1326,6 +1356,9 @@ async function createFromDlg(g,mode,level){
  // v52: Áudio Reverso online também nasce em saguão — a primeira rodada
  // (gravador = anfitrião) só começa no Começar, com todos dentro.
  else if(mode==='mp'&&g==='reverso'){status='lobby';s={mode:'mp',pts:{[me.k]:0},ar:{round:0,phase:'lobby',recorder:'',secret:'',guesses:{},scored:false}}}
+ // v53: Adivinha o Desenho online também nasce em saguão — a primeira
+ // rodada (desenhista = anfitrião) só começa no Começar.
+ else if(mode==='mp'&&g==='desenho'){status='lobby';s={mode:'mp',pts:{[me.k]:0},dz:{round:0,phase:'lobby',drawer:'',secret:'',guesses:{},scored:false}}}
  const players={[me.k]:me.name};if(mode==='ai')players.ia=aiNameFor(level,'ia');
  if(isQuizGame(g)&&mode==='solo')s.solo=true;
  if(isQuizGame(g)&&!s.topic)s.topic=g==='emoji'?EMOJI_TOPIC_SEL:QUIZ_TOPIC_SEL;
@@ -1346,7 +1379,7 @@ async function joinRoom(id){
  if(x.grp&&!G[x.grp]?.members?.[me.k]){toast('Essa sala é de um grupo do qual você não faz parte.','err');return 'grupo'}
  if(!P[me.k]&&x.status!=='done'){
   if(x.s?.ai){rid=id;SEL=new Set();ORGANIZE=false;render();return 'ok'}
-  if(x.g==='reverso'&&Object.keys(P).length>=8){toast('Sala cheia (8 jogadores).','err');return 'cheia'}
+  if((x.g==='reverso'||x.g==='desenho')&&Object.keys(P).length>=8){toast('Sala cheia (8 jogadores).','err');return 'cheia'}
   if(x.g==='velha'&&Object.keys(P).length>=2){toast('Sala cheia (2 jogadores).','err');return 'cheia'}
   const u={['players/'+me.k]:me.name};
   if(x.g==='velha')u['s/o']=me.k;
@@ -1366,7 +1399,7 @@ async function openJoinCode(){
  if(r.grp&&!G[r.grp]?.members?.[me.k]){toast('Essa sala é de um grupo do qual você não faz parte.','err');return}
  if(r.status==='done'){rid=id;render();return}
  if(!r.players?.[me.k]){
-  if(r.g==='reverso'&&Object.keys(r.players||{}).length>=8){toast('Sala cheia (8 jogadores).','err');return}
+  if((r.g==='reverso'||r.g==='desenho')&&Object.keys(r.players||{}).length>=8){toast('Sala cheia (8 jogadores).','err');return}
   const u={['players/'+me.k]:me.name};
   if(r.g==='velha'&&!r.s?.ai)u['s/o']=me.k;
   else if(SEAT_GAMES.includes(r.g)){
@@ -1476,6 +1509,9 @@ async function restartRoom(){
  // v52: Áudio Reverso — placar zerado para todos; o modo local continua
  // solo (visível só para o dono) depois do reinício.
  if(r.g==='reverso'){s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0);if(r.s?.solo)s.solo=true;AR_LOCAL_AUDIO[rid]=null;AR_PENDING=null;AR_DRAFT={secret:'',guess:''}}
+ // v53: Adivinha o Desenho — idem: placar zerado, local continua solo,
+ // quadro e rascunhos deste aparelho limpos.
+ if(r.g==='desenho'){s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0);if(r.s?.solo)s.solo=true;delete DZ_BOARD[rid];DZ_CUR=null;DZ_DRAFT={secret:'',guess:''}}
  // Mantém os jogadores e o modo; zera o placar do duelo local só se for IA? Não: mantém o histórico do duelo.
  SV.delete(rid);AI_DONE.delete(rid);SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;
  await R().update(stateUpdate({status:'open',winner:null,saved:null,s,queue:queue.length?queue:null}));toast('Partida reiniciada!','ok')}
@@ -1682,6 +1718,13 @@ function lobbyV(r){
   const P=r.players||{},names=Object.keys(P),n=names.length;
   const chips=names.map(k=>`<div class="opp"><span class="opp-avatar">${esc(((P[k]||'?').replace('🤖 ','')||'?')[0])}</span><span class="opp-info"><b>${esc(P[k])}</b><small>${k===r.host?'Anfitrião · grava primeiro':'Jogador'}</small></span></div>`).join('');
   return `<div class="card"><b>🚪 Saguão — aguardando jogadores</b><small>O anfitrião começa quando todos estiverem dentro (2 a 8 jogadores). A cada rodada um grava a palavra secreta e os outros tentam adivinhar pelo áudio reverso.</small></div><div class="opponents">${chips}</div><p class="mut">${n} jogador(es) na sala.</p>`+(r.host===me.k?`<p><button data-a="start-game" ${n<2?'disabled':''}>▶️ Começar Áudio Reverso (${n} jogador${n>1?'es':''})</button></p>`:`<p class="mut">Aguardando o anfitrião começar…</p>`)}
+ // v53: saguão do Adivinha o Desenho — sem assentos, como o Quiz e o
+ // Áudio Reverso: lista os jogadores e o anfitrião começa (ele desenha
+ // primeiro).
+ if(r.g==='desenho'){
+  const P=r.players||{},names=Object.keys(P),n=names.length;
+  const chips=names.map(k=>`<div class="opp"><span class="opp-avatar">${esc(((P[k]||'?').replace('🤖 ','')||'?')[0])}</span><span class="opp-info"><b>${esc(P[k])}</b><small>${k===r.host?'Anfitrião · desenha primeiro':'Jogador'}</small></span></div>`).join('');
+  return `<div class="card"><b>🚪 Saguão — aguardando jogadores</b><small>O anfitrião começa quando todos estiverem dentro (2 a 8 jogadores). A cada rodada um escreve a palavra em segredo e desenha; os outros tentam adivinhar o desenho.</small></div><div class="opponents">${chips}</div><p class="mut">${n} jogador(es) na sala.</p>`+(r.host===me.k?`<p><button data-a="start-game" ${n<2?'disabled':''}>▶️ Começar Adivinha o Desenho (${n} jogador${n>1?'es':''})</button></p>`:`<p class="mut">Aguardando o anfitrião começar…</p>`)}
  const n=lobbyPlayers(r).length;
  const seatedKeys=seatList(s).map(x=>s[x]);
  const waiting=lobbyPlayers(r).filter(k=>!seatedKeys.includes(k));
@@ -1719,6 +1762,7 @@ function roomV(r){
  else if(kind==='placar')h+=placarV(P,s,done);
  else if(kind==='quiz')h+=quizV(r,P,s,done);
  else if(kind==='reverso')h+=reversoV(r,P,s,done);
+ else if(kind==='desenho')h+=desenhoV(r,P,s,done);
  else if(kind==='velha')h+=velhaV(P,s,done);
  else if(BOARD.includes(kind))h+=boardGameV(r);
  else h+=cardGameV(r);
@@ -1726,7 +1770,7 @@ function roomV(r){
  h+=voiceV(r);
  h+=`<p class="room-extra"><button class="ghost" data-a="rules" data-g="${r.g==='velha'&&s.ai?'velha-ia':esc(r.g)}">📖 Regras</button>${isHost&&r.status!=='lobby'?` <button class="ghost" data-a="restart">↻ Reiniciar partida</button>`:''}</p>`;
  if(isHost&&r.status!=='lobby'&&SEAT_GAMES.includes(r.g)){const seated=new Set(roomSeatedKeys(r));const waiters=Object.keys(P).filter(k=>!seated.has(k)&&!isAiKey(k));if(waiters.length||queueOf(r).length)h+=`<p class="mut room-extra">↻ No reinício jogam quem já estava na partida + a fila, até ${maxSeats(r.g)}.</p>`}
- if(r.host===me.k&&!done){if(kind==='placar')h+=`<p class="room-extra"><button class="ghost" data-a="addp">Adicionar jogador ou time</button> <button class="ghost" data-a="goal">Mudar meta</button></p>`;if(kind!=='velha'&&!SEAT_GAMES.includes(r.g)&&!(r.g==='reverso'&&s.ar?.local))h+=`<p class="room-extra"><button data-a="fin">Encerrar partida</button></p>`}
+ if(r.host===me.k&&!done){if(kind==='placar')h+=`<p class="room-extra"><button class="ghost" data-a="addp">Adicionar jogador ou time</button> <button class="ghost" data-a="goal">Mudar meta</button></p>`;if(kind!=='velha'&&!SEAT_GAMES.includes(r.g)&&!((r.g==='reverso'&&s.ar?.local)||(r.g==='desenho'&&s.dz?.local)))h+=`<p class="room-extra"><button data-a="fin">Encerrar partida</button></p>`}
  // v16: tela de fim por cima do jogo — resultado, placar e Sair/Reiniciar,
  // fixos e visíveis sem rolar. "Ver a mesa final" esconde só neste aparelho.
  // v17: com a mesa escondida, um botão flutuante "Ver resultado" reabre a
@@ -1773,7 +1817,7 @@ async function finish(){const p=rooms[rid].s.pts||{};
  let winner=Object.keys(p).sort((a,b)=>p[b]-p[a])[0]||'';
  // v18: no Quiz, empate no topo é empate — ninguém "vence" sozinho.
  // v45: vale também para o Quiz de Emoji.
- if((isQuizGame(rooms[rid].g)||rooms[rid].g==='reverso')&&winner){const top=p[winner];if(Object.values(p).filter(v=>v===top).length>1)winner='empate'}
+ if((isQuizGame(rooms[rid].g)||rooms[rid].g==='reverso'||rooms[rid].g==='desenho')&&winner){const top=p[winner];if(Object.values(p).filter(v=>v===top).length>1)winner='empate'}
  await R().update({status:'done',winner})}
 function finishCard(r,s,winnerSeat){
  // winnerSeat: 'p1'..'p4' | 'empate' — converte para chave de usuário / 'ia*'.
@@ -1862,6 +1906,11 @@ function initialState(g,mode,level,seatsArg,extra){
  if(g==='reverso'){
   if(mode==='solo')return {mode:'solo',solo:true,pts:{[me.k]:0},ar:{local:true,round:1,phase:'rec1',first:'a',scores:{a:0,b:0},judged:false}};
   return {mode:'mp',pts:{[me.k]:0},ar:{round:1,phase:'record',recorder:me.k,secret:'',guesses:{},scored:false}}}
+ // v53: Adivinha o Desenho — mesma estrutura do Áudio Reverso: sem
+ // assentos, pontos em s.pts; local = solo neste aparelho (s.solo).
+ if(g==='desenho'){
+  if(mode==='solo')return {mode:'solo',solo:true,pts:{[me.k]:0},dz:{local:true,round:1,phase:'draw',first:'a',scores:{a:0,b:0},judged:false}};
+  return {mode:'mp',pts:{[me.k]:0},dz:{round:1,phase:'secret',drawer:me.k,secret:'',guesses:{},scored:false}}}
  if(BOARD.includes(g))return boardInitialState(g,mode,lv,seatsArg,extra);
  const free4=['uno','pife','cacheta','loveletter','domino'].includes(g);
  let seats=seatsArg;
@@ -4707,7 +4756,7 @@ function diffEvents(r,p,cur){
 function detectRoomChange(r){
  try{
   if(!r||!r.s||r.status==='lobby')return;
-  if(r.g==='livre'||isQuizGame(r.g)||r.g==='reverso')return; // placar, quiz e áudio reverso não têm vez nem jogadas marcáveis
+  if(r.g==='livre'||isQuizGame(r.g)||r.g==='reverso'||r.g==='desenho')return; // placar, quiz, áudio reverso e desenho não têm vez nem jogadas marcáveis
   const cur=roomSigObj(r);
   const prev=PREV_ROOM_SIG;
   PREV_ROOM_SIG={rid,sig:stableStr(cur),obj:cur};
@@ -5411,11 +5460,288 @@ async function arNextRound(r){
  // rodada atual guarda áudio no RTDB.
  await R().update({'s/ar/round':(ar.round||1)+1,'s/ar/phase':'record','s/ar/recorder':next,'s/ar/secret':'','s/ar/audio':null,'s/ar/guesses':null,'s/ar/scored':false});
  toast('Nova rodada! Agora quem grava é '+(P[next]||next)+'.','ok')}
+// --- v53: Adivinha o Desenho (quadro de desenho, ideia do Rafael) ---
+// Um desenha no quadro, o outro tem que descobrir. Dois modos, como o
+// Áudio Reverso: 📱 mesmo celular (solo neste aparelho, s.solo — o
+// desenho fica SÓ na memória, sem caixa de texto: quem adivinha fala em
+// voz alta e os dois julgam) e 🌐 online (sala com código; quem desenha
+// escreve a palavra em segredo, os traços sincronizam para a sala e os
+// outros escrevem o palpite; ponto só para o texto igual normalizado).
+// Traço = {c:cor|'erase', w:tamanho, p:'x,y;x,y;…'} com pontos
+// normalizados 0–1 (o mesmo desenho cabe em qualquer tela). A borracha
+// é um traço 'erase' pintado com destination-out sobre o fundo branco
+// do canvas — apaga de verdade e sincroniza igual aos outros traços.
+// Escrita econômica: o traço vai ao RTDB ao terminar e, durante um
+// traço longo, no máximo a cada ~700ms; teto de traços/pontos por
+// rodada para não inchar o plano gratuito. Desenho e palpites da rodada
+// anterior são apagados ao avançar. Limitação conhecida, igual à das
+// outras salas: quem lê a árvore rooms/ com cliente modificado vê o
+// texto secreto antes da revelação — a interface nunca o mostra.
+const DZ_COLORS=[['#222222','Preto'],['#b3243b','Vermelho'],['#f2a33c','Laranja'],['#e8b23a','Amarelo'],['#2e8b57','Verde'],['#2b6cb0','Azul'],['#7b2fbe','Roxo'],['#c94f7c','Rosa']];
+const DZ_SIZES=[4,10,20]; // espessura no canvas interno de 800×600
+const DZ_MAX_STROKES=150,DZ_MAX_POINTS=8000,DZ_SYNC_MS=700;
+let DZ_TOOL={color:'#222222',size:10,eraser:false}; // ferramenta (só neste aparelho)
+let DZ_BOARD={}; // rid -> {round, strokes} quadro autoritativo de quem desenha / local
+let DZ_CUR=null; // traço em andamento {rid,pts,lastSync,capWarned}
+let DZ_DRAFT={secret:'',guess:''}; // textos digitados (sobrevivem ao render)
+let DZ_DRAFT_KEY='';
+// Valida um traço vindo do Firebase (ou da memória): cor conhecida ou
+// borracha, tamanho válido e pontos 0–1. Devolve null se inválido.
+function dzNormStroke(st){
+ if(!st||typeof st!=='object')return null;
+ const c=st.c==='erase'?'erase':(DZ_COLORS.some(x=>x[0]===st.c)?st.c:null);
+ if(!c)return null;
+ const w=DZ_SIZES.includes(+st.w)?+st.w:10;
+ const pts=dzStrokePoints(st);
+ if(!pts.length)return null;
+ return {c,w,p:pts.map(p=>p[0].toFixed(3)+','+p[1].toFixed(3)).join(';')}}
+function dzStrokePoints(st){
+ if(!st||typeof st.p!=='string'||!st.p)return [];
+ return st.p.split(';').map(s=>s.split(',').map(Number))
+  .filter(p=>p.length===2&&isFinite(p[0])&&isFinite(p[1]))
+  .map(p=>[Math.min(1,Math.max(0,p[0])),Math.min(1,Math.max(0,p[1]))])}
+function dzSerializeStroke(c,w,pts){return {c,w,p:pts.map(p=>p[0].toFixed(3)+','+p[1].toFixed(3)).join(';')}}
+// Amostragem: ponto novo só entra se afastou do último (traço leve).
+function dzAddPoint(pts,x,y){
+ const last=pts[pts.length-1];
+ if(last&&Math.hypot(x-last[0],y-last[1])<0.0035)return false;
+ pts.push([Math.min(1,Math.max(0,x)),Math.min(1,Math.max(0,y))]);return true}
+function dzTotalPoints(strokes){return (strokes||[]).reduce((n,st)=>n+dzStrokePoints(st).length,0)}
+function dzCanDraw(strokes){return (strokes||[]).length<DZ_MAX_STROKES&&dzTotalPoints(strokes)<DZ_MAX_POINTS}
+function dzUndo(strokes){return (strokes||[]).slice(0,-1)}
+function dzClear(){return []}
+// Traços que valem para pintar agora: local e quem desenha usam o
+// quadro da memória (inclui o traço em andamento); os outros, o estado.
+function dzPaintStrokes(r){
+ const dz=r?.s?.dz||{};
+ if(dz.local||dz.drawer===me?.k){
+  const b=DZ_BOARD[rid];
+  if(b&&b.round===(dz.round||1))return b.strokes;
+  return arrFrom(dz.strokes).map(dzNormStroke).filter(Boolean)}
+ return arrFrom(dz.strokes).map(dzNormStroke).filter(Boolean)}
+function dzEnsureBoard(r){
+ const dz=r?.s?.dz||{},round=dz.round||1;
+ if(!DZ_BOARD[rid]||DZ_BOARD[rid].round!==round)
+  DZ_BOARD[rid]={round,strokes:dz.local?[]:arrFrom(dz.strokes).map(dzNormStroke).filter(Boolean)};
+ return DZ_BOARD[rid]}
+// Grava o quadro: na memória sempre; online, também no RTDB (lista
+// vazia apaga o nó). Quem não desenha nunca chama isto.
+function dzSaveBoard(r,strokes){
+ const dz=r?.s?.dz||{};
+ DZ_BOARD[rid]={round:dz.round||1,strokes};
+ if(!dz.local)R().update({'s/dz/strokes':strokes.length?strokes:null})}
+function dzPaintCanvas(cv,strokes){
+ const ctx=cv&&cv.getContext?cv.getContext('2d'):null;
+ if(!ctx)return;
+ const W=cv.width||800,H=cv.height||600;
+ ctx.clearRect(0,0,W,H);
+ ctx.lineCap='round';ctx.lineJoin='round';
+ for(const st of strokes||[]){
+  const pts=dzStrokePoints(st);if(!pts.length)continue;
+  ctx.globalCompositeOperation=st.c==='erase'?'destination-out':'source-over';
+  ctx.strokeStyle=st.c==='erase'?'rgba(0,0,0,1)':st.c;
+  ctx.lineWidth=st.w;
+  ctx.beginPath();
+  pts.forEach((p,i)=>{const x=p[0]*W,y=p[1]*H;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
+  if(pts.length===1)ctx.lineTo(pts[0][0]*W+0.01,pts[0][1]*H);
+  ctx.stroke()}
+ ctx.globalCompositeOperation='source-over'}
+function dzPaintAll(){
+ const r=rooms[rid];if(!r||r.g!=='desenho')return;
+ const strokes=dzPaintStrokes(r);
+ document.querySelectorAll('canvas.dz-board').forEach(cv=>dzPaintCanvas(cv,strokes))}
+function dzBoardHTML(editable){
+ return `<div class="dz-wrap"><canvas class="dz-board" width="800" height="600" ${editable?'data-dz-edit="1"':''} aria-label="Quadro de desenho"></canvas></div>`}
+function dzToolbarHTML(){
+ const cols=DZ_COLORS.map(([c,n])=>`<button type="button" class="dz-color${!DZ_TOOL.eraser&&DZ_TOOL.color===c?' sel':''}" data-a="dz-color" data-c="${c}" style="background:${c}" aria-label="Cor ${n}" title="${n}"></button>`).join('');
+ const sizes=DZ_SIZES.map(w=>`<button type="button" class="dz-size${DZ_TOOL.size===w?' sel':''}" data-a="dz-size" data-w="${w}" aria-label="Pincel ${w===4?'fino':w===10?'médio':'grosso'}"><i style="width:${w}px;height:${w}px"></i></button>`).join('');
+ return `<div class="dz-tools"><span class="dz-colors">${cols}</span><span class="dz-sizes">${sizes}</span><button type="button" class="dz-tool${DZ_TOOL.eraser?' sel':''}" data-a="dz-eraser">🧽 Borracha</button><button type="button" class="dz-tool" data-a="dz-undo">↩️ Desfazer</button><button type="button" class="dz-tool" data-a="dz-clear">🗑️ Limpar</button></div>`}
+function dzScoreLineOnline(r,P,s){
+ const rows=Object.keys(P).map(k=>({k,n:P[k],v:s.pts?.[k]||0})).sort((a,b)=>b.v-a.v);
+ return `<div class="card quiz-area ar-score">${rows.map(x=>esc(x.n)+': <b>'+x.v+'</b>').join(' &nbsp; ')}</div>`}
+function dzHelpHTML(){
+ return helpDrawer('desenho',[
+  '<p><b>📱 Mesmo celular:</b> um pensa numa palavra (só na cabeça) e desenha no quadro. Passa o celular: o outro olha e tenta descobrir falando em voz alta. “Acertou!” dá 1 ponto para quem adivinhou; na rodada seguinte troca quem desenha.</p>',
+  '<p><b>🌐 Online:</b> quem desenha escreve a palavra em segredo e desenha — o desenho aparece para a sala enquanto ele desenha. Os outros escrevem o palpite. Na revelação, quem escreveu igual à palavra secreta (acento e maiúscula não importam) ganha 1 ponto. Quem desenha roda a cada rodada; só quem desenha mexe no quadro.</p>',
+  '<p>Tem cores, 3 tamanhos de pincel, borracha, desfazer e limpar. O anfitrião encerra a partida quando quiser.</p>'])}
+function desenhoV(r,P,s,done){
+ const dz=s.dz||{};
+ const dk=(rid||'')+'|'+(dz.round||0)+'|'+(dz.phase||'');
+ if(DZ_DRAFT_KEY!==dk){DZ_DRAFT_KEY=dk;DZ_DRAFT={secret:'',guess:''}}
+ let main='',side='';
+ if(dz.local){const v=dzLocalV(r,P,s,dz,done);main=v.main;side=v.side}
+ else{const v=dzOnlineV(r,P,s,dz,done);main=v.main;side=v.side}
+ return `<div class="game-layout"><div class="game-col">${main}</div><div class="game-col">${side}${dzHelpHTML()}</div></div>`}
+function dzLocalV(r,P,s,dz,done){
+ const board=dzEnsureBoard(r);
+ const first=dz.first==='b'?'b':'a',other=first==='a'?'b':'a';
+ const name=x=>x==='a'?'Jogador 1':'Jogador 2';
+ // Sem desenho na memória (recarregou no meio), volta a desenhar.
+ let phase=dz.phase||'draw';
+ if(phase==='guess'&&!board.strokes.length)phase='draw';
+ const score=`<div class="card quiz-area ar-score">🏆 ${name('a')}: <b>${dz.scores?.a||0}</b> &nbsp; ${name('b')}: <b>${dz.scores?.b||0}</b></div>`;
+ let main=`<p class="turn-banner">📱 Mesmo celular · Rodada ${dz.round||1} — ${name(first)} desenha</p>${score}`;
+ if(done){main+=`<p class="mut">Partida encerrada. Reinicie para jogar de novo.</p>`;return {main,side:''}}
+ if(phase==='draw'){
+  main+=`<div class="table-area dz-area"><h3>🎨 ${name(first)}, desenhe a palavra secreta</h3>
+  <p class="mut">Pense numa palavra ou nome (só na sua cabeça, sem escrever!) e desenhe no quadro. Depois passe o celular para ${name(other)} tentar descobrir.</p>
+  ${dzToolbarHTML()}
+  ${dzBoardHTML(true)}
+  ${board.strokes.length?`<p><button class="gold" data-a="dz-local-pass">📱 Passar o celular para ${name(other)} →</button></p>`:`<p class="mut">Desenhe com o dedo no quadro branco.</p>`}
+  </div>`}
+ else{ // guess: olhar e falar em voz alta, sem caixa de texto
+  main+=`<div class="table-area dz-area"><h3>🤔 ${name(other)}, o que é isso?</h3>
+  <p class="mut">Olhe o desenho e fale em voz alta o que você acha que é. ${name(first)} julga:</p>
+  ${dzBoardHTML(false)}
+  ${dz.judged?`<p class="mut">Ponto marcado! Próxima rodada: ${name(other)} desenha.</p><p><button class="gold" data-a="dz-local-next">▶️ Próxima rodada</button></p>`
+   :`<p><button class="gold" data-a="dz-judge" data-v="1">✅ Acertou! (+1 para ${name(other)})</button> <button data-a="dz-judge" data-v="0">❌ Errou</button></p>`}
+  </div>`}
+ const side=`<div class="card"><b>🏆 Placar</b><small>${name('a')}: ${dz.scores?.a||0} ponto(s)<br>${name('b')}: ${dz.scores?.b||0} ponto(s)<br>Rodada ${dz.round||1} · quem adivinha e acerta ganha 1 ponto.</small></div>`;
+ return {main,side}}
+function dzOnlineV(r,P,s,dz,done){
+ const drawer=dz.drawer||r.host;
+ const drawName=P[drawer]||drawer;
+ const isDrawer=me.k===drawer,isHost=r.host===me.k;
+ const guesses=dz.guesses||{};
+ const others=Object.keys(P).filter(k=>k!==drawer);
+ const sent=others.filter(k=>guesses[k]);
+ if(isDrawer)dzEnsureBoard(r);
+ let main=`<p class="turn-banner">🌐 Online · Rodada ${dz.round||1} — 🎨 ${esc(drawName)} ${dz.phase==='secret'?'escreve a palavra secreta':dz.phase==='draw'?'está desenhando! Adivinhem':'· revelação'}</p>${dzScoreLineOnline(r,P,s)}`;
+ if(done){main+=`<p class="mut">Partida encerrada. Reinicie para jogar de novo.</p>`;return {main,side:''}}
+ if(dz.phase==='secret'){
+  if(isDrawer){
+   main+=`<div class="table-area dz-area"><h3>🎨 Sua vez de desenhar</h3>
+   <p class="mut">Escreva em segredo a palavra que você vai desenhar. Os outros só vão ver o <b>desenho</b>.</p>
+   <div class="dlg-field"><label for="dzSecret">✍️ Palavra secreta</label><input id="dzSecret" type="text" maxlength="40" placeholder="Ex.: banana" value="${esc(DZ_DRAFT.secret)}" autocomplete="off"></div>
+   <p><button class="gold" data-a="dz-send-secret">🎨 Guardar e começar a desenhar</button></p>
+   </div>`}
+  else main+=`<div class="table-area dz-area"><h3>⏳ ${esc(drawName)} está escolhendo a palavra…</h3><p class="mut">Prepare o olho: já já o desenho começa a aparecer aqui.</p>${dzBoardHTML(false)}</div>`}
+ else if(dz.phase==='draw'){
+  if(isDrawer){
+   main+=`<div class="table-area dz-area"><h3>🎨 Desenhe: <span class="ar-secret">${esc(dz.secret||'')}</span></h3>
+   <p class="mut">O desenho aparece para a sala enquanto você desenha. Palpites: <b>${sent.length} de ${others.length}</b> enviaram.</p>
+   ${dzToolbarHTML()}
+   ${dzBoardHTML(true)}
+   ${others.map(k=>`<div class="ar-audiorow"><b>${esc(P[k]||k)}</b><span>${guesses[k]?'✅ palpite enviado':'⏳ pensando…'}</span></div>`).join('')}
+   <p><button class="gold" data-a="dz-reveal">🎉 Revelar agora</button></p>
+   <p class="mut">A revelação também acontece sozinha quando todos palpitarem.</p></div>`}
+  else if(guesses[me.k]){
+   main+=`<div class="table-area dz-area"><h3>✅ Palpite enviado!</h3>
+   <p class="mut">Você escreveu <b>“${esc(guesses[me.k].t||'')}”</b>. Aguardando os outros: <b>${sent.length} de ${others.length}</b> enviaram.</p>
+   ${dzBoardHTML(false)}
+   ${isHost?`<p><button class="gold" data-a="dz-reveal">🎉 Revelar agora</button></p>`:''}
+   </div>`}
+  else{
+   main+=`<div class="table-area dz-area"><h3>🤔 O que ${esc(drawName)} está desenhando?</h3>
+   <p class="mut">O desenho vai se formando no quadro. Quando descobrir, escreva seu palpite — só vale um!</p>
+   ${dzBoardHTML(false)}
+   <div class="dlg-field"><label for="dzGuess">✍️ Seu palpite</label><input id="dzGuess" type="text" maxlength="40" placeholder="O que você acha que é?" value="${esc(DZ_DRAFT.guess)}" autocomplete="off"></div>
+   <p><button class="gold" data-a="dz-send-guess">📩 Enviar palpite</button></p>
+   ${isHost?`<p><button class="ghost" data-a="dz-reveal">🎉 Revelar agora (anfitrião)</button></p>`:''}
+   </div>`}}
+ else{ // reveal
+  const winners=others.filter(k=>arGuessOk(dz.secret,guesses[k]&&guesses[k].t));
+  main+=`<div class="table-area dz-area"><h3>🎉 Era: <span class="ar-secret">${esc(dz.secret||'—')}</span></h3>
+  ${dzBoardHTML(false)}
+  ${others.map(k=>{const g=guesses[k];const ok=g&&arGuessOk(dz.secret,g.t);
+   return `<div class="ar-audiorow"><b>${esc(P[k]||k)}</b><span>${g?`escreveu “${esc(g.t||'')}” ${ok?'✅ +1 ponto':'❌'}`:'não palpitou ⏳'}</span></div>`}).join('')}
+  <p class="mut">${winners.length?('🏆 Acertou: '+winners.map(k=>esc(P[k]||k)).join(', ')+'.'):'Ninguém acertou o desenho desta vez! 😂'}</p>
+  ${isDrawer||isHost?`<p><button class="gold" data-a="dz-next">▶️ Próxima rodada</button></p>`:`<p class="mut">Aguardando ${esc(drawName)} começar a próxima rodada…</p>`}
+  </div>`}
+ const side=`<div class="card"><b>🏆 Placar</b><small>${Object.keys(P).map(k=>esc(P[k])+': '+(s.pts?.[k]||0)+' ponto(s)').join('<br>')}<br>Rodada ${dz.round||1} · desenhista: ${esc(drawName)}.</small></div>`;
+ return {main,side}}
+// Quem acertou o texto (comparação normalizada), sem quem desenha.
+function dzWinners(dz,P){
+ const guesses=dz.guesses||{};
+ return Object.keys(P).filter(k=>k!==dz.drawer&&guesses[k]&&arGuessOk(dz.secret,guesses[k].t))}
+async function dzReveal(r){
+ const s=r.s||{},dz=s.dz||{};
+ if(r.g!=='desenho'||dz.local||dz.phase!=='draw'||dz.scored)return;
+ const P=r.players||{},winners=dzWinners(dz,P);
+ const u={'s/dz/phase':'reveal','s/dz/scored':true};
+ winners.forEach(k=>{u['s/pts/'+k]=(s.pts?.[k]||0)+1});
+ DZ_CUR=null;
+ await R().update(u);
+ sfx(winners.length?'win':'turn')}
+function dzMaybeReveal(r){
+ if(!r||r.g!=='desenho'||r.status!=='open')return;
+ const dz=r.s?.dz||{};
+ if(dz.local||dz.phase!=='draw'||dz.scored)return;
+ if(me.k!==dz.drawer)return; // só o cliente de quem desenha revela sozinho
+ const P=r.players||{},others=Object.keys(P).filter(k=>k!==dz.drawer);
+ if(others.length&&others.every(k=>dz.guesses&&dz.guesses[k]))dzReveal(r)}
+async function dzNextRound(r){
+ const s=r.s||{},dz=s.dz||{},P=r.players||{};
+ const keys=Object.keys(P).sort();
+ const i=keys.indexOf(dz.drawer);
+ const next=keys.length?keys[(i+1)%keys.length]:r.host;
+ DZ_CUR=null;delete DZ_BOARD[rid];DZ_DRAFT={secret:'',guess:''};
+ // Desenho e palpites da rodada anterior são apagados (null) — só a
+ // rodada atual guarda traços no RTDB.
+ await R().update({'s/dz/round':(dz.round||1)+1,'s/dz/phase':'secret','s/dz/drawer':next,'s/dz/secret':'','s/dz/strokes':null,'s/dz/guesses':null,'s/dz/scored':false});
+ toast('Nova rodada! Agora quem desenha é '+(P[next]||next)+'.','ok')}
+// Desenhar com o dedo/mouse (pointer events). Só o canvas editável
+// (data-dz-edit) aceita traço, e a trava é conferida de novo aqui:
+// online, só quem desenha na fase de desenhar; local, só na fase de
+// desenhar. O traço entra no quadro da memória na hora (pinta direto no
+// canvas) e sincroniza ao terminar / a cada ~700ms num traço longo.
+function dzEditable(r){
+ const dz=r?.s?.dz||{};
+ if(!r||r.g!=='desenho'||r.status!=='open')return false;
+ if(dz.local)return dz.phase==='draw';
+ return dz.phase==='draw'&&dz.drawer===me.k}
+function dzEventPoint(e,cv){
+ const rect=cv.getBoundingClientRect();
+ if(!rect.width||!rect.height)return null;
+ return [(e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height]}
+function dzPointerDown(e){
+ const cv=e.target&&e.target.closest?e.target.closest('canvas.dz-board[data-dz-edit="1"]'):null;
+ if(!cv||DZ_CUR)return;
+ const r=rooms[rid];if(!dzEditable(r))return;
+ const board=dzEnsureBoard(r);
+ if(!dzCanDraw(board.strokes)){toast('Quadro cheio nesta rodada! Revele ou limpe para continuar.','err');return}
+ const p=dzEventPoint(e,cv);if(!p)return;
+ e.preventDefault();
+ try{cv.setPointerCapture(e.pointerId)}catch(x){}
+ const stroke=dzSerializeStroke(DZ_TOOL.eraser?'erase':DZ_TOOL.color,DZ_TOOL.size,[p]);
+ board.strokes=[...board.strokes,stroke];
+ DZ_CUR={rid,pts:[p],stroke,lastSync:Date.now(),capWarned:false};
+ dzPaintCanvas(cv,board.strokes)}
+function dzPointerMove(e){
+ if(!DZ_CUR||DZ_CUR.rid!==rid)return;
+ const cv=document.querySelector('canvas.dz-board[data-dz-edit="1"]');
+ if(!cv)return;
+ const p=dzEventPoint(e,cv);if(!p)return;
+ e.preventDefault();
+ const r=rooms[rid];if(!r)return;
+ const board=dzEnsureBoard(r);
+ if(dzTotalPoints(board.strokes)>=DZ_MAX_POINTS){
+  if(!DZ_CUR.capWarned){DZ_CUR.capWarned=true;toast('Quadro cheio nesta rodada! Revele ou limpe para continuar.','err')}
+  return}
+ if(!dzAddPoint(DZ_CUR.pts,p[0],p[1]))return;
+ DZ_CUR.stroke.p=dzSerializeStroke(DZ_CUR.stroke.c,DZ_CUR.stroke.w,DZ_CUR.pts).p;
+ dzPaintCanvas(cv,board.strokes);
+ // Traço longo: sincroniza no meio, no máximo a cada DZ_SYNC_MS.
+ if(!r.s?.dz?.local&&Date.now()-DZ_CUR.lastSync>=DZ_SYNC_MS){
+  DZ_CUR.lastSync=Date.now();
+  R().update({'s/dz/strokes':board.strokes})}}
+function dzEndStroke(){
+ if(!DZ_CUR)return;
+ const cur=DZ_CUR;DZ_CUR=null;
+ const r=rooms[cur.rid];if(!r||r.g!=='desenho')return;
+ const board=DZ_BOARD[cur.rid];if(!board)return;
+ if(cur.rid===rid)dzSaveBoard(r,board.strokes);
+ else if(!r.s?.dz?.local)db.ref('rooms/'+cur.rid).update({'s/dz/strokes':board.strokes.length?board.strokes:null});
+ if(cur.rid===rid)render() // atualiza botões (ex.: Passar o celular)
+}
 // v52: rascunhos do Áudio Reverso — o texto digitado vive fora do DOM,
 // para um render vindo do Firebase não apagar o que a pessoa escreveu.
 document.addEventListener('input',e=>{
  if(e.target&&e.target.id==='arSecret')AR_DRAFT.secret=e.target.value;
- else if(e.target&&e.target.id==='arGuess')AR_DRAFT.guess=e.target.value});
+ else if(e.target&&e.target.id==='arGuess')AR_DRAFT.guess=e.target.value;
+ // v53: idem para os rascunhos do Adivinha o Desenho.
+ else if(e.target&&e.target.id==='dzSecret')DZ_DRAFT.secret=e.target.value;
+ else if(e.target&&e.target.id==='dzGuess')DZ_DRAFT.guess=e.target.value});
 document.addEventListener('click',async e=>{
  // Fim de um arraste de carta (v11): o clique que chega logo depois do
  // pointerup não pode selecionar/jogar a carta onde o dedo parou.
@@ -5456,7 +5782,7 @@ document.addEventListener('click',async e=>{
   case'play-ai':{const g=el.dataset.g,lv=playLevel();closeDlg(null);return createAiRoom(g,lv,el.dataset.side?{side:el.dataset.side}:undefined)}
   case'play-mp':{const g=el.dataset.g;closeDlg(null);return openCreate(g,'mp',null)}
   case'play-solo':{const g=el.dataset.g;closeDlg(null);const s=initialState(g,'solo',null,null,g==='quiz'?{topic:QUIZ_TOPIC_SEL}:g==='emoji'?{topic:EMOJI_TOPIC_SEL}:undefined);if(isQuizGame(g))s.solo=true;const ref=db.ref('rooms').push();if(gamePage)lastPage={game:gamePage};else if(groupPage)lastPage={group:groupPage};await ref.set({g,name:GAME_META[g].nome+' solo de '+me.name,host:me.k,status:'open',created:TS,grp:null,players:{[me.k]:me.name},s});rid=ref.key;SEL=new Set();ORGANIZE=false;render();return}
-  case'play-local':{closeDlg(null);const s=initialState('reverso','solo');const ref=db.ref('rooms').push();if(gamePage)lastPage={game:gamePage};else if(groupPage)lastPage={group:groupPage};await ref.set({g:'reverso',name:'Áudio Reverso — mesmo celular',host:me.k,status:'open',created:TS,grp:null,players:{[me.k]:me.name},s});rid=ref.key;AR_LOCAL_AUDIO[rid]=null;AR_PENDING=null;SEL=new Set();ORGANIZE=false;render();toast('📱 Mesmo celular: o Jogador 1 grava a palavra certa!','ok');return}
+  case'play-local':{closeDlg(null);const g=el.dataset.g;const s=initialState(g,'solo');const ref=db.ref('rooms').push();if(gamePage)lastPage={game:gamePage};else if(groupPage)lastPage={group:groupPage};await ref.set({g,name:GAME_META[g].nome+' — mesmo celular',host:me.k,status:'open',created:TS,grp:null,players:{[me.k]:me.name},s});rid=ref.key;AR_LOCAL_AUDIO[rid]=null;AR_PENDING=null;delete DZ_BOARD[rid];DZ_CUR=null;SEL=new Set();ORGANIZE=false;render();toast(g==='desenho'?'📱 Mesmo celular: o Jogador 1 desenha a palavra secreta!':'📱 Mesmo celular: o Jogador 1 grava a palavra certa!','ok');return}
   case'join-code':return openJoinCode();
   case'copy-code':{const code=el.dataset.code||'';try{await navigator.clipboard.writeText(code);toast('Código copiado: '+code,'ok')}catch(x){toast('Código: '+code,'ok')}return}
   case'rules':return openRules(el.dataset.g);
@@ -5514,6 +5840,15 @@ document.addEventListener('click',async e=>{
     s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0);
     s.ar={round:1,phase:'record',recorder:r.host,secret:'',guesses:{},scored:false};
     await R().update(stateUpdate({status:'open',s}));SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;render();toast('Áudio Reverso começou! Você grava a primeira palavra.','ok');return}
+   // v53: Adivinha o Desenho — placar zerado e primeira rodada com o
+   // anfitrião desenhando.
+   if(r.g==='desenho'){
+    if(Object.keys(r.players||{}).length<2){toast('Espere pelo menos 2 jogadores para começar.','err');return}
+    const s=clone(r.s)||{mode:'mp',pts:{}};
+    s.pts={};Object.keys(r.players||{}).forEach(k=>s.pts[k]=0);
+    s.dz={round:1,phase:'secret',drawer:r.host,secret:'',guesses:{},scored:false};
+    delete DZ_BOARD[rid];DZ_CUR=null;
+    await R().update(stateUpdate({status:'open',s}));SEL=new Set();ORGANIZE=false;BSEL=null;NAVSEL=null;render();toast('Adivinha o Desenho começou! Você desenha a primeira palavra.','ok');return}
    // Assentos: UNIÃO dos assentos do estado com os jogadores da sala, na
    // ordem dos assentos. Se o cache do anfitrião ainda não recebeu a
    // entrada do segundo jogador, ele entra pela lista de jogadores — o
@@ -5577,6 +5912,40 @@ document.addEventListener('click',async e=>{
   case'ar-local-next':{if(!r||r.g!=='reverso'||!r.s?.ar?.local)return;
    const ar=r.s.ar;AR_LOCAL_AUDIO[rid]=null;AR_PENDING=null;
    await R().update({'s/ar/round':(ar.round||1)+1,'s/ar/phase':'rec1','s/ar/first':ar.first==='a'?'b':'a','s/ar/judged':false});return}
+  // --- v53: Adivinha o Desenho ---
+  case'dz-color':{DZ_TOOL.color=el.dataset.c;DZ_TOOL.eraser=false;return render()}
+  case'dz-size':{DZ_TOOL.size=+el.dataset.w||10;return render()}
+  case'dz-eraser':{DZ_TOOL.eraser=!DZ_TOOL.eraser;return render()}
+  case'dz-undo':{if(!r||!dzEditable(r)||DZ_CUR)return;const b=dzEnsureBoard(r);if(!b.strokes.length)return;dzSaveBoard(r,dzUndo(b.strokes));return render()}
+  case'dz-clear':{if(!r||!dzEditable(r)||DZ_CUR)return;const b=dzEnsureBoard(r);if(!b.strokes.length)return;
+   if(!(await confirmDlg('Limpar o quadro?','Todo o desenho desta rodada será apagado.','Limpar tudo')))return;
+   dzSaveBoard(r,dzClear());return render()}
+  case'dz-send-secret':{
+   if(!r||r.g!=='desenho'||r.s?.dz?.phase!=='secret'||r.s.dz.drawer!==me.k)return;
+   const secret=(document.querySelector('#dzSecret')?.value||DZ_DRAFT.secret||'').trim();
+   if(!secret){toast('Escreva em segredo a palavra que você vai desenhar.','err');return}
+   DZ_DRAFT={secret:'',guess:''};delete DZ_BOARD[rid];
+   await R().update({'s/dz/secret':secret.slice(0,40),'s/dz/phase':'draw','s/dz/strokes':null,'s/dz/guesses':null,'s/dz/scored':false});
+   toast('🎨 Palavra guardada! Agora desenhe no quadro.','ok');return}
+  case'dz-send-guess':{
+   if(!r||r.g!=='desenho'||r.s?.dz?.phase!=='draw'||r.s.dz.drawer===me.k)return;
+   if(r.s.dz.guesses?.[me.k])return;
+   const guess=(document.querySelector('#dzGuess')?.value||DZ_DRAFT.guess||'').trim();
+   if(!guess){toast('Escreva seu palpite primeiro.','err');return}
+   DZ_DRAFT={secret:'',guess:''};
+   await R().update({['s/dz/guesses/'+me.k]:{t:guess.slice(0,40)}});
+   toast('📩 Palpite enviado!','ok');return}
+  case'dz-reveal':{if(!r||r.g!=='desenho')return;if(r.s?.dz?.drawer!==me.k&&r.host!==me.k)return;return dzReveal(r)}
+  case'dz-next':{if(!r||r.g!=='desenho'||r.s?.dz?.phase!=='reveal')return;if(r.s.dz.drawer!==me.k&&r.host!==me.k)return;return dzNextRound(r)}
+  case'dz-local-pass':{if(!r||r.g!=='desenho'||!r.s?.dz?.local)return;if(!dzEnsureBoard(r).strokes.length){toast('Desenhe alguma coisa primeiro.','err');return}await R().update({'s/dz/phase':'guess','s/dz/judged':false});return}
+  case'dz-judge':{if(!r||r.g!=='desenho'||!r.s?.dz?.local||r.s.dz.judged)return;
+   const dz=r.s.dz,guesser=dz.first==='a'?'b':'a';
+   const u={'s/dz/judged':true};
+   if(el.dataset.v==='1')u['s/dz/scores/'+guesser]=(dz.scores?.[guesser]||0)+1;
+   await R().update(u);sfx(el.dataset.v==='1'?'win':'lose');return}
+  case'dz-local-next':{if(!r||r.g!=='desenho'||!r.s?.dz?.local)return;
+   const dz=r.s.dz;delete DZ_BOARD[rid];DZ_CUR=null;
+   await R().update({'s/dz/round':(dz.round||1)+1,'s/dz/phase':'draw','s/dz/first':dz.first==='a'?'b':'a','s/dz/judged':false});return}
   case'fin':return finish();
   case'gnew':{const n=await inputDlg('Criar grupo','Nome do grupo',{placeholder:'Ex.: Família Silva',ok:'Criar'});if(n)return db.ref('groups').push().set({name:n.slice(0,30),owner:me.k,created:TS,members:{[me.k]:Date.now()}});return}
   case'gopen':{const g=G[id];if(!g||!g.members?.[me.k]){toast('Você não faz parte deste grupo. Peça para participar.','err');return}groupPage=id;gamePage=null;lastPage=null;return render()}
@@ -5950,6 +6319,13 @@ document.addEventListener('pointercancel',()=>{
  clearTimeout(DRAG.timer);
  if(DRAG.el.isConnected){DRAG.el.classList.remove('dragging');DRAG.el.style.transform='';DRAG.el.style.touchAction=''}
  DRAG=null});
+// v53: os listeners de pointer do Adivinha o Desenho são registrados
+// DEPOIS dos do arraste de cartas (o harness do hotfix dispara só o
+// primeiro listener de cada tipo; no navegador os dois rodam).
+document.addEventListener('pointerdown',dzPointerDown);
+document.addEventListener('pointermove',dzPointerMove,{passive:false});
+document.addEventListener('pointerup',dzEndStroke);
+document.addEventListener('pointercancel',dzEndStroke);
 document.addEventListener('contextmenu',e=>{
  if(dragEnabled()&&e.target.closest&&e.target.closest('.hand .pcard, .hand .domino'))e.preventDefault()});
 // v22: as gavetas de ajuda e o próprio tabuleiro do Naval lembram se

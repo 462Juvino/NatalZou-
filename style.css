@@ -1150,3 +1150,21 @@ button.meld-chip:active{transform:scale(.97)}
 .ar-secret{color:var(--gold)}
 .ar-score{justify-content:center;text-align:center}
 #view.table-full .ar-area{margin:6px 0}
+
+/* v53: Adivinha o Desenho — quadro branco grande (canvas 800×600,
+   pontos normalizados), ferramentas com alvo de toque confortável.
+   touch-action:none para o dedo desenhar sem rolar a página. */
+.dz-area h3{margin-top:0}
+.dz-wrap{background:#fff;border-radius:14px;padding:6px;margin:10px 0;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+.dz-board{display:block;width:min(100%,120vh);aspect-ratio:4/3;margin:0 auto;background:#fff;border-radius:10px;touch-action:none}
+.dz-board[data-dz-edit="1"]{cursor:crosshair}
+.dz-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:10px 0}
+.dz-colors{display:inline-flex;gap:6px;flex-wrap:wrap}
+.dz-color{width:38px;height:38px;min-height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.65);padding:0}
+.dz-color.sel{border-color:var(--gold);transform:scale(1.15)}
+.dz-sizes{display:inline-flex;gap:6px}
+.dz-size{width:44px;height:44px;min-height:44px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.dz-size i{display:block;border-radius:50%;background:currentColor}
+.dz-size.sel,.dz-tool.sel{outline:3px solid var(--gold)}
+.dz-tool{min-height:44px}
+#view.table-full .dz-area{margin:6px 0}
