@@ -5220,7 +5220,17 @@ let AR_DRAFT={secret:'',guess:''}; // textos digitados (sobrevivem ao render)
 let AR_DRAFT_KEY='';
 let AR_REC=null; // gravação em andamento {rid,role,rec,stream,chunks,t0,tick,stopTimer,discard}
 let AR_PLAY=null; // reprodução em andamento {src,timer}
-let AR_BUF={}; // cache de AudioBuffer decodificado (e invertido, sufixo :rev)
+// Cache de áudio (v54, bug reportado pelo Rafael: "não está colocando
+// reverso, todos os áudios fica o último lá"). A chave TEM que identificar
+// o conteúdo inteiro: gravações webm/opus têm o cabeçalho idêntico e
+// durações/tamanhos frequentemente iguais, então chave por tamanho +
+// começo do base64 (decodificado) ou por duração + primeira amostra
+// (invertido) fazia áudios diferentes caírem no mesmo buffer — todos os
+// botões tocavam o mesmo áudio. Decodificado: Map pela string base64
+// inteira (com teto de entradas); invertido: WeakMap pela identidade do
+// buffer decodificado.
+let AR_BUF=new Map(); // base64 inteiro -> AudioBuffer decodificado
+let AR_REV_BUF=new WeakMap(); // AudioBuffer -> AudioBuffer invertido
 function arNormText(t){return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim().replace(/\s+/g,' ')}
 function arGuessOk(secret,guess){const a=arNormText(secret),b=arNormText(guess);return !!a&&a===b}
 // Inversão pura das amostras (testável sem WebAudio): recebe os canais
@@ -5274,20 +5284,21 @@ function arStopPlay(){if(AR_PLAY){clearInterval(AR_PLAY.timer);try{AR_PLAY.src.s
  document.querySelectorAll('[data-ar-prog]').forEach(el=>{el.style.width='0%'})}}
 async function arDecode(audio){
  const ctx=audioCtx();if(!ctx)throw new Error('sem-audio');
- const key=audio.d.length+':'+audio.d.slice(0,64);
- if(AR_BUF[key])return AR_BUF[key];
+ if(AR_BUF.has(audio.d))return AR_BUF.get(audio.d);
  const bin=atob(audio.d),bytes=new Uint8Array(bin.length);
  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
  const buf=await ctx.decodeAudioData(bytes.buffer.slice(0));
- AR_BUF[key]=buf;return buf}
+ AR_BUF.set(audio.d,buf);
+ while(AR_BUF.size>8)AR_BUF.delete(AR_BUF.keys().next().value); // teto: só a rodada atual importa
+ return buf}
 function arReversedBuffer(ctx,buf){
- const key='rev:'+buf.length+':'+buf.sampleRate+':'+buf.numberOfChannels+':'+(buf.getChannelData(0)[0]||0);
- if(AR_BUF[key])return AR_BUF[key];
+ const cached=AR_REV_BUF.get(buf);
+ if(cached)return cached;
  const chans=[];for(let c=0;c<buf.numberOfChannels;c++)chans.push(buf.getChannelData(c));
  const rev=arReverseSamples(chans);
  const out=ctx.createBuffer(buf.numberOfChannels,buf.length,buf.sampleRate);
  rev.forEach((data,c)=>out.getChannelData(c).set(data));
- AR_BUF[key]=out;return out}
+ AR_REV_BUF.set(buf,out);return out}
 async function arPlay(audio,reverse,progKey){
  if(!audio||!audio.d){toast('Áudio não encontrado.','err');return}
  const ctx=audioCtx();if(!ctx){toast('Áudio não suportado neste navegador.','err');return}
