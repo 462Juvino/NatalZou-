@@ -15,28 +15,28 @@ const SEAT_GAMES=[...PLAYABLE,...BOARD];
 // Ludo e os jogos de cartas aceitam até 4 jogadores; os demais tabuleiros são 2.
 function maxSeats(g){return (g==='reverso'||g==='desenho')?8:(g==='ludo'||PLAYABLE.includes(g))?4:2}
 const GAME_META={
- truco:{emoji:'🃏',grad:'linear-gradient(135deg,#b3243b,#7a1626)',nome:'Truco',desc:'3 cartas, manilha e truco. Vença 2 vazas e leve a mão. Até 12 pontos. Com 2 jogadores é 1×1; com 4, em duplas 2×2.',tipo:'Jogável',jog:'2 a 4 jogadores'},
- buraco:{emoji:'🃏',grad:'linear-gradient(135deg,#1c4a34,#123524)',nome:'Buraco / Canastra',desc:'Compre, forme jogos na mesa e bata. Some pontos até 500. Com 2 jogadores é 1×1; com 4, em duplas 2×2.',tipo:'Jogável',jog:'2 a 4 jogadores'},
- pife:{emoji:'🃏',grad:'linear-gradient(135deg,#f2c14e,#b3243b)',nome:'Pife',desc:'9 cartas, compre e descarte até formar 3 jogos e bater o pife.',tipo:'Jogável',jog:'2 a 4 jogadores'},
- cacheta:{emoji:'🃏',grad:'linear-gradient(135deg,#2a6b4a,#123524)',nome:'Cacheta',desc:'11 cartas, compre e descarte até formar os jogos e bater.',tipo:'Jogável',jog:'2 a 4 jogadores'},
- uno:{emoji:'🎴',grad:'linear-gradient(135deg,#b3243b,#f2c14e)',nome:'UNO',desc:'Descarte as cartas, use +2, pular, inverter e coringa. Zere a mão!',tipo:'Jogável',jog:'2 a 4 jogadores'},
- loveletter:{emoji:'💌',grad:'linear-gradient(135deg,#c94f7c,#7a1626)',nome:'Love Letter',desc:'Blefe na corte com 16 cartas. Elimine os rivais ou fique com a carta maior.',tipo:'Jogável',jog:'2 a 4 jogadores'},
- domino:{emoji:'🁣',grad:'linear-gradient(135deg,#f7f9f7,#b9d3c4)',nome:'Dominó',desc:'O trem vai se montando na mesa: encaixe as pedras nas pontas e bata. Some os pontos dos rivais até 100.',tipo:'Jogável',jog:'2 a 4 jogadores'},
+ truco:{emoji:'♠️',grad:'linear-gradient(135deg,#b3243b,#7a1626)',nome:'Truco',desc:'3 cartas, manilha e truco. Vença 2 vazas e leve a mão. Até 12 pontos. Com 2 jogadores é 1×1; com 4, em duplas 2×2.',tipo:'Cartas',jog:'2 a 4 jogadores'},
+ buraco:{emoji:'♥️',grad:'linear-gradient(135deg,#1c4a34,#123524)',nome:'Buraco / Canastra',desc:'Compre, forme jogos na mesa e bata. Some pontos até 500. Com 2 jogadores é 1×1; com 4, em duplas 2×2.',tipo:'Cartas',jog:'2 a 4 jogadores'},
+ pife:{emoji:'♦️',grad:'linear-gradient(135deg,#b3243b,#d9a62e)',nome:'Pife',desc:'9 cartas, compre e descarte até formar 3 jogos e bater o pife.',tipo:'Cartas',jog:'2 a 4 jogadores'},
+ cacheta:{emoji:'♣️',grad:'linear-gradient(135deg,#2a6b4a,#123524)',nome:'Cacheta',desc:'11 cartas, compre e descarte até formar os jogos e bater.',tipo:'Cartas',jog:'2 a 4 jogadores'},
+ uno:{emoji:'🎴',grad:'linear-gradient(135deg,#b3243b,#f2c14e)',nome:'UNO',desc:'Descarte as cartas, use +2, pular, inverter e coringa. Zere a mão!',tipo:'Cartas',jog:'2 a 4 jogadores'},
+ loveletter:{emoji:'💌',grad:'linear-gradient(135deg,#c94f7c,#7a1626)',nome:'Love Letter',desc:'Blefe na corte com 16 cartas. Elimine os rivais ou fique com a carta maior.',tipo:'Cartas',jog:'2 a 4 jogadores'},
+ domino:{emoji:'🁣',grad:'linear-gradient(135deg,#2a6b4a,#0a2418)',nome:'Dominó',desc:'O trem vai se montando na mesa: encaixe as pedras nas pontas e bata. Some os pontos dos rivais até 100.',tipo:'Tabuleiro',jog:'2 a 4 jogadores'},
  livre:{emoji:'🔢',grad:'linear-gradient(135deg,#1c4a34,#2a6b4a)',nome:'Placar livre',desc:'Qualquer jogo, qualquer pontuação. Você define os pontos.',tipo:'Placar',jog:'2 ou mais'},
- quiz:{emoji:'🎄',grad:'linear-gradient(135deg,#123524,#b3243b)',nome:'Quiz de Natal',desc:'Dois bancos: 718 perguntas de Natal e 887 bíblicas. Escolha Natal, Bíblicas ou Geral. Cada acerto vale 10 pontos. Partidas de 20 perguntas.',tipo:'Jogável',jog:'1 ou mais'},
- emoji:{emoji:'😀',grad:'linear-gradient(135deg,#7b2fbe,#f2a33c)',nome:'Quiz de Emoji',desc:'Descubra a resposta pela pista e pela sequência de emojis. Dois bancos: 871 perguntas gerais e 670 bíblicas — escolha Geral, Bíblico ou Tudo (mistura os dois, 1541 perguntas). Cada acerto vale 10 pontos. Partidas de 20 perguntas.',tipo:'Jogável',jog:'1 ou mais'},
- velha:{emoji:'⭕',grad:'linear-gradient(135deg,#f2c14e,#123524)',nome:'Jogo da Velha',desc:'Três em linha para vencer. Jogue com um amigo ou contra a IA, em 3 níveis.',tipo:'Jogo com IA',jog:'1 ou 2 jogadores'},
- damas:{emoji:'⚫',grad:'linear-gradient(135deg,#6b4a2b,#2a1c10)',nome:'Damas',desc:'Captura obrigatória, dama no fim do tabuleiro. Capture todas as peças do rival.',tipo:'Jogável',jog:'2 jogadores'},
- onca:{emoji:'🐆',grad:'linear-gradient(135deg,#c98a2b,#123524)',nome:'Jogo da Onça',desc:'A onça caça os cachorros; os cachorros cercam a onça. Tradição brasileira.',tipo:'Jogável',jog:'2 jogadores'},
- ludo:{emoji:'🎲',grad:'linear-gradient(135deg,#b3243b,#2b6cb0)',nome:'Ludo',desc:'Dado, 4 peões por cor, capture e leve todos para o centro.',tipo:'Jogável',jog:'2 a 4 jogadores'},
- lig4:{emoji:'🔴',grad:'linear-gradient(135deg,#2b6cb0,#b3243b)',nome:'Lig 4',desc:'Solte os discos e alinhe 4 em linha para vencer.',tipo:'Jogável',jog:'2 jogadores'},
- naval:{emoji:'🚢',grad:'linear-gradient(135deg,#1c4a6b,#123524)',nome:'Batalha Naval',desc:'Posicione a frota, atire e afunde todos os navios do rival.',tipo:'Jogável',jog:'2 jogadores'},
- reversi:{emoji:'🔄',grad:'linear-gradient(135deg,#1c6b3a,#0a2418)',nome:'Reversi',desc:'Vire os discos do rival e termine com mais discos no tabuleiro. Clássico jogo de estratégia 8×8.',tipo:'Jogável',jog:'2 jogadores'},
- pontinhos:{emoji:'▦',grad:'linear-gradient(135deg,#2b6cb0,#123524)',nome:'Jogo dos Pontinhos',desc:'Desenhe linhas entre os pontinhos e feche quadrados. Quem fechar mais quadrados vence. Cuidado com o terceiro lado!',tipo:'Jogável',jog:'2 jogadores'},
- trilha:{emoji:'♟️',grad:'linear-gradient(135deg,#6b4a2b,#2a1c10)',nome:'Trilha',desc:'Coloque 9 peças, forme moinhos de 3 em linha e remova as peças do rival até ele ficar com 2 ou sem lance.',tipo:'Jogável',jog:'2 jogadores'},
- reverso:{emoji:'🎙️',grad:'linear-gradient(135deg,#7b2fbe,#b3243b)',nome:'Áudio Reverso',desc:'Grave uma palavra, o app inverte o áudio e o outro tem que imitar o som estranho — ao inverter de novo, sai a palavra certa (ou quase!). No mesmo celular ou online com a turma.',tipo:'Jogável',jog:'2 ou mais'},
- desenho:{emoji:'🎨',grad:'linear-gradient(135deg,#2b6cb0,#c94f7c)',nome:'Adivinha o Desenho',desc:'Um desenha no quadro, o outro tem que descobrir o que é! Cores, pincéis e borracha. No mesmo celular ou online com a turma.',tipo:'Jogável',jog:'2 ou mais'},
- xrelampago:{emoji:'⚡',grad:'linear-gradient(135deg,#2b6cb0,#123524)',nome:'Xadrez Relâmpago',desc:'Xadrez sem peões num 6×6. Xeque-mate ou corrida do rei até o outro lado — partidas rápidas de 13 a 16 lances. Jogo criado pelo Rafael!',tipo:'Jogável',jog:'2 jogadores'}};
+ quiz:{emoji:'🎄',grad:'linear-gradient(135deg,#123524,#b3243b)',nome:'Quiz de Natal',desc:'Dois bancos: 718 perguntas de Natal e 887 bíblicas. Escolha Natal, Bíblicas ou Geral. Cada acerto vale 10 pontos. Partidas de 20 perguntas.',tipo:'Quiz',jog:'1 ou mais'},
+ emoji:{emoji:'😀',grad:'linear-gradient(135deg,#7b2fbe,#f2a33c)',nome:'Quiz de Emoji',desc:'Descubra a resposta pela pista e pela sequência de emojis. Dois bancos: 871 perguntas gerais e 670 bíblicas — escolha Geral, Bíblico ou Tudo (mistura os dois, 1541 perguntas). Cada acerto vale 10 pontos. Partidas de 20 perguntas.',tipo:'Quiz',jog:'1 ou mais'},
+ velha:{emoji:'⭕',grad:'linear-gradient(135deg,#123524,#b8860b)',nome:'Jogo da Velha',desc:'Três em linha para vencer. Jogue com um amigo ou contra a IA, em 3 níveis.',tipo:'Tabuleiro',jog:'1 ou 2 jogadores'},
+ damas:{emoji:'⚫',grad:'linear-gradient(135deg,#6b4a2b,#2a1c10)',nome:'Damas',desc:'Captura obrigatória, dama no fim do tabuleiro. Capture todas as peças do rival.',tipo:'Tabuleiro',jog:'2 jogadores'},
+ onca:{emoji:'🐆',grad:'linear-gradient(135deg,#c98a2b,#123524)',nome:'Jogo da Onça',desc:'A onça caça os cachorros; os cachorros cercam a onça. Tradição brasileira.',tipo:'Tabuleiro',jog:'2 jogadores'},
+ ludo:{emoji:'🎲',grad:'linear-gradient(135deg,#b3243b,#2b6cb0)',nome:'Ludo',desc:'Dado, 4 peões por cor, capture e leve todos para o centro.',tipo:'Tabuleiro',jog:'2 a 4 jogadores'},
+ lig4:{emoji:'🔴',grad:'linear-gradient(135deg,#2b6cb0,#b3243b)',nome:'Lig 4',desc:'Solte os discos e alinhe 4 em linha para vencer.',tipo:'Tabuleiro',jog:'2 jogadores'},
+ naval:{emoji:'🚢',grad:'linear-gradient(135deg,#1c4a6b,#123524)',nome:'Batalha Naval',desc:'Posicione a frota, atire e afunde todos os navios do rival.',tipo:'Tabuleiro',jog:'2 jogadores'},
+ reversi:{emoji:'🔄',grad:'linear-gradient(135deg,#1c6b3a,#0a2418)',nome:'Reversi',desc:'Vire os discos do rival e termine com mais discos no tabuleiro. Clássico jogo de estratégia 8×8.',tipo:'Tabuleiro',jog:'2 jogadores'},
+ pontinhos:{emoji:'▦',grad:'linear-gradient(135deg,#2b6cb0,#123524)',nome:'Jogo dos Pontinhos',desc:'Desenhe linhas entre os pontinhos e feche quadrados. Quem fechar mais quadrados vence. Cuidado com o terceiro lado!',tipo:'Tabuleiro',jog:'2 jogadores'},
+ trilha:{emoji:'♟️',grad:'linear-gradient(135deg,#6b4a2b,#2a1c10)',nome:'Trilha',desc:'Coloque 9 peças, forme moinhos de 3 em linha e remova as peças do rival até ele ficar com 2 ou sem lance.',tipo:'Tabuleiro',jog:'2 jogadores'},
+ reverso:{emoji:'🎙️',grad:'linear-gradient(135deg,#7b2fbe,#b3243b)',nome:'Áudio Reverso',desc:'Grave uma palavra, o app inverte o áudio e o outro tem que imitar o som estranho — ao inverter de novo, sai a palavra certa (ou quase!). No mesmo celular ou online com a turma.',tipo:'Festa',jog:'2 ou mais'},
+ desenho:{emoji:'🎨',grad:'linear-gradient(135deg,#2b6cb0,#c94f7c)',nome:'Adivinha o Desenho',desc:'Um desenha no quadro, o outro tem que descobrir o que é! Cores, pincéis e borracha. No mesmo celular ou online com a turma.',tipo:'Festa',jog:'2 ou mais'},
+ xrelampago:{emoji:'⚡',grad:'linear-gradient(135deg,#2b6cb0,#123524)',nome:'Xadrez Relâmpago',desc:'Xadrez sem peões num 6×6. Xeque-mate ou corrida do rei até o outro lado — partidas rápidas de 13 a 16 lances. Jogo criado pelo Rafael!',tipo:'Tabuleiro',jog:'2 jogadores'}};
 const RULES={
  truco:{t:'Truco — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> fazer 12 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 3 cartas e vira uma carta na mesa — a carta seguinte a ela é a manilha, a mais forte. Jogam-se até 3 vazas por mão: quem jogar a carta mais forte leva a vaza. Quem levar 2 vazas leva a mão.</p><p><b>Duplas (4 jogadores):</b> p1 e p3 formam uma dupla, p2 e p4 a outra — parceiros sentam frente a frente. A vez gira p1→p2→p3→p4 e a vaza é da dupla: a dupla que levar 2 vazas leva a mão e os pontos valem para os dois parceiros.</p><p><b>Truco:</b> toque em “Pedir truco!” para valer 3 pontos (depois 6 e 12). Qualquer jogador pode pedir; qualquer jogador da dupla adversária pode aceitar ou correr. A IA aceita ou corre conforme a mão dela.</p><p><b>Empate na vaza:</b> ninguém leva; a próxima vaza decide.</p><p><b>Contra a IA:</b> por enquanto, só 1×1. As duplas são só em salas multiplayer.</p>'},
  buraco:{t:'Buraco / Canastra — regras (simplificado, 2 a 4 jogadores)',b:'<p><b>Objetivo:</b> somar 500 pontos primeiro.</p><p><b>Como joga:</b> cada um recebe 11 cartas. Na sua vez, compre do monte ou do descarte, depois baixe jogos (trincas ou sequências do mesmo naipe, com 3 ou mais cartas) e descarte 1 carta.</p><p><b>Bater:</b> quando sua mão esvaziar (após baixar e descartar), você bate e soma 100 pontos + os pontos das cartas que restaram na mão dos rivais.</p><p><b>Comprar o descarte todo:</b> no Buraco, você pode comprar o descarte inteiro de uma vez (botão “Comprar o descarte todo”) — ótimo quando a mão trava sem jogo, pois injeta cartas novas.</p><p><b>Duplas (4 jogadores):</b> p1+p3 contra p2+p4. Os jogos baixados são de cada jogador, mas os pontos da batida valem para a dupla inteira.</p><p><b>Monte vazio:</b> o descarte é reembaralhado (mantendo a carta do topo) e vira o novo monte.</p><p><b>Aumentar jogo na mesa:</b> você também pode somar cartas aos seus jogos já baixados: selecione 1 carta na mão e toque no jogo na mesa. Vale para sequências e trincas — e ajuda a esvaziar a mão para bater.</p><p><b>Monte esgotado:</b> se o monte precisar ser reembaralhado muitas vezes sem ninguém bater (3 vezes com 2 jogadores, 8 com 4), a rodada termina e contam-se os jogos baixados menos as cartas na mão de cada dupla — assim a partida nunca trava.</p><p><b>Pontos das cartas:</b> Ás 15, figuras 10, demais o valor da carta, coringa 20.</p><p><b>Contra a IA:</b> por enquanto, só 1×1. As duplas são só em salas multiplayer.</p>'},
@@ -69,7 +69,7 @@ const QZ_FALLBACK=[["Em que data se comemora o Natal?",["24 de dezembro","25 de 
 ["Em que cidade nasceu Jesus, segundo a Bíblia?",["Belém","Nazaré","Jerusalém","Roma"],0],
 ["De que país vem o panetone?",["França","Portugal","Itália","Espanha"],2],
 ["Quais foram os presentes dos Reis Magos?",["Ouro, prata e bronze","Ouro, incenso e mirra","Mirra, trigo e vinho","Incenso, sal e ouro"],1]];
-const QZ=(typeof globalThis!=='undefined'&&Array.isArray(globalThis.QZ)&&globalThis.QZ.length>=8)?globalThis.QZ:QZ_FALLBACK;
+let QZ=(typeof globalThis!=='undefined'&&Array.isArray(globalThis.QZ)&&globalThis.QZ.length>=8)?globalThis.QZ:QZ_FALLBACK;
 // v29: banco bíblico (quiz-questions-bible.js) — mesmo formato do QZ.
 const QZB_FALLBACK=[["Em que cidade nasceu Jesus, segundo a Bíblia?",["Belém","Nazaré","Jerusalém","Roma"],0],
 ["Quem construiu a arca?",["Moisés","Davi","Noé","Abraão"],2],
@@ -79,7 +79,7 @@ const QZB_FALLBACK=[["Em que cidade nasceu Jesus, segundo a Bíblia?",["Belém",
 ["Qual é o primeiro livro da Bíblia?",["Êxodo","Gênesis","Salmos","Mateus"],1],
 ["Quem foi o primeiro homem criado por Deus?",["Noé","Adão","Abraão","Moisés"],1],
 ["Quantos apóstolos Jesus escolheu?",["10","7","12","40"],2]];
-const QZB=(typeof globalThis!=='undefined'&&Array.isArray(globalThis.QZB)&&globalThis.QZB.length>=8)?globalThis.QZB:QZB_FALLBACK;
+let QZB=(typeof globalThis!=='undefined'&&Array.isArray(globalThis.QZB)&&globalThis.QZB.length>=8)?globalThis.QZB:QZB_FALLBACK;
 // v45: bancos do Quiz de Emoji (quiz-questions-emoji.js / -bible.js).
 // Mesmo formato do QZ: [pergunta, [4 opções], índice da correta], com a
 // pergunta no formato "Pista: <categoria>\n<sequência de emojis>".
@@ -91,7 +91,7 @@ const QZE_FALLBACK=[["Pista: Apóstolo\n🎣🐓🗝️",["Paulo","Pedro","João
 ["Pista: Personagem bíblico\n👨🍎🐍",["Noé","Adão","Moisés","Davi"],1],
 ["Pista: Livro bíblico\n🌱🌍",["Êxodo","Gênesis","Salmos","Mateus"],1],
 ["Pista: Milagre de Jesus\n🍷💧",["Água transformada em vinho","Multiplicação dos pães","Jesus anda sobre as águas","Cura do leproso"],0]];
-const QZE=(typeof globalThis!=='undefined'&&Array.isArray(globalThis.QZE)&&globalThis.QZE.length>=8)?globalThis.QZE:QZE_FALLBACK;
+let QZE=(typeof globalThis!=='undefined'&&Array.isArray(globalThis.QZE)&&globalThis.QZE.length>=8)?globalThis.QZE:QZE_FALLBACK;
 const QZEB_FALLBACK=[["Pista: Personagem bíblico\n🌊🪨",["Moisés","Noé","Davi","Abraão"],0],
 ["Pista: Livro bíblico\n🦁🙏",["Daniel","Ester","Rute","Jonas"],0],
 ["Pista: Milagre bíblico\n🌊🪨",["Abertura do Mar Vermelho","Maná do céu","Água da rocha","Sol parado"],0],
@@ -100,7 +100,7 @@ const QZEB_FALLBACK=[["Pista: Personagem bíblico\n🌊🪨",["Moisés","Noé","
 ["Pista: Mandamento\n6️⃣🔪",["Não matarás","Não furtarás","Não adulterarás","Não cobiçarás"],0],
 ["Pista: Salmo\n🐑🙏",["Salmo 23","Salmo 91","Salmo 1","Salmo 150"],0],
 ["Pista: Tribo de Israel\n🦁👑",["Judá","Levi","Benjamim","Rúben"],0]];
-const QZEB=(typeof globalThis!=='undefined'&&Array.isArray(globalThis.QZEB)&&globalThis.QZEB.length>=8)?globalThis.QZEB:QZEB_FALLBACK;
+let QZEB=(typeof globalThis!=='undefined'&&Array.isArray(globalThis.QZEB)&&globalThis.QZEB.length>=8)?globalThis.QZEB:QZEB_FALLBACK;
 // --- Quiz sem repetição (v10): s.asked guarda os índices já sorteados na sala;
 // s.qi é a pergunta atual; s.q é quantas já foram feitas na sala (não o total
 // do banco). Quando todas já saíram, o baralho recomeça (asked é zerado).
@@ -126,6 +126,39 @@ function isQuizGame(g){return g==='quiz'||g==='emoji'}
 function quizTopic(s){const t=s&&s.topic;if(t&&QUIZ_TOPICS[t])return t;if(typeof t==='string'&&t.startsWith('emoji-')&&EMOJI_TOPICS[t.slice(6)])return t;return 'natal'}
 function quizTopicOf(extra){const t=extra&&extra.topic;if(t&&QUIZ_TOPICS[t])return t;if(typeof t==='string'&&t.startsWith('emoji-')&&EMOJI_TOPICS[t.slice(6)])return t;return 'natal'}
 function quizBank(s){const t=quizTopic(s);if(t==='emoji-tudo')return QZE.concat(QZEB);if(t==='emoji-biblia')return QZEB;if(t==='emoji-geral')return QZE;if(t==='biblia')return QZB;if(t==='geral')return QZ.concat(QZB);return QZ}
+// v55: bancos de perguntas sob demanda — os 4 arquivos somam ~354 KB
+// crus e antes carregavam na abertura para todo mundo, mesmo para quem
+// nunca abre o quiz (~42% do JS local). Agora cada par de bancos só é
+// baixado ao entrar no Quiz/Quiz de Emoji; o service worker guarda no
+// cache runtime depois da primeira vez. Sem rede e sem cache, o banco
+// de reserva (8 perguntas) segura o jogo. Nos testes os bancos já vêm
+// carregados no globalThis e o loader resolve na hora.
+const QUIZ_BANK_FILES={quiz:[['QZ','quiz-questions.js'],['QZB','quiz-questions-bible.js']],emoji:[['QZE','quiz-questions-emoji.js'],['QZEB','quiz-questions-emoji-bible.js']]};
+const QUIZ_BANK_PROMISES={};
+const QUIZ_BANK_TRIED={}; // v55: já tentou baixar (evita loop de render se falhar)
+function quizBankLoaded(name){try{return typeof globalThis!=='undefined'&&Array.isArray(globalThis[name])&&globalThis[name].length>8}catch(e){return false}}
+function quizBanksReady(g){return (QUIZ_BANK_FILES[g]||[]).every(([n])=>quizBankLoaded(n))}
+function quizRefreshBanks(){
+ if(quizBankLoaded('QZ'))QZ=globalThis.QZ;
+ if(quizBankLoaded('QZB'))QZB=globalThis.QZB;
+ if(quizBankLoaded('QZE'))QZE=globalThis.QZE;
+ if(quizBankLoaded('QZEB'))QZEB=globalThis.QZEB}
+function ensureQuizBanks(g){
+ quizRefreshBanks();
+ if(quizBanksReady(g))return Promise.resolve(true);
+ if(QUIZ_BANK_PROMISES[g])return QUIZ_BANK_PROMISES[g];
+ const files=(QUIZ_BANK_FILES[g]||[]).filter(([n])=>!quizBankLoaded(n));
+ QUIZ_BANK_PROMISES[g]=Promise.race([
+  Promise.all(files.map(([,f])=>new Promise(res=>{
+   try{
+    const sc=document.createElement('script');
+    sc.src=f+'?v=55';sc.onload=()=>res(true);sc.onerror=()=>res(false);
+    document.head.appendChild(sc);
+   }catch(e){res(false)}
+  }))),
+  new Promise(res=>setTimeout(()=>res(false),6000)) // rede travada: segue com o banco de reserva
+ ]).then(()=>{quizRefreshBanks();QUIZ_BANK_TRIED[g]=true;return quizBanksReady(g)});
+ return QUIZ_BANK_PROMISES[g]}
 function quizTopicLabel(s){const t=quizTopic(s);if(t.startsWith('emoji-')){const e=EMOJI_TOPICS[t.slice(6)];return e.emoji+' '+e.nome}const q=QUIZ_TOPICS[t];return q.emoji+' '+q.nome}
 function quizCurrentIndex(s){const B=quizBank(s);if(s.qi!=null&&B[s.qi])return s.qi;return (s.q||0)%B.length}
 function quizDrawNext(s){const B=quizBank(s);let asked=Array.isArray(s.asked)?[...s.asked]:[];if(asked.length>=B.length)asked=[];let idx;do{idx=Math.floor(Math.random()*B.length)}while(asked.includes(idx));asked.push(idx);s.asked=asked;s.qi=idx;s.q=(s.q||0)+1;s.qAt=Date.now();
@@ -434,7 +467,7 @@ function boot(k){
  L(db.ref('stats'),s=>{ST=s.val()||{};render()});
  L(db.ref('gstats'),s=>{GS=s.val()||{};render()});
 }
-function out(m){if(VOICE.on)voiceStop(VOICE.rid);offs.forEach(f=>f());offs=[];me=null;rid=null;
+function out(m){offs.forEach(f=>f());offs=[];me=null;rid=null;
  if(A.currentUser)db.ref('sessions/'+A.currentUser.uid).remove();
  $('#main').hidden=true;$('#auth').hidden=false;say(m||'');$('#p').value=$('#p2').value=''}
 // --- Assentos v10: até 4 jogadores (p1..p4). Salas da v9 (só p1/p2) seguem
@@ -995,12 +1028,6 @@ function render(){
  // v53: Adivinha o Desenho online — todos palpitaram, o cliente de quem
  // desenha revela e pontua sozinho (o botão de forçar cobre o resto).
  if(rid&&rooms[rid]){try{dzMaybeReveal(rooms[rid])}catch(e){}}
- // v30: voz — saiu da sala (ou trocou de sala) desliga a voz da sala
- // antiga; dentro da sala, a sinalização anda a cada render. O indicador
- // de quem fala é repintado depois de cada patch do DOM.
- if(VOICE.on&&VOICE.rid&&VOICE.rid!==rid)voiceStop(VOICE.rid);
- else if(VOICE.on&&rid&&rooms[rid]){try{voiceSync(rooms[rid])}catch(e){}}
- if(rid&&rooms[rid])voicePaintSpeaking();
  // v30: quem estava na fila e sentou na partida (reinício) é avisado.
  if(rid&&rooms[rid]){
   const rr=rooms[rid],seatedNow=roomSeatedKeys(rr).includes(me.k),queuedNow=queueOf(rr).includes(me.k);
@@ -1065,211 +1092,14 @@ async function processInvite(){
  if(st==='ok')toast('Você entrou na sala pelo convite!','ok');
  // 'cheia'/'grupo' já avisaram dentro do joinRoom.
 }
-// --- Chat de voz (v30): WebRTC ponto a ponto, sem servidor de mídia e sem
-// custo. A sinalização (oferta/resposta/candidatos ICE) viaja pelo Realtime
-// Database que o app já usa, em rooms/<rid>/voice/<de>/to/<para>/... —
-// dados efêmeros, apagados ao sair da sala, e cobertos pela regra de escrita
-// de rooms/$r que já existe (qualquer usuário com sessão pode escrever sob
-// uma sala existente). Só STUN público e gratuito (Google); NENHUM TURN
-// (relé pago): em redes restritas a voz pode não conectar — aí o painel
-// mostra "voz indisponível nesta rede" em vez de silêncio misterioso.
-// Regras de conexão: quem tem a chave menor inicia a oferta (evita oferta
-// dupla); espectadores também falam e ouvem (a voz é da sala, não do
-// assento). Nada é gravado nem armazenado. O microfone só é pedido quando
-// o jogador liga a voz — nunca na entrada da sala.
-const VOICE_ICE=[{urls:'stun:stun.l.google.com:19302'}];
-const VOICE_HELLO_TTL=90000,VOICE_BEAT_MS=20000;
-let VOICE={on:false,muted:false,state:'off',stream:null,pcs:{},seen:new Set(),offered:new Set(),speaking:new Set(),analysers:{},audioEls:{},failedPeers:new Set(),timer:null,lastBeat:0,rid:null};
-function voiceSupported(){try{return (typeof RTCPeerConnection!=='undefined')&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)}catch(e){return false}}
-function voiceRef(id){const r=id||rid;return r?db.ref('rooms/'+r+'/voice'):null}
-function voicePeers(r){return Object.keys(r.players||{}).filter(k=>k!==me.k&&!isAiKey(k))}
-function voiceIsLive(v){return !!(v&&v.hello&&(Date.now()-(v.hello.at||0)<VOICE_HELLO_TTL))}
-async function voiceStart(){
- if(!me||!rid)return;
- if(!voiceSupported()){VOICE.state='unsupported';render();return}
- try{
-  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  VOICE.stream=stream;VOICE.on=true;VOICE.muted=false;VOICE.state='on';VOICE.failedPeers=new Set();VOICE.rid=rid;VOICE.lastBeat=0;
-  await voiceRef().child(me.k+'/hello').set({at:Date.now()});
-  VOICE.timer=setTimeout(voiceSampleTick,500);
-  voiceSync(rooms[rid]);
-  render();
- }catch(e){
-  VOICE.on=false;VOICE.stream=null;
-  VOICE.state=(e&&e.name==='NotAllowedError')?'denied':(e&&e.name==='NotFoundError')?'no-mic':'failed';
-  render()}}
-async function voiceStop(roomId){
- const id=roomId||VOICE.rid||rid;
- VOICE.on=false;VOICE.state='off';VOICE.muted=false;VOICE.rid=null;
- for(const p of Object.keys(VOICE.pcs))voiceClosePeer(p);
- VOICE.seen=new Set();VOICE.offered=new Set();VOICE.speaking=new Set();VOICE.analysers={};
- for(const p of Object.keys(VOICE.audioEls)){try{VOICE.audioEls[p].remove()}catch(e){}}
- VOICE.audioEls={};
- if(VOICE.stream){try{VOICE.stream.getTracks().forEach(t=>{try{t.stop()}catch(e){}})}catch(e){}}
- VOICE.stream=null;
- if(VOICE.timer){try{clearTimeout(VOICE.timer)}catch(e){}VOICE.timer=null}
- if(id&&me){try{await voiceRef(id).child(me.k).remove()}catch(e){}}
- render()}
-function voiceToggleMute(){
- if(!VOICE.on||!VOICE.stream)return;
- VOICE.muted=!VOICE.muted;
- try{VOICE.stream.getAudioTracks().forEach(t=>{t.enabled=!VOICE.muted})}catch(e){}
- render()}
-function voiceTryPlay(el){
- // O elemento de áudio remoto PRECISA de play() explícito: o `autoplay`
- // do HTML não dispara quando a trilha chega segundos depois do toque
- // (a ativação do usuário já expirou — regra contra autoplay do Chrome).
- // Sem isso a conexão fica "conectada", o indicador mostra quem fala, mas
- // nenhum som sai do alto-falante. A rejeição (autoplay bloqueado) é
- // engolida aqui; o próximo toque tenta de novo (voiceResumeAudio).
- try{el.muted=false;const pr=el.play();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
-function voiceResumeAudio(){
- // Próximo toque do usuário retoma qualquer áudio remoto pausado.
- try{for(const p of Object.keys(VOICE.audioEls)){const a=VOICE.audioEls[p];if(a&&a.paused)voiceTryPlay(a)}}catch(e){}}
-function voiceClosePeer(p){
- const pc=VOICE.pcs[p];if(pc){try{pc.close()}catch(e){}delete VOICE.pcs[p]}
- VOICE.offered.delete(p);
- const el=VOICE.audioEls[p];if(el){try{el.remove()}catch(e){}delete VOICE.audioEls[p]}
- if(VOICE.analysers[p])delete VOICE.analysers[p];
- VOICE.speaking.delete(p)}
-function voicePeerFailed(p){
- VOICE.failedPeers.add(p);
- voiceClosePeer(p);
- // Se TODOS os pares falharam, a voz fica indisponível nesta rede.
- try{
-  const r=rooms[VOICE.rid||rid];
-  if(VOICE.on&&r){const ps=voicePeers(r);if(ps.length&&ps.every(x=>VOICE.failedPeers.has(x)))VOICE.state='failed'}
- }catch(e){}
- render()}
-function voiceNewPC(p){
- const pc=new RTCPeerConnection({iceServers:VOICE_ICE});
- pc.onicecandidate=ev=>{
-  if(ev&&ev.candidate){try{voiceRef().child(me.k+'/to/'+p+'/cands').push().set({candidate:ev.candidate,at:Date.now()})}catch(e){}}};
- pc.ontrack=ev=>{
-  try{
-   const stream=(ev.streams&&ev.streams[0])||null;
-   if(!stream)return;
-   let el=VOICE.audioEls[p];
-   if(!el){el=document.createElement('audio');el.autoplay=true;try{el.playsInline=true}catch(e){}el.setAttribute('data-voice-audio',p);document.body.appendChild(el);VOICE.audioEls[p]=el}
-   el.srcObject=stream;
-   voiceTryPlay(el);
-   voiceAttachAnalyser(p,stream);
-  }catch(e){}};
- pc.onconnectionstatechange=()=>{
-  try{const st=pc.connectionState;
-   if(st==='failed')voicePeerFailed(p);
-   else if(st==='connected')VOICE.failedPeers.delete(p);
-  }catch(e){}};
- return pc}
-async function voiceMakeOffer(p){
- if(!VOICE.stream||VOICE.pcs[p])return;
- const pc=voiceNewPC(p);
- VOICE.pcs[p]=pc;VOICE.offered.add(p);
- try{
-  VOICE.stream.getTracks().forEach(t=>{try{pc.addTrack(t,VOICE.stream)}catch(e){}});
-  const offer=await pc.createOffer();
-  await pc.setLocalDescription(offer);
-  await voiceRef().child(me.k+'/to/'+p+'/offer').set({type:'offer',sdp:offer.sdp,at:Date.now()});
- }catch(e){voicePeerFailed(p)}}
-async function voiceHandleRemote(p,mine){
- if(!VOICE.on)return;
- if(mine.offer&&!VOICE.seen.has('offer:'+p)&&!VOICE.pcs[p]){
-  VOICE.seen.add('offer:'+p);
-  try{
-   const pc=voiceNewPC(p);VOICE.pcs[p]=pc;
-   VOICE.stream.getTracks().forEach(t=>{try{pc.addTrack(t,VOICE.stream)}catch(e){}});
-   await pc.setRemoteDescription({type:'offer',sdp:mine.offer.sdp});
-   const ans=await pc.createAnswer();
-   await pc.setLocalDescription(ans);
-   await voiceRef().child(me.k+'/to/'+p+'/answer').set({type:'answer',sdp:ans.sdp,at:Date.now()});
-  }catch(e){voicePeerFailed(p)}}
- if(mine.answer&&!VOICE.seen.has('answer:'+p)){
-  VOICE.seen.add('answer:'+p);
-  try{const pc=VOICE.pcs[p];if(pc)await pc.setRemoteDescription({type:'answer',sdp:mine.answer.sdp})}catch(e){voicePeerFailed(p)}}
- if(mine.cands){
-  for(const [cid,c] of Object.entries(mine.cands)){
-   if(VOICE.seen.has('cand:'+p+':'+cid))continue;
-   VOICE.seen.add('cand:'+p+':'+cid);
-   try{const pc=VOICE.pcs[p];if(pc&&c&&c.candidate)await pc.addIceCandidate(c.candidate)}catch(e){}
-  }}}
-function voiceSync(r){
- if(!VOICE.on||!r||!me)return;
- if(!voiceSupported())return;
- const now=Date.now();
- // Presença: renova o hello a cada ~20s — sem isso, um hello de quem fechou
- // o app ficaria para sempre e os outros achariam que ele ainda está na voz.
- if(!VOICE.lastBeat||now-VOICE.lastBeat>VOICE_BEAT_MS){VOICE.lastBeat=now;try{voiceRef().child(me.k+'/hello').set({at:now})}catch(e){}}
- const peers=voicePeers(r);
- for(const p of peers){
-  const sig=(r.voice||{})[p]||{};
-  if(!voiceIsLive(sig)){voiceClosePeer(p);continue}
-  // Eu inicio a oferta quando minha chave é menor (evita oferta dupla).
-  if(me.k<p&&!VOICE.pcs[p]&&!VOICE.offered.has(p))voiceMakeOffer(p);
-  const mine=sig.to&&sig.to[me.k];
-  if(mine)voiceHandleRemote(p,mine);
- }
- // Fecha conexões de quem saiu da sala.
- for(const p of Object.keys(VOICE.pcs))if(!peers.includes(p))voiceClosePeer(p);
-}
-// --- Indicador de quem está falando (v30): o volume de cada fluxo é lido
-// localmente com AnalyserNode — nada vai ao Firebase. A classe 'speaking'
-// é aplicada direto no DOM (fora do HTML do render), para não reconstruir
-// a view a cada mudança de volume.
-function voiceAttachAnalyser(p,stream){
- try{
-  const ctx=audioCtx();if(!ctx||!ctx.createAnalyser||!ctx.createMediaStreamSource)return;
-  const src=ctx.createMediaStreamSource(stream);
-  const an=ctx.createAnalyser();an.fftSize=512;src.connect(an);
-  VOICE.analysers[p]={an,buf:new Uint8Array(an.fftSize)};
- }catch(e){}}
-function voiceSampleLevels(){
- try{
-  for(const p of Object.keys(VOICE.analysers)){
-   const a=VOICE.analysers[p];if(!a||!a.an.getByteTimeDomainData)continue;
-   a.an.getByteTimeDomainData(a.buf);
-   let sum=0;for(let i=0;i<a.buf.length;i++){const v=(a.buf[i]-128)/128;sum+=v*v}
-   voiceMarkSpeaking(p,Math.sqrt(sum/a.buf.length)>0.02)}
- }catch(e){}}
-function voiceSampleTick(){
- if(!VOICE.on)return;
- voiceSampleLevels();
- // Meu microfone também entra no indicador.
- try{if(VOICE.stream&&!VOICE.analysers.me)voiceAttachAnalyser('me',VOICE.stream)}catch(e){}
- VOICE.timer=setTimeout(voiceSampleTick,500)}
-function voiceMarkSpeaking(p,on){
- if(on)VOICE.speaking.add(p);else VOICE.speaking.delete(p);
- voicePaintSpeaking()}
-function voicePaintSpeaking(){
- try{
-  document.querySelectorAll('[data-voice-peer]').forEach(el=>{
-   el.classList.toggle('speaking',VOICE.speaking.has(el.dataset.voicePeer))});
- }catch(e){}}
-function voiceV(r){
- if(!r||r.s?.ai||!me||r.g==='reverso')return ''; // v52: no Áudio Reverso o microfone é do jogo
- const peers=voicePeers(r);
- const st=VOICE.state;
- let statusTxt='';
- if(st==='on')statusTxt=VOICE.muted?'🎙️ Voz ligada · você está mudo':'🎙️ Voz ligada · falando com a sala';
- else if(st==='failed')statusTxt='⚠️ Voz indisponível nesta rede — a conexão direta não funcionou aqui.';
- else if(st==='denied')statusTxt='⚠️ Microfone não permitido — libere o microfone nas configurações do navegador para falar.';
- else if(st==='no-mic')statusTxt='⚠️ Nenhum microfone encontrado neste aparelho.';
- else if(st==='unsupported')statusTxt='⚠️ Voz não suportada neste navegador/aparelho.';
- else statusTxt='🎙️ Voz desligada — ligue para falar com quem está na sala.';
- const btns=VOICE.on
-  ?`<button data-a="voice-toggle">🎙️ Desligar voz</button> <button data-a="voice-mute">${VOICE.muted?'🔇 Mudo':'🔊 Com som'}</button>`
-  :`<button data-a="voice-toggle">🎙️ Ligar voz</button>`;
- const rows=peers.map(p=>{
-  const live=voiceIsLive((r.voice||{})[p]);
-  const failed=VOICE.failedPeers.has(p);
-  const nm=esc((r.players||{})[p]||p);
-  return `<div class="voice-peer${live?' live':''}" data-voice-peer="${esc(p)}"><b>${nm}</b><small>${live?'🎙️ na voz':failed?'⚠️ sem conexão':'sem voz'}</small></div>`}).join('');
- const meRow=`<div class="voice-peer${VOICE.on?' live':''}" data-voice-peer="me"><b>Você</b><small>${VOICE.on?(VOICE.muted?'🔇 mudo':'🎙️ falando'):'voz desligada'}</small></div>`;
- return `<div class="card voice-card"><b>🎙️ Voz na sala</b><span>${btns}</span><small>${esc(statusTxt)}</small><div class="voice-peers">${meRow}${rows}</div><small class="mut">A voz vai direto de um celular para o outro, sem servidor. Em algumas redes a conexão direta pode não funcionar.</small></div>`;
-}
-
+// v55: o chat de voz das salas (WebRTC, v30) foi REMOVIDO a pedido do
+// Rafael ("tira o chat de voz das salas" — não funcionava nas redes
+// dele). Salas antigas podem ter um nó voice/ órfão no RTDB: ele é
+// ignorado por esta versão e não é apagado (dado do usuário).
 // --- Fluxo de entrada no jogo ---
 async function openPlay(g){
  const m=GAME_META[g];
+ if(isQuizGame(g))await ensureQuizBanks(g); // v55: banco sob demanda
  if(g==='livre')return openCreate(g,'mp',null);
  // v52: Áudio Reverso tem dois modos próprios — mesmo celular (passando
  // de mão em mão) ou sala online. Sem IA e sem nível.
@@ -1578,7 +1408,7 @@ function homeV(){
  // Rafael) — compacto, com rolagem interna, sem recriar a poluição da v17.
  return `<div class="count">🎄 Natal em <b>${d(new Date(y,11,25))}</b> dia(s)<br>🎆 Ano Novo em <b>${d(new Date(y+1,0,1))}</b> dia(s)</div>
  ${lobbyHomeV()}
- <h2>Jogos</h2><div class="games-grid">${cards}</div>
+ <h2 class="home-title">🎮 Jogos <small>(${Object.keys(GAMES).length})</small></h2><div class="games-grid">${cards}</div>
  <div class="card"><b>🔐 Entrar com código</b><span><button class="gold" data-a="join-code">Entrar com código</button></span><small>Tem o código de uma sala privada? Digite o código de 6 letras para entrar.</small></div>`;
 }
 // --- Página do jogo (v17): uma página por jogo, com as salas só dele ---
@@ -1604,7 +1434,7 @@ function gameV(g){
   <small>${r.status==='done'?'encerrada':'aberta'}, ${aiSolo?(r.s?.ai?'🤖 contra a IA':'solo'):Object.keys(r.players||{}).length+' jogador(es)'}, host ${esc(r.host)}${r.grp&&G[r.grp]?', grupo '+esc(G[r.grp].name):''}</small></div>`}).join('');
  return `<button class="ghost" data-a="back">← Voltar aos jogos</button>
  <article class="game-card" style="background:${m.grad}"><div class="game-emoji" aria-hidden="true">${m.emoji}</div><h3>${esc(m.nome)}</h3><p>${esc(m.desc)}</p><p class="game-tags"><span>${esc(m.tipo)}</span><span>${esc(m.jog)}</span></p></article>
- <p><button class="gold" data-a="play" data-g="${esc(g)}">▶ Iniciar</button> <button class="ghost" data-a="rules" data-g="${esc(g)}">📖 Regras</button></p>
+ <p><button class="gold btn-play" data-a="play" data-g="${esc(g)}">▶ Iniciar</button> <button class="ghost" data-a="rules" data-g="${esc(g)}">📖 Regras</button></p>
  <h2>Salas abertas — ${esc(m.nome)}</h2>`+(rows||'<p class="mut">Nenhuma sala aberta para este jogo. Crie a primeira!</p>');
 }
 function meV(){
@@ -1760,14 +1590,13 @@ function roomV(r){
  h+=aiCard(r);
  if(r.status==='lobby')h+=lobbyV(r);
  else if(kind==='placar')h+=placarV(P,s,done);
- else if(kind==='quiz')h+=quizV(r,P,s,done);
+ else if(kind==='quiz'){if(quizBank(s).length>8||QUIZ_BANK_TRIED[r.g])h+=quizV(r,P,s,done);else{ensureQuizBanks(r.g).then(()=>render());h+='<div class="card"><b>🎄 Carregando as perguntas…</b><small>Um instante — o banco de perguntas só baixa quando você joga o quiz.</small></div>'}}
  else if(kind==='reverso')h+=reversoV(r,P,s,done);
  else if(kind==='desenho')h+=desenhoV(r,P,s,done);
  else if(kind==='velha')h+=velhaV(P,s,done);
  else if(BOARD.includes(kind))h+=boardGameV(r);
  else h+=cardGameV(r);
  h+=queueV(r);
- h+=voiceV(r);
  h+=`<p class="room-extra"><button class="ghost" data-a="rules" data-g="${r.g==='velha'&&s.ai?'velha-ia':esc(r.g)}">📖 Regras</button>${isHost&&r.status!=='lobby'?` <button class="ghost" data-a="restart">↻ Reiniciar partida</button>`:''}</p>`;
  if(isHost&&r.status!=='lobby'&&SEAT_GAMES.includes(r.g)){const seated=new Set(roomSeatedKeys(r));const waiters=Object.keys(P).filter(k=>!seated.has(k)&&!isAiKey(k));if(waiters.length||queueOf(r).length)h+=`<p class="mut room-extra">↻ No reinício jogam quem já estava na partida + a fila, até ${maxSeats(r.g)}.</p>`}
  if(r.host===me.k&&!done){if(kind==='placar')h+=`<p class="room-extra"><button class="ghost" data-a="addp">Adicionar jogador ou time</button> <button class="ghost" data-a="goal">Mudar meta</button></p>`;if(kind!=='velha'&&!SEAT_GAMES.includes(r.g)&&!((r.g==='reverso'&&s.ar?.local)||(r.g==='desenho'&&s.dz?.local)))h+=`<p class="room-extra"><button data-a="fin">Encerrar partida</button></p>`}
@@ -5281,7 +5110,8 @@ async function arStartRec(role){
 function arStopRec(){if(AR_REC&&AR_REC.rec.state!=='inactive'){try{AR_REC.rec.stop()}catch(e){}}}
 function arCancelRec(){if(AR_REC){AR_REC.discard=true;arStopRec()}}
 function arStopPlay(){if(AR_PLAY){clearInterval(AR_PLAY.timer);try{AR_PLAY.src.stop()}catch(e){}AR_PLAY=null;
- document.querySelectorAll('[data-ar-prog]').forEach(el=>{el.style.width='0%'})}}
+ document.querySelectorAll('[data-ar-prog]').forEach(el=>{el.style.width='0%'});
+ document.querySelectorAll('.ar-playwrap.playing').forEach(el=>el.classList.remove('playing'))}}
 async function arDecode(audio){
  const ctx=audioCtx();if(!ctx)throw new Error('sem-audio');
  if(AR_BUF.has(audio.d))return AR_BUF.get(audio.d);
@@ -5307,6 +5137,8 @@ async function arPlay(audio,reverse,progKey){
  try{buf=await arDecode(audio)}catch(e){toast('Não consegui tocar este áudio neste aparelho.','err');return}
  if(reverse)buf=arReversedBuffer(ctx,buf);
  const src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);
+ // v55: feedback visual de "tocando" no botão apertado (some ao parar).
+ try{document.querySelectorAll('[data-ar-prog="'+progKey+'"]').forEach(el=>{const w=el.closest('.ar-playwrap');if(w)w.classList.add('playing')})}catch(e){}
  const t0=ctx.currentTime,dur=buf.duration||1;
  const timer=setInterval(()=>{
   const el=document.querySelector('[data-ar-prog="'+progKey+'"]');
@@ -5352,6 +5184,11 @@ function reversoV(r,P,s,done){
  if(ar.local){const v=arLocalV(r,P,s,ar,done);main=v.main;side=v.side}
  else{const v=arOnlineV(r,P,s,ar,done);main=v.main;side=v.side}
  return `<div class="game-layout"><div class="game-col">${main}</div><div class="game-col">${side}${arHelpHTML()}</div></div>`}
+// v55: faixa de passos do Áudio Reverso — onde você está no fluxo
+// (1 gravar → 2 imitar → 3 comparar), igual nos dois modos.
+function arStepsHTML(step){
+ const labels=['🎙️ Gravar','🔄 Imitar','🎧 Comparar'];
+ return `<div class="ar-steps" aria-label="Passo ${step} de 3">${labels.map((l,i)=>`<span class="ar-step${i+1===step?' on':i+1<step?' done':''}">${i+1<step?'✅':(i+1)+' ·'} ${l}</span>`).join('')}</div>`}
 function arLocalV(r,P,s,ar,done){
  const la=AR_LOCAL_AUDIO[rid]||{};
  const first=ar.first==='b'?'b':'a',other=first==='a'?'b':'a';
@@ -5362,14 +5199,14 @@ function arLocalV(r,P,s,ar,done){
  if(phase!=='rec1'&&!la.orig)phase='rec1';
  if(phase==='compare'&&!la.try)phase='rec2';
  const score=`<div class="card quiz-area ar-score">🏆 ${name('a')}: <b>${ar.scores?.a||0}</b> &nbsp; ${name('b')}: <b>${ar.scores?.b||0}</b></div>`;
- let main=`<p class="turn-banner">📱 Mesmo celular · Rodada ${ar.round||1} — ${name(first)} grava primeiro</p>${score}`;
+ let main=`<p class="turn-banner">📱 Mesmo celular · Rodada ${ar.round||1} — ${name(first)} grava primeiro</p>${score}${arStepsHTML(phase==='rec1'?1:phase==='rec2'?2:3)}`;
  if(done){main+=`<p class="mut">Partida encerrada. Reinicie para jogar de novo.</p>`;return {main,side:''}}
  if(phase==='rec1'){
   main+=`<div class="table-area ar-area"><h3>🎙️ ${name(first)}, grave a palavra certa</h3>
   <p class="mut">Fale uma palavra ou um nome, bem clarinho. O app vai inverter o áudio para ${name(other)} tentar adivinhar imitando.</p>
   ${arRecUI('local1','Gravar a palavra')}
   ${arPendingUI('local1','local-orig')}
-  ${la.orig?`<p><button class="gold" data-a="ar-local-pass">📱 Passar o celular para ${name(other)} →</button></p>`:''}
+  ${la.orig?`<p><button class="gold ar-big" data-a="ar-local-pass">📱 Passar o celular para ${name(other)} →</button></p>`:''}
   </div>`}
  else if(phase==='rec2'){
   main+=`<div class="table-area ar-area"><h3>🔄 ${name(other)}, escute o reverso e imite!</h3>
@@ -5377,14 +5214,14 @@ function arLocalV(r,P,s,ar,done){
   <p>${arPlayBtn('local-orig',true,'🔄 Ouvir o reverso','','gold')}</p>
   ${arRecUI('local2','Gravar a imitação')}
   ${arPendingUI('local2','local-try')}
-  ${la.try?`<p><button class="gold" data-a="ar-local-compare">🎧 Comparar os áudios</button></p>`:''}
+  ${la.try?`<p><button class="gold ar-big" data-a="ar-local-compare">🎧 Comparar os áudios</button></p>`:''}
   </div>`}
  else{ // compare: os dois áudios um embaixo do outro
   main+=`<div class="table-area ar-area"><h3>🎧 Comparando… saiu a palavra certa?</h3>
   <div class="ar-audiorow"><b>1 · Palavra original (certo)</b>${arPlayBtn('local-orig',false,'▶️ Ouvir')}</div>
   <div class="ar-audiorow"><b>2 · Imitação de ${name(other)} invertida</b>${arPlayBtn('local-try',true,'▶️ Ouvir')}</div>
-  ${ar.judged?`<p class="mut">Ponto marcado! Próxima rodada: ${name(other)} grava primeiro.</p><p><button class="gold" data-a="ar-local-next">▶️ Próxima rodada</button></p>`
-   :`<p class="mut">Vocês julgam: a imitação virou a palavra certa?</p><p><button class="gold" data-a="ar-judge" data-v="1">✅ Acertou! (+1 para ${name(other)})</button> <button data-a="ar-judge" data-v="0">❌ Errou</button></p>`}
+  ${ar.judged?`<p class="mut">Ponto marcado! Próxima rodada: ${name(other)} grava primeiro.</p><p><button class="gold ar-big" data-a="ar-local-next">▶️ Próxima rodada</button></p>`
+   :`<p class="mut">Vocês julgam: a imitação virou a palavra certa?</p><p><button class="gold ar-big" data-a="ar-judge" data-v="1">✅ Acertou! (+1 para ${name(other)})</button> <button class="ar-big" data-a="ar-judge" data-v="0">❌ Errou</button></p>`}
   </div>`}
  const side=`<div class="card"><b>🏆 Placar</b><small>${name('a')}: ${ar.scores?.a||0} ponto(s)<br>${name('b')}: ${ar.scores?.b||0} ponto(s)<br>Rodada ${ar.round||1} · quem imita e acerta ganha 1 ponto.</small></div>`;
  return {main,side}}
@@ -5395,7 +5232,7 @@ function arOnlineV(r,P,s,ar,done){
  const guesses=ar.guesses||{};
  const others=Object.keys(P).filter(k=>k!==recorder);
  const sent=others.filter(k=>guesses[k]);
- let main=`<p class="turn-banner">🌐 Online · Rodada ${ar.round||1} — 🎙️ ${esc(recName)} ${ar.phase==='record'?'grava a palavra secreta':ar.phase==='guess'?'gravou! Adivinhem pelo reverso':'· revelação'}</p>${arScoreLineOnline(r,P,s)}`;
+ let main=`<p class="turn-banner">🌐 Online · Rodada ${ar.round||1} — 🎙️ ${esc(recName)} ${ar.phase==='record'?'grava a palavra secreta':ar.phase==='guess'?'gravou! Adivinhem pelo reverso':'· revelação'}</p>${arScoreLineOnline(r,P,s)}${arStepsHTML(ar.phase==='record'?1:ar.phase==='guess'?2:3)}`;
  if(done){main+=`<p class="mut">Partida encerrada. Reinicie para jogar de novo.</p>`;return {main,side:''}}
  if(ar.phase==='record'){
   if(isRec){
@@ -5404,7 +5241,7 @@ function arOnlineV(r,P,s,ar,done){
    ${arRecUI('secret','Gravar a palavra')}
    ${arPendingUI('secret','pending')}
    <div class="dlg-field"><label for="arSecret">✍️ O que você falou (segredo!)</label><input id="arSecret" type="text" maxlength="40" placeholder="Ex.: banana" value="${esc(AR_DRAFT.secret)}" autocomplete="off"></div>
-   <p><button class="gold" data-a="ar-send-secret">🔄 Enviar o reverso para a sala</button></p>
+   <p><button class="gold ar-big" data-a="ar-send-secret">🔄 Enviar o reverso para a sala</button></p>
    </div>`}
   else main+=`<div class="table-area ar-area"><h3>⏳ ${esc(recName)} está gravando…</h3><p class="mut">Prepare o ouvido: já já chega o áudio reverso para você imitar e adivinhar.</p></div>`}
  else if(ar.phase==='guess'){
@@ -5412,13 +5249,13 @@ function arOnlineV(r,P,s,ar,done){
    main+=`<div class="table-area ar-area"><h3>🔄 Reverso enviado!</h3>
    <p class="mut">Sua palavra secreta está guardada. Aguardando os palpites: <b>${sent.length} de ${others.length}</b> enviaram.</p>
    ${others.map(k=>`<div class="ar-audiorow"><b>${esc(P[k]||k)}</b><span>${guesses[k]?'✅ palpite enviado':'⏳ pensando…'}</span></div>`).join('')}
-   <p><button class="gold" data-a="ar-reveal">🎉 Revelar agora</button></p>
+   <p><button class="gold ar-big" data-a="ar-reveal">🎉 Revelar agora</button></p>
    <p class="mut">A revelação também acontece sozinha quando todos enviarem.</p></div>`}
   else if(guesses[me.k]){
    main+=`<div class="table-area ar-area"><h3>✅ Palpite enviado!</h3>
    <p class="mut">Você escreveu <b>“${esc(guesses[me.k].t||'')}”</b>. Aguardando os outros: <b>${sent.length} de ${others.length}</b> enviaram.</p>
    <p>${arPlayBtn('secret',true,'🔄 Ouvir o reverso de novo')}${guesses[me.k].a?arPlayBtn('try',true,'🎧 Sua tentativa invertida',me.k):''}</p>
-   ${isHost?`<p><button class="gold" data-a="ar-reveal">🎉 Revelar agora</button></p>`:''}
+   ${isHost?`<p><button class="gold ar-big" data-a="ar-reveal">🎉 Revelar agora</button></p>`:''}
    </div>`}
   else{
    main+=`<div class="table-area ar-area"><h3>🔄 Escute o reverso, imite e adivinhe!</h3>
@@ -5427,7 +5264,7 @@ function arOnlineV(r,P,s,ar,done){
    ${arRecUI('guess','Gravar a imitação')}
    ${arPendingUI('guess','pending')}
    <div class="dlg-field"><label for="arGuess">✍️ Seu palpite</label><input id="arGuess" type="text" maxlength="40" placeholder="O que você acha que era?" value="${esc(AR_DRAFT.guess)}" autocomplete="off"></div>
-   <p><button class="gold" data-a="ar-send-guess">📩 Enviar palpite</button></p>
+   <p><button class="gold ar-big" data-a="ar-send-guess">📩 Enviar palpite</button></p>
    ${isHost?`<p><button class="ghost" data-a="ar-reveal">🎉 Revelar agora (anfitrião)</button></p>`:''}
    </div>`}}
  else{ // reveal
@@ -5437,7 +5274,7 @@ function arOnlineV(r,P,s,ar,done){
   ${others.map(k=>{const g=guesses[k];const ok=g&&arGuessOk(ar.secret,g.t);
    return `<div class="ar-audiorow"><b>${esc(P[k]||k)}</b><span>${g?`escreveu “${esc(g.t||'')}” ${ok?'✅ +1 ponto':'❌'}`:'não palpitou ⏳'}${g&&g.a?arPlayBtn('try',true,'🎧 Tentativa invertida',k):''}</span></div>`}).join('')}
   <p class="mut">${winners.length?('🏆 Acertou: '+winners.map(k=>esc(P[k]||k)).join(', ')+'.'):'Ninguém acertou a palavra desta vez! 😂'}</p>
-  ${isRec||isHost?`<p><button class="gold" data-a="ar-next">▶️ Próxima rodada</button></p>`:`<p class="mut">Aguardando ${esc(recName)} começar a próxima rodada…</p>`}
+  ${isRec||isHost?`<p><button class="gold ar-big" data-a="ar-next">▶️ Próxima rodada</button></p>`:`<p class="mut">Aguardando ${esc(recName)} começar a próxima rodada…</p>`}
   </div>`}
  const side=`<div class="card"><b>🏆 Placar</b><small>${Object.keys(P).map(k=>esc(P[k])+': '+(s.pts?.[k]||0)+' ponto(s)').join('<br>')}<br>Rodada ${ar.round||1} · gravador: ${esc(recName)}.</small></div>`;
  return {main,side}}
@@ -5760,8 +5597,6 @@ document.addEventListener('click',async e=>{
  // v16: o primeiro toque do usuário desbloqueia o áudio (regra dos
  // navegadores contra autoplay). Sem tocar, sfx() é no-op.
  try{audioCtx()}catch(x){}
- // v32: o mesmo toque retoma o áudio remoto da voz, se o autoplay o barrou.
- try{voiceResumeAudio()}catch(x){}
  const dlgBtn=e.target.closest('[data-dlg]');
  if(dlgBtn){closeDlg(dlgBtn.dataset.dlg);return}
  const lvlBtn=e.target.closest('[data-lvl]');
@@ -5831,8 +5666,6 @@ document.addEventListener('click',async e=>{
   case'queue-up':return queueMove(el.dataset.k,-1);
   case'queue-down':return queueMove(el.dataset.k,1);
   case'queue-next':return queuePickNext(el.dataset.k);
-  case'voice-toggle':{if(VOICE.on)return voiceStop();return voiceStart()}
-  case'voice-mute':return voiceToggleMute();
   case'start-game':{if(!r||r.host!==me.k)return;
    // v18: Quiz — o host sorteia a primeira pergunta na hora de começar e
    // zera o placar com todos os jogadores da sala (antes, a pergunta já
@@ -6403,7 +6236,3 @@ if('serviceWorker' in navigator){
 }
 updateInstallUI();
 
-// v30: fechar o app (ou a aba) com a voz ligada tenta apagar a presença
-// de voz da sala — melhor esforço: o hello dos outros expira sozinho
-// (VOICE_HELLO_TTL) se a remoção não chegar.
-try{const w=(typeof window!=='undefined')?window:null;if(w&&w.addEventListener)w.addEventListener('pagehide',()=>{if(VOICE.on)voiceStop(VOICE.rid)})}catch(e){}

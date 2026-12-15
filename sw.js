@@ -7,13 +7,15 @@
 //   app.js?v=13 e app.js?v=12 são entradas diferentes no cache, então a
 //   versão na URL fura o cache. (Antes, o match ignorava a query da URL
 //   e devolvia o arquivo velho mesmo depois da atualização.)
-// - O cache tem o nome da versão (natalzou-v54): ao publicar uma versão nova
+// - O cache tem o nome da versão (natalzou-v55): ao publicar uma versão nova
 //   o activate apaga os caches antigos. O service worker novo assume sozinho
 //   (skipWaiting + clients.claim) e o app recarrega a página uma vez quando o
 //   controle troca (ver app.js, bloco de atualização do PWA).
-const CACHE = 'natalzou-v54';
-const VERSION = '54';
-const FILES = ['./', 'index.html', 'manifest.json', 'style.css?v=' + VERSION, 'app.js?v=' + VERSION, 'quiz-questions.js?v=' + VERSION, 'quiz-questions-bible.js?v=' + VERSION, 'quiz-questions-emoji.js?v=' + VERSION, 'quiz-questions-emoji-bible.js?v=' + VERSION, 'firebase-config.js?v=' + VERSION];
+const CACHE = 'natalzou-v55';
+const VERSION = '55';
+// v55: os bancos do quiz (354 KB) saíram do pré-cache — baixam sob
+// demanda ao entrar no quiz e ficam no cache runtime (fetch abaixo).
+const FILES = ['./', 'index.html', 'manifest.json', 'style.css?v=' + VERSION, 'app.js?v=' + VERSION, 'firebase-config.js?v=' + VERSION];
 function isHTMLRequest(request, url) {
   return request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('/') || url.pathname.endsWith('index.html');
 }

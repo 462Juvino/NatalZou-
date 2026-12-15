@@ -283,12 +283,6 @@ dialog.full #dlgBody{max-height:76vh;overflow-y:auto}
 .queue-row b{font-size:.95rem}
 .queue-row small{color:var(--mut);font-size:.82rem}
 .queue-row span{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
-.voice-peers{display:flex;gap:8px;flex-wrap:wrap;flex-basis:100%;margin:10px 0}
-.voice-peer{flex:1 1 120px;min-width:120px;display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.25);border:2px solid rgba(255,255,255,.18);border-radius:14px;padding:8px 10px}
-.voice-peer.live{border-color:#7ee2a8}
-.voice-peer.speaking{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
-.voice-peer b{font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.voice-peer small{color:var(--mut);font-size:.82rem}
 .lock{font-size:.9rem}
 .turn-banner{background:rgba(242,193,78,.18);border:1px solid var(--gold);border-radius:12px;padding:10px 14px;margin:10px 0;font-weight:600}
 .turn-banner.flash{background:rgba(242,193,78,.42)}
@@ -314,7 +308,7 @@ dialog.full #dlgBody{max-height:76vh;overflow-y:auto}
 #view.table-full .room-head{flex:none;padding:4px 0}
 /* v49: na tela cheia somem os blocos secundários da sala (convite, card
    da IA, fila, voz, regras) — mesa + mão são o que importa ali. */
-#view.table-full .room-extra,#view.table-full .ai-card,#view.table-full .queue-card,#view.table-full .voice-card,#view.table-full .room-log,#view.table-full .help-drawer{display:none}
+#view.table-full .room-extra,#view.table-full .ai-card,#view.table-full .queue-card,#view.table-full .room-log,#view.table-full .help-drawer{display:none}
 #view.table-full .game-layout{flex:1;min-height:0}
 #view.table-full .game-col:first-child{flex:1;min-height:0;overflow-y:auto}
 #view.table-full .game-col:last-child{flex:none}
@@ -1168,3 +1162,68 @@ button.meld-chip:active{transform:scale(.97)}
 .dz-size.sel,.dz-tool.sel{outline:3px solid var(--gold)}
 .dz-tool{min-height:44px}
 #view.table-full .dz-area{margin:6px 0}
+
+/* ===== v55: aparência de jogo profissional =====
+   Botão "chunky" (face + borda inferior sólida que colapsa no toque,
+   padrão dos jogos mobile) só nas ações primárias — cartas, dominós e
+   células de tabuleiro também são <button> e ficam de fora. Cards do
+   portfólio como peças de jogo (ledge + emoji em moldura), cabeçalho e
+   nav com cara de app sem mudar alturas (as contas de paisagem e os
+   offsets sticky dependem delas). Nada aqui toca mão, mesa ou
+   tabuleiros. */
+.game-actions>button:not(.ghost),#auth #go,button.btn-play,button.ar-big{
+  --ledge:#7a1626;border-radius:14px;font-weight:700;letter-spacing:.02em;
+  box-shadow:0 4px 0 var(--ledge),0 8px 14px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.35);
+  transition:transform .08s ease-out,box-shadow .08s ease-out}
+.game-actions>button:not(.ghost):active,#auth #go:active,button.btn-play:active,button.ar-big:active{
+  transform:translateY(4px);
+  box-shadow:0 0 0 var(--ledge),0 2px 6px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.2)}
+button.gold{--ledge:#b8860b;box-shadow:0 4px 0 var(--ledge),0 8px 14px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.45)}
+button.gold:active{transform:translateY(4px);box-shadow:0 0 0 var(--ledge),0 2px 6px rgba(0,0,0,.30)}
+button.btn-play{font-size:1.2rem;padding:14px 30px;min-height:56px}
+button.ar-big{font-size:1.08rem;padding:14px 22px;min-height:56px;width:100%}
+p:has(>button.ar-big){margin:12px 0}
+/* card-peça de jogo */
+.game-card{border:2px solid rgba(255,255,255,.22);border-radius:22px;
+  box-shadow:0 5px 0 rgba(0,0,0,.35),0 12px 22px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.35)}
+.game-emoji{width:64px;height:64px;display:grid;place-items:center;font-size:2.6rem;
+  border-radius:18px;background:rgba(0,0,0,.22);border:2px solid rgba(255,255,255,.25);filter:none}
+.game-card h3{font-size:1.35rem;line-height:1.15;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.game-card>p:not(.game-tags){display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;
+  overflow:hidden;font-size:.95rem;line-height:1.4}
+.game-tags span{font-weight:600}
+.home-title{font-size:1.7rem;color:var(--gold);margin:.6em 0 .3em}
+.home-title small{color:var(--mut);font-size:1rem}
+/* cabeçalho e nav: só pintura, mesmas alturas */
+header{padding-top:calc(10px + env(safe-area-inset-top))}
+.logo{font-weight:700;letter-spacing:.01em;transform:rotate(-2deg);text-shadow:0 2px 0 rgba(0,0,0,.35)}
+#who{background:rgba(0,0,0,.25);border:1px solid rgba(242,193,78,.5);border-radius:999px;
+  padding:4px 12px;font-weight:600;max-width:38vw;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;display:inline-block;vertical-align:middle}
+nav{box-shadow:0 -6px 18px rgba(0,0,0,.35)}
+nav button{border-radius:14px;font-weight:700}
+nav button.on{box-shadow:0 3px 0 #b8860b,inset 0 1px 0 rgba(255,255,255,.5)}
+/* hover só onde há ponteiro de verdade (sem hover grudado no toque) */
+@media(hover:none){
+  button:hover{transform:none}
+  .game-card:hover{transform:none;box-shadow:0 5px 0 rgba(0,0,0,.35),0 12px 22px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.35)}
+}
+@media(prefers-reduced-motion:reduce){
+  .game-card,button{transition:none}
+  .game-card:hover,button:hover{transform:none}
+}
+/* Áudio Reverso: faixa de passos e feedback de tocando */
+.ar-steps{display:flex;gap:6px;margin:10px 0}
+.ar-step{flex:1;text-align:center;padding:8px 4px;border-radius:999px;font-weight:700;font-size:.9rem;
+  background:rgba(0,0,0,.25);border:2px solid rgba(255,255,255,.18);color:var(--mut)}
+.ar-step.on{background:var(--gold);border-color:var(--gold);color:var(--ink);
+  box-shadow:0 3px 0 #b8860b}
+.ar-step.done{border-color:#7ee2a8;color:#7ee2a8}
+.ar-area h3{font-size:1.3rem}
+.ar-playwrap.playing>button{outline:3px solid var(--gold);outline-offset:2px}
+.ar-rec-btn{box-shadow:0 5px 0 rgba(0,0,0,.4),0 10px 18px rgba(0,0,0,.35)}
+@media(max-width:559px){
+  .game-emoji{width:52px;height:52px;font-size:2.1rem;border-radius:15px}
+  .game-card>p:not(.game-tags){-webkit-line-clamp:4}
+  .ar-step{font-size:.82rem;padding:7px 2px}
+}
